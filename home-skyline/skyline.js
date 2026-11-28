@@ -1816,11 +1816,12 @@
       g.beginPath(); g.arc(wx, 6.8, 1.5, 0, Math.PI * 2); g.fill();
     });
 
-    /* nose lightbar + red underglow strip */
+    /* nose lightbar */
     g.fillStyle = '#E8FFFF';
     g.beginPath(); g.moveTo(63.5, 0.2); g.lineTo(69.4, 1.6); g.lineTo(69.5, 3.0); g.lineTo(63.5, 2.2); g.closePath(); g.fill();
+    /* red underglow/sill strip — between the wheels only (stops at each tire, never crosses a hub) */
     g.fillStyle = 'rgba(255,30,60,0.8)';
-    g.fillRect(-30, 5.8, 76, 1.8);
+    g.fillRect(-29.4, 5.8, 60.6, 1.8); /* -29.4 → 31.2; tires are at -38±8.2 and 40±8.2 */
     g.restore();
   }
 
