@@ -1657,109 +1657,170 @@
     g.restore();
   }
 
-  /* 2nd-gen Tesla Roadster silhouette (low, long, smooth, 2-door, glass roof).
-     Front is +x. Used by the desktop skyline flyer (same motion as the old Cybertruck). */
+  /* Tesla Roadster-style hypercar flyer, pure side profile (front = +x, ~134px long, wheels on y~6.5).
+     Faceted wedge: flat planes + crisp creases (Cybertruck-like), sloped glass canopy, rear wing on struts
+     with a red-lit edge, thin red tail bar, black diffuser w/ fins + round thruster outlets, spoked dark wheels. */
   function pathRoadster(g, ox) {
-    g.moveTo(ox - 58, 6.2);
-    g.bezierCurveTo(ox - 62.5, 6.2, ox - 65, 3.6, ox - 64, 1.1);
-    g.bezierCurveTo(ox - 63, -2.2, ox - 56, -4.6, ox - 47, -5.6);
-    g.bezierCurveTo(ox - 36, -7.2, ox - 26, -13.8, ox - 12, -15.4);
-    g.bezierCurveTo(ox - 2, -16.8, ox + 10, -16.4, ox + 22, -13.2);
-    g.bezierCurveTo(ox + 32, -9.6, ox + 40, -4.0, ox + 50, -1.5);
-    g.bezierCurveTo(ox + 57, -0.3, ox + 63, 0.3, ox + 67.2, 1.4);
-    g.bezierCurveTo(ox + 69.6, 2.1, ox + 70.2, 3.6, ox + 69, 5.0);
-    g.bezierCurveTo(ox + 67.4, 6.3, ox + 62, 6.6, ox + 55, 6.4);
-    g.lineTo(ox - 52, 6.4);
-    g.bezierCurveTo(ox - 55.5, 6.4, ox - 58, 6.3, ox - 58, 6.2);
-    g.closePath();
-  }
-
-  function pathGlass(g, ox) {
-    g.moveTo(ox + 20, -3.2);
-    g.bezierCurveTo(ox + 18, -8.6, ox + 8, -14.6, ox - 6, -15.0);
-    g.bezierCurveTo(ox - 16, -15.3, ox - 26, -13.0, ox - 34, -8.4);
-    g.lineTo(ox - 30, -4.4);
-    g.bezierCurveTo(ox - 22, -7.6, ox - 10, -8.4, ox + 4, -7.6);
-    g.bezierCurveTo(ox + 12, -7.2, ox + 18, -5.4, ox + 20, -3.2);
+    g.moveTo(ox - 63, 4.4);
+    g.lineTo(ox - 64, -3.4);              /* tail face */
+    g.lineTo(ox - 57, -5.6);              /* rear deck */
+    g.lineTo(ox - 35, -7.6);
+    g.lineTo(ox - 19, -13.8);             /* canopy rear plane */
+    g.lineTo(ox - 5, -15.6);              /* roof */
+    g.lineTo(ox + 29, -5.6);              /* windshield plane */
+    g.lineTo(ox + 52, -2.2);              /* hood plane */
+    g.lineTo(ox + 69, 1.2);               /* nose */
+    g.lineTo(ox + 69.6, 4.2);
+    g.lineTo(ox + 63, 5.6);               /* splitter */
+    g.lineTo(ox - 55, 5.6);
     g.closePath();
   }
 
   function drawRoadster(g, p, dir, y) {
     var w = vw;
     var x = dir > 0 ? mix(-200, w + 200, p) : mix(w + 200, -200, p);
-    /* sensible size — the old Cybertruck scaled up to ~1.75x and read huge in the gutters */
-    var sc = Math.max(0.88, Math.min(1.08, (w / 1440) * 0.98));
+    var sc = Math.max(0.88, Math.min(1.08, (w / 1440) * 0.98)); /* unchanged size: ~130px at 1440 */
+    var spin = p * 46 * dir;
+    var i, a, wx;
     g.save();
     g.translate(x, y);
     g.scale(dir * sc, sc);
 
-    /* volumetric cyan headlight beam cone (shorter than the old truck beam) */
+    /* volumetric cyan headlight beam */
     var beam = g.createLinearGradient(68, -2, 160, 8);
     beam.addColorStop(0, 'rgba(0,240,255,0.42)');
     beam.addColorStop(0.55, 'rgba(0,240,255,0.10)');
     beam.addColorStop(1, 'rgba(0,240,255,0)');
     g.fillStyle = beam;
     g.beginPath();
-    g.moveTo(68, -4); g.lineTo(160, -16); g.lineTo(160, 16); g.lineTo(68, 1);
+    g.moveTo(69, -1); g.lineTo(160, -16); g.lineTo(160, 16); g.lineTo(69, 2.5);
     g.closePath();
     g.fill();
 
-    /* yellow / red glitch trail */
-    var trail = g.createLinearGradient(-170, 0, -40, 0);
+    /* red/yellow glitch trail from the tail */
+    var trail = g.createLinearGradient(-170, 0, -64, 0);
     trail.addColorStop(0, 'rgba(255,212,0,0)');
-    trail.addColorStop(0.5, 'rgba(255,30,60,0.20)');
-    trail.addColorStop(1, 'rgba(255,212,0,0.32)');
+    trail.addColorStop(0.55, 'rgba(255,30,60,0.20)');
+    trail.addColorStop(1, 'rgba(255,30,60,0.38)');
     g.fillStyle = trail;
-    g.fillRect(-170, -7, 130, 14);
+    g.fillRect(-170, -5, 108, 9);
+
+    /* red underglow pool (soft ellipse, no hard edges) */
+    g.save();
+    g.translate(2, 6.5); g.scale(1, 0.24);
+    var ug = g.createRadialGradient(0, 0, 0, 0, 0, 70);
+    ug.addColorStop(0, 'rgba(255,30,60,0.62)');
+    ug.addColorStop(0.55, 'rgba(255,30,60,0.22)');
+    ug.addColorStop(1, 'rgba(255,30,60,0)');
+    g.fillStyle = ug;
+    g.beginPath(); g.arc(0, 0, 70, 0, Math.PI * 2); g.fill();
+    g.restore();
 
     /* RGB chromatic echoes */
-    g.globalAlpha = 0.38;
-    g.fillStyle = RED; g.beginPath(); pathRoadster(g, -5); g.fill();
+    g.globalAlpha = 0.36;
+    g.fillStyle = RED; g.beginPath(); pathRoadster(g, -4); g.fill();
     g.fillStyle = CYAN; g.beginPath(); pathRoadster(g, 4); g.fill();
     g.globalAlpha = 1;
 
-    /* dark body with a hint of warm roof highlight */
-    var bg = g.createLinearGradient(0, -16, 0, 8);
-    bg.addColorStop(0, '#3a4254');
-    bg.addColorStop(0.45, '#161b24');
-    bg.addColorStop(1, '#07090e');
+    /* rear wing: struts first (behind the body), then the raised plank + end plate with a red lit edge */
+    g.strokeStyle = '#aab3c0'; g.lineWidth = 1.5; g.lineCap = 'butt';
+    g.beginPath(); g.moveTo(-57, -5.4); g.lineTo(-58, -15.8); g.moveTo(-47, -6.3); g.lineTo(-47.5, -16.4); g.stroke();
+
+    /* silver faceted body: light upper planes, darker lower planes, crisp creases */
+    var bg = g.createLinearGradient(0, -16, 0, 6);
+    bg.addColorStop(0, '#f4f8ff');
+    bg.addColorStop(0.5, '#cdd5e0');
+    bg.addColorStop(1, '#8b95a5');
     g.fillStyle = bg;
     g.beginPath(); pathRoadster(g, 0); g.fill();
-
-    /* glowing yellow contour */
-    neonStroke(g, function (c) { pathRoadster(c, 0); }, YEL, 1.15, 0.9);
-
-    /* glass canopy (the Roadster's signature roof) */
-    g.fillStyle = 'rgba(0,240,255,0.28)';
-    g.beginPath(); pathGlass(g, 0); g.fill();
-    g.strokeStyle = CYAN; g.lineWidth = 1; g.stroke();
-
-    /* thin door cut, 2-door coupe */
-    g.strokeStyle = 'rgba(255,212,0,0.35)';
-    g.lineWidth = 0.7;
+    g.fillStyle = 'rgba(40,48,64,0.34)';          /* lower plane below the shoulder crease */
     g.beginPath();
-    g.moveTo(4, -3.2); g.lineTo(4, 6.2);
-    g.stroke();
+    g.moveTo(-64, -1.6); g.lineTo(-36, -2.6); g.lineTo(18, -1.4); g.lineTo(52, -1.8); g.lineTo(69.4, 1.8);
+    g.lineTo(69.6, 4.2); g.lineTo(63, 5.6); g.lineTo(-55, 5.6); g.lineTo(-63, 4.4);
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.28)';       /* bright hood facet */
+    g.beginPath(); g.moveTo(31, -5.2); g.lineTo(52, -2.2); g.lineTo(69, 1.0); g.lineTo(44, -1.6); g.closePath(); g.fill();
 
-    /* wheel arches & neon rims */
-    [-36, 38].forEach(function (wx) {
-      g.fillStyle = '#07090e';
-      g.beginPath(); g.arc(wx, 7.6, 8.2, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = YEL; g.lineWidth = 1.45;
-      g.beginPath(); g.arc(wx, 7.6, 6.6, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = CYAN;
-      g.beginPath(); g.arc(wx, 7.6, 1.8, 0, Math.PI * 2); g.fill();
+    /* black lower sill + dark side intake behind the door */
+    g.fillStyle = '#0a0c11';
+    g.beginPath(); g.moveTo(-30, 3.0); g.lineTo(46, 3.0); g.lineTo(49, 5.6); g.lineTo(-33, 5.6); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-32, -4.6); g.lineTo(-21, -5.4); g.lineTo(-19, 0.8); g.lineTo(-31, 1.4); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(0,240,255,0.55)'; g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(-30, -2.2); g.lineTo(-21, -2.6); g.moveTo(-30, -0.4); g.lineTo(-20.5, -0.8); g.stroke();
+
+    /* door cut + crease lines */
+    g.strokeStyle = 'rgba(25,32,46,0.7)'; g.lineWidth = 0.7;
+    g.beginPath(); g.moveTo(-14, -7.4); g.lineTo(-16, 3); g.moveTo(14, -7.2); g.lineTo(18, 3); g.stroke();
+    g.beginPath(); g.moveTo(-14, -7.4); g.lineTo(14, -7.2); g.stroke();
+    g.strokeStyle = 'rgba(25,32,46,0.55)'; g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(-63, -1.6); g.lineTo(-36, -2.6); g.lineTo(18, -1.4); g.lineTo(69, 1.4); g.stroke();
+
+    /* dark tinted sloped canopy with cyan glass edge */
+    g.fillStyle = 'rgba(6,24,38,0.94)';
+    g.beginPath();
+    g.moveTo(-33.5, -8.0); g.lineTo(-19, -13.2); g.lineTo(-5, -15.0); g.lineTo(27, -6.2); g.lineTo(-2, -7.0);
+    g.closePath(); g.fill();
+    g.strokeStyle = CYAN; g.lineWidth = 1;
+    g.stroke();
+    g.strokeStyle = 'rgba(223,255,255,0.7)'; g.lineWidth = 0.8;      /* glare */
+    g.beginPath(); g.moveTo(-10, -13.4); g.lineTo(6, -10.2); g.stroke();
+
+    /* neon outline: light silver-yellow tube, thin */
+    neonStroke(g, function (c) { pathRoadster(c, 0); }, YEL, 0.95, 0.8);
+
+    /* wing plank, end plate and red-lit edge (drawn over the body outline) */
+    g.fillStyle = '#e6ecf5';
+    g.beginPath(); g.moveTo(-68, -17.2); g.lineTo(-66, -23); g.lineTo(-41, -22); g.lineTo(-39, -18.6); g.closePath(); g.fill();
+    g.fillStyle = '#7f8999';
+    g.beginPath(); g.moveTo(-68, -17.2); g.lineTo(-39, -18.6); g.lineTo(-39, -17.2); g.lineTo(-68, -15.8); g.closePath(); g.fill();
+    g.strokeStyle = '#1a2030'; g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(-66, -23); g.lineTo(-41, -22); g.stroke();
+    neonStroke(g, function (c) { c.moveTo(-68, -16.6); c.lineTo(-39.5, -18.0); }, RED, 0.9, 0.95);
+    neonStroke(g, function (c) { c.moveTo(-68, -16.8); c.lineTo(-66, -22.6); }, RED, 0.7, 0.8);
+
+    /* thin full-width red LED tail bar (side profile = bright vertical bar on the tail face) */
+    neonStroke(g, function (c) { c.moveTo(-64.4, -3.0); c.lineTo(-63.6, 1.6); }, RED, 1.1, 1);
+
+    /* black rear diffuser: vertical fins + round thruster outlets */
+    g.fillStyle = '#05060a';
+    g.beginPath(); g.moveTo(-63.2, 2.2); g.lineTo(-52, 2.6); g.lineTo(-52, 5.8); g.lineTo(-62.6, 5.8); g.closePath(); g.fill();
+    g.strokeStyle = '#3a4150'; g.lineWidth = 0.55;
+    g.beginPath(); for (i = 0; i < 4; i++) { g.moveTo(-60.4 + i * 2.6, 2.6); g.lineTo(-60.2 + i * 2.6, 5.6); } g.stroke();
+    for (i = 0; i < 2; i++) {
+      g.fillStyle = '#10131a';
+      g.beginPath(); g.arc(-62.4, 0.6 + i * 2.7, 1.25, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,60,50,0.95)';
+      g.beginPath(); g.arc(-62.4, 0.6 + i * 2.7, 0.65, 0, Math.PI * 2); g.fill();
+    }
+
+    /* big dark 5 twin-spoke wheels, slim silver rim */
+    [-38, 40].forEach(function (cx0) {
+      wx = cx0;
+      g.fillStyle = '#05070b';
+      g.beginPath(); g.arc(wx, 6.8, 9.2, 0, Math.PI * 2); g.fill();      /* arch shadow */
+      g.fillStyle = '#080a0f';
+      g.beginPath(); g.arc(wx, 6.8, 8.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#d8dee8'; g.lineWidth = 1;
+      g.beginPath(); g.arc(wx, 6.8, 8.0, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#3b4352'; g.lineWidth = 0.6;
+      for (i = 0; i < 5; i++) {
+        a = spin + i * Math.PI * 2 / 5;
+        g.beginPath();
+        g.moveTo(wx + Math.cos(a - 0.17) * 1.8, 6.8 + Math.sin(a - 0.17) * 1.8);
+        g.lineTo(wx + Math.cos(a - 0.12) * 7.3, 6.8 + Math.sin(a - 0.12) * 7.3);
+        g.moveTo(wx + Math.cos(a + 0.17) * 1.8, 6.8 + Math.sin(a + 0.17) * 1.8);
+        g.lineTo(wx + Math.cos(a + 0.12) * 7.3, 6.8 + Math.sin(a + 0.12) * 7.3);
+        g.stroke();
+      }
+      g.fillStyle = '#566073';
+      g.beginPath(); g.arc(wx, 6.8, 1.5, 0, Math.PI * 2); g.fill();
     });
 
-    /* slim front lightbar + red rear bar */
+    /* nose lightbar + red underglow strip */
     g.fillStyle = '#E8FFFF';
-    g.fillRect(63.5, -0.2, 7.5, 2.6);
-    g.fillStyle = RED;
-    g.fillRect(-63, 0.2, 6.5, 2.4);
-
-    /* underglow */
-    g.fillStyle = 'rgba(255,212,0,0.55)';
-    g.fillRect(-36, 9.4, 74, 2);
+    g.beginPath(); g.moveTo(63.5, 0.2); g.lineTo(69.4, 1.6); g.lineTo(69.5, 3.0); g.lineTo(63.5, 2.2); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,30,60,0.8)';
+    g.fillRect(-30, 5.8, 76, 1.8);
     g.restore();
   }
 
