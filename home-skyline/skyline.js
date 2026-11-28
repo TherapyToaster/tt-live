@@ -1657,92 +1657,109 @@
     g.restore();
   }
 
-  function pathTruck(g, ox) {
-    g.moveTo(ox - 78, 9);
-    g.lineTo(ox - 76, -5);
-    g.lineTo(ox - 12, -11);
-    g.lineTo(ox + 10, -25);
-    g.lineTo(ox + 48, -25);
-    g.lineTo(ox + 76, -4);
-    g.lineTo(ox + 76, 9);
-    g.lineTo(ox + 60, 14);
-    g.lineTo(ox + 48, 9);
-    g.lineTo(ox - 48, 9);
-    g.lineTo(ox - 60, 14);
+  /* 2nd-gen Tesla Roadster silhouette (low, long, smooth, 2-door, glass roof).
+     Front is +x. Used by the desktop skyline flyer (same motion as the old Cybertruck). */
+  function pathRoadster(g, ox) {
+    g.moveTo(ox - 58, 6.2);
+    g.bezierCurveTo(ox - 62.5, 6.2, ox - 65, 3.6, ox - 64, 1.1);
+    g.bezierCurveTo(ox - 63, -2.2, ox - 56, -4.6, ox - 47, -5.6);
+    g.bezierCurveTo(ox - 36, -7.2, ox - 26, -13.8, ox - 12, -15.4);
+    g.bezierCurveTo(ox - 2, -16.8, ox + 10, -16.4, ox + 22, -13.2);
+    g.bezierCurveTo(ox + 32, -9.6, ox + 40, -4.0, ox + 50, -1.5);
+    g.bezierCurveTo(ox + 57, -0.3, ox + 63, 0.3, ox + 67.2, 1.4);
+    g.bezierCurveTo(ox + 69.6, 2.1, ox + 70.2, 3.6, ox + 69, 5.0);
+    g.bezierCurveTo(ox + 67.4, 6.3, ox + 62, 6.6, ox + 55, 6.4);
+    g.lineTo(ox - 52, 6.4);
+    g.bezierCurveTo(ox - 55.5, 6.4, ox - 58, 6.3, ox - 58, 6.2);
     g.closePath();
   }
 
-  function drawCybertruck(g, p, dir, y) {
+  function pathGlass(g, ox) {
+    g.moveTo(ox + 20, -3.2);
+    g.bezierCurveTo(ox + 18, -8.6, ox + 8, -14.6, ox - 6, -15.0);
+    g.bezierCurveTo(ox - 16, -15.3, ox - 26, -13.0, ox - 34, -8.4);
+    g.lineTo(ox - 30, -4.4);
+    g.bezierCurveTo(ox - 22, -7.6, ox - 10, -8.4, ox + 4, -7.6);
+    g.bezierCurveTo(ox + 12, -7.2, ox + 18, -5.4, ox + 20, -3.2);
+    g.closePath();
+  }
+
+  function drawRoadster(g, p, dir, y) {
     var w = vw;
     var x = dir > 0 ? mix(-200, w + 200, p) : mix(w + 200, -200, p);
-    var sc = Math.max(1.25, Math.min(1.75, (w / 1440) * 1.38));
+    /* sensible size — the old Cybertruck scaled up to ~1.75x and read huge in the gutters */
+    var sc = Math.max(0.88, Math.min(1.08, (w / 1440) * 0.98));
     g.save();
     g.translate(x, y);
     g.scale(dir * sc, sc);
 
-    /* volumetric cyan headlight beam cone */
-    var beam = g.createLinearGradient(74, -4, 240, 10);
+    /* volumetric cyan headlight beam cone (shorter than the old truck beam) */
+    var beam = g.createLinearGradient(68, -2, 160, 8);
     beam.addColorStop(0, 'rgba(0,240,255,0.42)');
-    beam.addColorStop(0.5, 'rgba(0,240,255,0.12)');
+    beam.addColorStop(0.55, 'rgba(0,240,255,0.10)');
     beam.addColorStop(1, 'rgba(0,240,255,0)');
     g.fillStyle = beam;
     g.beginPath();
-    g.moveTo(74, -6); g.lineTo(240, -26); g.lineTo(240, 26); g.lineTo(74, -1);
+    g.moveTo(68, -4); g.lineTo(160, -16); g.lineTo(160, 16); g.lineTo(68, 1);
     g.closePath();
     g.fill();
 
-    /* yellow / cyan glitch trail */
-    var trail = g.createLinearGradient(-220, 0, -50, 0);
+    /* yellow / red glitch trail */
+    var trail = g.createLinearGradient(-170, 0, -40, 0);
     trail.addColorStop(0, 'rgba(255,212,0,0)');
-    trail.addColorStop(0.5, 'rgba(255,30,60,0.22)');
-    trail.addColorStop(1, 'rgba(255,212,0,0.34)');
+    trail.addColorStop(0.5, 'rgba(255,30,60,0.20)');
+    trail.addColorStop(1, 'rgba(255,212,0,0.32)');
     g.fillStyle = trail;
-    g.fillRect(-220, -10, 160, 20);
+    g.fillRect(-170, -7, 130, 14);
 
     /* RGB chromatic echoes */
     g.globalAlpha = 0.38;
-    g.fillStyle = RED; g.beginPath(); pathTruck(g, -6); g.fill();
-    g.fillStyle = CYAN; g.beginPath(); pathTruck(g, 5); g.fill();
+    g.fillStyle = RED; g.beginPath(); pathRoadster(g, -5); g.fill();
+    g.fillStyle = CYAN; g.beginPath(); pathRoadster(g, 4); g.fill();
     g.globalAlpha = 1;
 
-    /* stainless dark body gradient */
-    var bg = g.createLinearGradient(0, -25, 0, 14);
-    bg.addColorStop(0, '#363d4d');
-    bg.addColorStop(0.45, '#191d26');
-    bg.addColorStop(1, '#090b10');
+    /* dark body with a hint of warm roof highlight */
+    var bg = g.createLinearGradient(0, -16, 0, 8);
+    bg.addColorStop(0, '#3a4254');
+    bg.addColorStop(0.45, '#161b24');
+    bg.addColorStop(1, '#07090e');
     g.fillStyle = bg;
-    g.beginPath(); pathTruck(g, 0); g.fill();
+    g.beginPath(); pathRoadster(g, 0); g.fill();
 
     /* glowing yellow contour */
-    neonStroke(g, function (c) { pathTruck(c, 0); }, YEL, 1.3, 0.9);
+    neonStroke(g, function (c) { pathRoadster(c, 0); }, YEL, 1.15, 0.9);
 
-    /* cabin side window + metallic crease */
-    g.fillStyle = 'rgba(0,240,255,0.25)';
-    g.beginPath();
-    g.moveTo(-2, -10); g.lineTo(12, -21); g.lineTo(44, -21); g.lineTo(58, -10);
-    g.closePath();
-    g.fill();
+    /* glass canopy (the Roadster's signature roof) */
+    g.fillStyle = 'rgba(0,240,255,0.28)';
+    g.beginPath(); pathGlass(g, 0); g.fill();
     g.strokeStyle = CYAN; g.lineWidth = 1; g.stroke();
 
-    /* wheel arches & neon wheel rims */
-    [-54, 54].forEach(function (wx) {
+    /* thin door cut, 2-door coupe */
+    g.strokeStyle = 'rgba(255,212,0,0.35)';
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.moveTo(4, -3.2); g.lineTo(4, 6.2);
+    g.stroke();
+
+    /* wheel arches & neon rims */
+    [-36, 38].forEach(function (wx) {
       g.fillStyle = '#07090e';
-      g.beginPath(); g.arc(wx, 10, 11, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = YEL; g.lineWidth = 1.6;
-      g.beginPath(); g.arc(wx, 10, 9, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(wx, 7.6, 8.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = YEL; g.lineWidth = 1.45;
+      g.beginPath(); g.arc(wx, 7.6, 6.6, 0, Math.PI * 2); g.stroke();
       g.fillStyle = CYAN;
-      g.beginPath(); g.arc(wx, 10, 2.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(wx, 7.6, 1.8, 0, Math.PI * 2); g.fill();
     });
 
-    /* full-width cyan lightbar + red rear lightbar */
+    /* slim front lightbar + red rear bar */
     g.fillStyle = '#E8FFFF';
-    g.fillRect(67, -7, 11, 4);
+    g.fillRect(63.5, -0.2, 7.5, 2.6);
     g.fillStyle = RED;
-    g.fillRect(-77, -7, 9, 4);
+    g.fillRect(-63, 0.2, 6.5, 2.4);
 
     /* underglow */
-    g.fillStyle = 'rgba(255,212,0,0.6)';
-    g.fillRect(-44, 12, 88, 2.5);
+    g.fillStyle = 'rgba(255,212,0,0.55)';
+    g.fillRect(-36, 9.4, 74, 2);
     g.restore();
   }
 
@@ -1801,7 +1818,7 @@
     var i;
     for (i = 0; i < holos.length; i++) drawHoloToast(g, holos[i], t);
     for (i = 0; i < cars.length; i++) drawCar(g, cars[i]);
-    if (truck.on) drawCybertruck(g, truck.p, truck.dir, truck.y);
+    if (truck.on) drawRoadster(g, truck.p, truck.dir, truck.y);
 
     /* wet-street subtle horizontal shimmer ripples */
     var horizon = city.horizon;

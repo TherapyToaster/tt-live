@@ -143,11 +143,19 @@
     '@media (prefers-reduced-motion:reduce){#tt-tiles.tt-desk .tt-sw{animation:none!important}#tt-tiles.tt-desk .tt-face{transition:none}}';
 
 
-  /* ---------- bottom gap (>=768px): the Starship section keeps ~35 empty grid rows (11px gap each) ---------- */
+  /* ---------- bottom / section gaps: empty Fluid Engine rows + a few leftover pads ---------- */
   var BCSS =
     '@media (min-width:768px){' +
     'body.homepage .fe-6adc834996252a3a577d77d4{grid-template-rows:repeat(10,minmax(0,auto))!important}' +
     'body.homepage .fe-block-yui_3_17_2_1_1794554356092_3801{grid-area:10/2/11/6!important;align-self:start!important;height:0!important;min-height:0!important;overflow:visible!important;pointer-events:none!important}' +
+    '}' +
+    /* phones: same Starship leftover (rows 7-12 are 24px min each = 199px) plus #page's 96px pad
+       and a bit of plaza padding under the horizon floor. Do not touch plaza padding-top (sign rail). */
+    '@media (max-width:767.98px){' +
+    'body.homepage .fe-6adc834996252a3a577d77d4{grid-template-rows:repeat(7,minmax(0,auto))!important}' +
+    'body.homepage .fe-block-yui_3_17_2_1_1794554356092_3801{grid-area:7/2/8/10!important;align-self:start!important;height:0!important;min-height:0!important;overflow:visible!important;pointer-events:none!important}' +
+    'body.homepage #page{padding-bottom:24px!important}' +
+    'body.homepage #tt-hs-plaza{padding-bottom:28px!important}' +
     '}';
 
   function css() {
