@@ -13,6 +13,14 @@
    a blade; signs never overlap each other, icons or the toast hologram, and
    any sign that would clip the frame or hide behind a nearer tower is dropped.
    A little padding is left between signs. Fewer signs beat overlapping ones.
+   Variety: each sign label is unique in a view (SKULLZ at most once) and does
+   not repeat Home tile or plaza-rail wording that is already on screen. One
+   hero billboard composites the official Mr. Toasty neon logo image (never
+   redrawn). ARTcade game names and simple neon icons fill the rest.
+   Desktop also gets 2-3 Blade Runner-style sky billboards in the upper side
+   sky (blimp or drone, slow bob/drift, rotating ads). They stay out of the
+   center column, the Starship launch path, the tag-wall band and the
+   Roadster corridor. Motion freezes for reduced-motion.
    Desktop (>=1024px): side-gutter canvas (unchanged from v2).
    Mobile/tablet (<1024px): a plaza backdrop around #ttps (Choose your path)
    with a dedicated in-bounds sign rail above the cabinet, plus a thin
@@ -82,8 +90,76 @@
     return { L: 2, R: w - 2 };
   }
 
-  function twoLineWord(text) {
-    return text === 'THERAPY TOASTER' || text === 'TOASTER RADIO';
+  function twoLineMap(text) {
+    var m = {
+      'THERAPY TOASTER': ['THERAPY', 'TOASTER'],
+      'TOASTER RADIO': ['TOASTER', 'RADIO'],
+      'NO SIGNAL SKULLZ': ['NO SIGNAL', 'SKULLZ'],
+      'GLITCH SKULLZ': ['GLITCH', 'SKULLZ'],
+      'CYBERTOASTER KART': ['CYBERTOASTER', 'KART'],
+      'CRUMB DUNGEON': ['CRUMB', 'DUNGEON'],
+      "TOASTY'S PRIZE FLOOR": ['PRIZE', 'FLOOR'],
+      'PRIZE FLOOR': ['PRIZE', 'FLOOR'],
+      'SUMMER TOASTER': ['SUMMER', 'TOASTER'],
+      'BURNT OFFERINGS': ['BURNT', 'OFFERINGS'],
+      'TOASTER PIT': ['TOASTER', 'PIT'],
+      'TOASTY BROS': ['TOASTY', 'BROS'],
+      'OPEN 24/7': ['OPEN', '24/7'],
+      'PROUDLY VETERAN-OWNED': ['PROUDLY', 'VETERAN-OWNED']
+    };
+    return m[text] || null;
+  }
+  function twoLineWord(text) { return !!twoLineMap(text); }
+  function signLinesOf(d) {
+    if (d && d.lines && d.lines.length) return d.lines;
+    return twoLineMap(d && d.text) || [String((d && d.text) || '')];
+  }
+
+  function labelKey(s) {
+    var t = String(s || '').toUpperCase().replace(/®/g, '').replace(/[^A-Z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    if (/\bSKULLZ\b/.test(t)) return 'SKULLZ';
+    t = t.replace(/^(THE|A|AN)\s+/, '');
+    if (t.indexOf('PRIZE FLOOR') >= 0) return 'PRIZE FLOOR';
+    if (t.indexOf('BURNT OFFERING') >= 0) return 'BURNT OFFERINGS';
+    if (t.indexOf('VETERAN') >= 0) return 'PROUDLY VETERAN-OWNED';
+    if ((/\bMR\b/.test(t) || t.indexOf('M TOASTY') >= 0 || t.indexOf('MTOASTY') >= 0) && t.indexOf('TOASTY') >= 0) return 'MR TOASTY';
+    if (t === 'TOAST' || t === 'TOAST ICON') return 'TOAST ICON';
+    if (t === 'SKULL' || t === 'SKULL ICON' || t === 'X X') return 'SKULL ICON';
+    return t;
+  }
+
+  function reservedViewLabels(c) {
+    var out = ['TOASTER RADIO'];
+    if (!c) return out;
+    if (c.layout === 'desk') {
+      out = out.concat([
+        'THERAPY TOASTER', 'ARTCADE', 'TWITTER', 'TOASTED',
+        'BURNT OFFERINGS', 'PROUDLY VETERAN-OWNED'
+      ]);
+    }
+    if (c.layout === 'plaza' && c.billboards) {
+      for (var i = 0; i < c.billboards.length; i++) {
+        if (c.billboards[i].label) out.push(c.billboards[i].label);
+      }
+    }
+    return out;
+  }
+
+  function decorLabel(d) {
+    if (!d) return '';
+    if (d.kind === 'logo') return 'MR TOASTY';
+    if (d.label) return d.label;
+    if (d.text) return d.text;
+    if (d.icon) {
+      var map = {
+        kart: 'KART ICON', crypt: 'CRYPT ICON', key: 'KEY ICON',
+        claw: 'CLAW ICON', cherry: 'CHERRY ICON', flame: 'FLAME ICON',
+        toast: 'TOAST ICON', skull: 'SKULL ICON'
+      };
+      return map[d.icon] || (String(d.icon).toUpperCase() + ' ICON');
+    }
+    return '';
   }
 
   function decorHitBox(d) {
@@ -110,13 +186,13 @@
     return { x: sp.x - s * 1.6, y: top, w: s * 3.2, h: (sp.y + 4) - top, kind: 'holo' };
   }
 
-  function wordMinWidth(text, kind, boxH) {
+  function wordMinWidth(text, kind, boxH, lines) {
     if (kind === 'blade') return 14;
-    var two = twoLineWord(text);
+    var parts = (lines && lines.length) ? lines : (twoLineMap(text) || [String(text || '')]);
+    var two = parts.length > 1;
     var cap = kind === 'jumbo' ? 20 : (kind === 'roof' ? 18 : 14);
     var size = Math.min(cap, two ? boxH * 0.4 : boxH * 0.74);
     if (size < 11) size = 11;
-    var parts = two ? String(text).split(' ') : [String(text)];
     var longest = 0;
     for (var i = 0; i < parts.length; i++) {
       if (parts[i].length > longest) longest = parts[i].length;
@@ -245,10 +321,89 @@
         }
       }
     }
+    report.duplicates = [];
+    report.skyBoards = [];
+    report.roadsterHits = [];
+
+    var keys = {};
+    function addKey(raw, where) {
+      var k = labelKey(raw);
+      if (!k) return;
+      if (keys[k]) report.duplicates.push(k + ' (' + keys[k] + ' + ' + where + ')');
+      else keys[k] = where;
+    }
+    for (i = 0; i < items.length; i++) {
+      addKey(decorLabel(items[i].d), hitLabel(items[i]));
+    }
+    var reserved = reservedViewLabels(c);
+    report.reserved = reserved.map(labelKey);
+    for (i = 0; i < reserved.length; i++) {
+      var rk = labelKey(reserved[i]);
+      if (!rk) continue;
+      if (keys[rk] && rk !== 'MR TOASTY') {
+        report.duplicates.push(rk + ' repeats reserved tile/rail (' + keys[rk] + ')');
+      }
+    }
+
+    var sky = c.skyBoards || [];
+    var road = (c.layout === 'desk') ? { x: 0, y: c.h * 0.17, w: c.w, h: c.h * 0.16, kind: 'roadster' } : null;
+    for (i = 0; i < sky.length; i++) {
+      var sb = sky[i];
+      var sbox = skyBoardHitBox(sb);
+      report.skyBoards.push({
+        text: (sb.ads && sb.ads[0] && (sb.ads[0].text || sb.ads[0].kind)) || '',
+        mount: sb.mount, x: sb.x, y: sb.y, w: sb.w, h: sb.h,
+        ads: (sb.ads || []).map(function (a) { return a.text || a.kind || ''; })
+      });
+      if (sbox.x < vis.L || sbox.x + sbox.w > vis.R || sb.y < 22 || sb.y + sb.h > cityFloorY(c) || sbox.y < -12) {
+        report.clips.push('sky:' + i);
+      }
+      if (c.layout === 'desk' && sbox.x < c.w * 0.64 && sbox.x + sbox.w > c.w * 0.36) {
+        report.clips.push('sky:' + i + ' in center/launch path');
+      }
+      var tw = tagWallBox(c);
+      if (tw && boxesOverlap(sbox, tw, 2)) report.clips.push('sky:' + i + ' in tag wall area');
+      for (j = 0; j < holosB.length; j++) {
+        if (boxesOverlap(sbox, holosB[j], SIGN_PAD)) report.holoHits.push('sky:' + i);
+      }
+      for (j = 0; j < items.length; j++) {
+        if (boxesOverlap(sbox, items[j].box, SIGN_PAD)) {
+          report.overlaps.push('sky:' + i + ' x ' + hitLabel(items[j]));
+        }
+      }
+      if (road && boxesOverlap(sbox, road, SIGN_PAD)) report.roadsterHits.push('sky:' + i);
+      for (j = i + 1; j < sky.length; j++) {
+        if (boxesOverlap(sbox, skyBoardHitBox(sky[j]), SIGN_PAD)) {
+          report.overlaps.push('sky:' + i + ' x sky:' + j);
+        }
+      }
+      var ads = sb.ads || [];
+      for (j = 0; j < ads.length; j++) {
+        addKey(ads[j].text || ads[j].kind || '', 'sky:' + i + ':' + j);
+      }
+    }
+
+    report.labels = items.map(function (it) { return decorLabel(it.d); });
     report.ok = !report.overlaps.length && !report.clips.length && !report.overhangs.length &&
-                !report.occlusions.length && !report.holoHits.length;
+                !report.occlusions.length && !report.holoHits.length &&
+                !report.duplicates.length && !report.roadsterHits.length;
     return report;
   }
+
+  function tagWallBox(c) {
+    if (!c || c.layout !== 'desk') return null;
+    var vp = c.w / 1.06;
+    var off = c.w * 0.03 / 1.06;
+    var wallW = Math.min(1100, vp * 0.86);
+    var left = off + (vp - wallW) * 0.5;
+    return { x: left, y: 0, w: wallW, h: Math.min(c.h * 0.46, 430), kind: 'tagwall' };
+  }
+
+  function skyBoardHitBox(sb) {
+    var mountH = sb.mount === 'blimp' ? 18 : (sb.mount === 'drone' ? 14 : 8);
+    return { x: sb.x, y: sb.y - mountH, w: sb.w, h: sb.h + mountH };
+  }
+
 
 
   function injectCss() {
@@ -427,11 +582,22 @@
     plazaOn = r.bottom > 0 && r.top < W.innerHeight;
   }
 
+  function skylineAssetDir() {
+    if (W.ttHsBase) return W.ttHsBase;
+    var scripts = D.getElementsByTagName('script');
+    var i, src, cut;
+    for (i = scripts.length - 1; i >= 0; i--) {
+      src = scripts[i].src || '';
+      cut = src.indexOf('/home-skyline/skyline.js');
+      if (cut >= 0) return src.slice(0, cut + '/home-skyline/'.length);
+    }
+    return '../home-skyline/';
+  }
   function loadLogo() {
     if (logoTried) return;
     logoTried = true;
-    var baseUrl = W.ttHsBase || '';
-    var fallback = W.ttHsFallback || '';
+    var baseUrl = skylineAssetDir();
+    var fallback = W.ttHsFallback || 'https://therapytoaster.github.io/tt-live/home-skyline/';
     var img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = function () { logoImg = img; logoOk = true; if (running) { bakeActive(); renderActive(tAnim, !mqReduce.matches); } };
@@ -776,33 +942,36 @@
       billboards = layoutMobileBillboards(w, opts.topPad || 168);
     }
 
+    var skyBoards = [];
     function assignDecor() {
       var railY = layout === 'plaza' ? (opts.topPad || 168) + 6 : 4;
       var floorY = layout === 'desk' ? Math.min(horizon - 6, horizon - 190) : horizon - 6;
-      var wordsBlade = [
-        ['TOAST', YEL], ['CRYPT', PINK], ['OPEN', LIME], ['SKULLZ', CYAN],
-        ['24/7', RED], ['TOAST', AMB], ['CRYPT', HOTP], ['OPEN', YEL],
-        ['LIVE', CYAN], ['RADIO', LIME]
+      var catalog = [
+        { text: 'NO SIGNAL SKULLZ', blade: 'SKULLZ', col: LIME },
+        { text: 'THE CRYPT', blade: 'CRYPT', col: PINK },
+        { text: 'TOASTER PIT', blade: 'PIT', col: AMB },
+        { text: 'CYBERTOASTER KART', blade: 'KART', col: CYAN },
+        { text: 'TOASTY BROS', blade: 'BROS', col: YEL },
+        { text: 'CRUMB DUNGEON', blade: 'DUNGEON', col: AMB },
+        { text: "TOASTY'S PRIZE FLOOR", blade: 'PRIZE', col: HOTP },
+        { text: 'SUMMER TOASTER', blade: 'SUMMER', col: YEL },
+        { text: 'GLITCH SKULLZ', blade: 'GLITCH', col: CYAN },
+        { text: 'BURNT OFFERINGS', blade: 'BURNT', col: RED },
+        { text: 'OPEN 24/7', blade: '24/7', col: RED }
       ];
-      var wordsRoof = [
-        ['TOASTED', CYAN], ['ARTCADE', PINK], ['SKULLZ', YEL], ['NO SIGNAL', LIME],
-        ['TOASTER RADIO', CYAN], ['TOASTED', AMB], ['ARTCADE', LIME], ['SKULLZ', HOTP],
-        ['Twitter', CYAN], ['OPEN 24/7', RED]
+      var iconCatalog = [
+        { icon: 'kart', col: CYAN, label: 'KART ICON' },
+        { icon: 'crypt', col: PINK, label: 'CRYPT ICON' },
+        { icon: 'key', col: AMB, label: 'KEY ICON' },
+        { icon: 'claw', col: HOTP, label: 'CLAW ICON' },
+        { icon: 'cherry', col: RED, label: 'CHERRY ICON' },
+        { icon: 'flame', col: AMB, label: 'FLAME ICON' }
       ];
-      var wordsBoard = [
-        ['OPEN 24/7', RED], ['THERAPY TOASTER', YEL], ['TOASTER RADIO', HOTP],
-        ['Twitter', CYAN], ['TOASTED', AMB], ['SKULLZ', PINK], ['NO SIGNAL', LIME],
-        ['ARTCADE', CYAN]
-      ];
-      var wordsJumbo = [
-        ['THERAPY TOASTER', YEL], ['TOASTER RADIO', CYAN], ['ARTCADE', PINK],
-        ['OPEN 24/7', RED], ['Twitter', CYAN], ['SKULLZ', LIME]
-      ];
-      var icons = [
-        ['toast', YEL], ['skull', CYAN], ['toast', AMB], ['skull', PINK],
-        ['toast', LIME], ['skull', RED]
-      ];
-      var ib = { n: 0 }, ir = { n: 0 }, io = { n: 0 }, ii = { n: 0 }, ij = { n: 0 };
+      var usedKeys = {};
+      reservedViewLabels({ layout: layout, billboards: billboards }).forEach(function (s) {
+        var k = labelKey(s);
+        if (k) usedKeys[k] = 1;
+      });
       var vis = visRange(layout, w);
       var visL = vis.L, visR = vis.R;
       var holosB = [];
@@ -864,16 +1033,38 @@
         placed.push({ d: d, b: b, box: box });
         return true;
       }
-      function nextWord(list, idxObj, kind, maxW, boxH) {
-        var start = idxObj.n;
-        for (var k = 0; k < list.length; k++) {
-          var wr = list[(start + k) % list.length];
-          if (wordMinWidth(wr[0], kind, boxH) <= maxW) {
-            idxObj.n = start + k + 1;
-            return wr;
-          }
+      function nextSign(kind, maxW, boxH) {
+        var k, s, lines, display;
+        for (k = 0; k < catalog.length; k++) {
+          s = catalog[k];
+          if (s.used) continue;
+          if (usedKeys[labelKey(s.text)]) continue;
+          lines = twoLineMap(s.text);
+          display = kind === 'blade' ? (s.blade || s.text) : s.text;
+          if (wordMinWidth(display, kind, boxH, kind === 'blade' ? null : lines) > maxW) continue;
+          return { src: s, text: display, col: s.col, lines: kind === 'blade' ? null : lines };
         }
         return null;
+      }
+      function commitSign(picked) {
+        if (!picked || !picked.src) return;
+        picked.src.used = true;
+        usedKeys[labelKey(picked.src.text)] = 1;
+      }
+      function nextIcon() {
+        var k, ic;
+        for (k = 0; k < iconCatalog.length; k++) {
+          ic = iconCatalog[k];
+          if (ic.used) continue;
+          if (usedKeys[labelKey(ic.label)]) continue;
+          return ic;
+        }
+        return null;
+      }
+      function commitIcon(ic) {
+        if (!ic) return;
+        ic.used = true;
+        usedKeys[labelKey(ic.label)] = 1;
       }
 
       var bi;
@@ -891,29 +1082,56 @@
         return cm - am;
       });
 
+      /* 0. official Mr. Toasty logo as a hero billboard (real image, never redrawn) */
+      var i, b;
+      var logoHosts = order.filter(function (b) {
+        return b.layer >= 1 && b.w >= 112 && b.h > h * 0.26;
+      });
+      for (i = 0; i < logoHosts.length; i++) {
+        b = logoHosts[i];
+        var lwMax = b.w - 8;
+        var lw = Math.min(lwMax, Math.max(118, Math.min(176, b.w * 0.92)));
+        var lh = Math.round(lw * (155 / 435) + 12);
+        if (lh < 40) lh = 40;
+        var lx = b.x + (b.w - lw) * 0.5;
+        var ly = b.y + Math.max(8, b.h * 0.07);
+        if (b.setback) ly = Math.max(ly, b.setback.y + b.setback.h + 6);
+        if (ly < railY) ly = railY + 4;
+        var itemL = {
+          kind: 'logo', text: 'MR. TOASTY', col: YEL,
+          x: lx, y: ly, w: lw, h: lh, layer: b.layer, mount: 'face'
+        };
+        if (tryPlace(b, itemL)) {
+          b._usedFace = true;
+          usedKeys[labelKey('MR. TOASTY')] = 1;
+          break;
+        }
+      }
+
       /* 1. jumbo boards — only when the whole board fits on the facade */
       var jumboHosts = order.filter(function (b) {
         return b.layer >= 1 && b.w >= 104 && b.h > h * 0.26;
       });
       var placedJ = 0;
-      var i, b;
       for (i = 0; i < jumboHosts.length && placedJ < 6; i++) {
         b = jumboHosts[i];
+        if (b._usedFace) continue;
         var maxW = b.w - 8;
         if (maxW < 96) continue;
         var jh = Math.min(56, Math.max(40, b.w * 0.32));
-        var wj = nextWord(wordsJumbo, ij, 'jumbo', maxW, jh);
+        var wj = nextSign('jumbo', maxW, jh);
         if (!wj) continue;
-        if (twoLineWord(wj[0])) jh = Math.min(56, Math.max(48, jh));
-        var need = wordMinWidth(wj[0], 'jumbo', jh);
-        var jw = Math.min(maxW, Math.max(need, twoLineWord(wj[0]) ? Math.min(168, maxW) : Math.min(140, maxW)));
+        if (wj.lines && wj.lines.length > 1) jh = Math.min(56, Math.max(48, jh));
+        var need = wordMinWidth(wj.text, 'jumbo', jh, wj.lines);
+        var jw = Math.min(maxW, Math.max(need, (wj.lines && wj.lines.length > 1) ? Math.min(168, maxW) : Math.min(140, maxW)));
         var jx = b.x + (b.w - jw) * 0.5;
         var jy = b.y + Math.max(8, b.h * 0.08);
         if (b.setback) jy = Math.max(jy, b.setback.y + b.setback.h + 6);
         if (jy < railY) jy = railY + 4;
-        var itemJ = { kind: 'jumbo', text: wj[0], col: wj[1], x: jx, y: jy, w: jw, h: jh, layer: b.layer, mount: 'face' };
+        var itemJ = { kind: 'jumbo', text: wj.text, col: wj.col, lines: wj.lines, x: jx, y: jy, w: jw, h: jh, layer: b.layer, mount: 'face' };
         if (tryPlace(b, itemJ)) {
           b._usedFace = true;
+          commitSign(wj);
           placedJ++;
         }
       }
@@ -929,12 +1147,14 @@
         var avail = right - left;
         if (avail < 36) continue;
         var rh = Math.max(18, Math.min(b.layer === 2 ? 32 : 26, b.roofW * 0.30));
-        var wr = nextWord(wordsRoof, ir, 'roof', avail, rh);
+        var wr = nextSign('roof', avail, rh);
         if (!wr) continue;
-        var rw = Math.min(avail, Math.max(wordMinWidth(wr[0], 'roof', rh), Math.min(avail, wr[0].length * (rh * 0.62))));
+        var rw = Math.min(avail, Math.max(wordMinWidth(wr.text, 'roof', rh, wr.lines), Math.min(avail, wr.text.length * (rh * 0.62))));
         var rx = left + (avail - rw) * 0.5;
         var ry = b.roofTopY - rh - 6;
-        tryPlace(b, { kind: 'roof', text: wr[0], col: wr[1], x: rx, y: ry, w: rw, h: rh, layer: b.layer, mount: 'roof' });
+        if (tryPlace(b, { kind: 'roof', text: wr.text, col: wr.col, lines: wr.lines, x: rx, y: ry, w: rw, h: rh, layer: b.layer, mount: 'roof' })) {
+          commitSign(wr);
+        }
       }
 
       /* 3. blades hang fully off one edge; skip if that edge is clipped or blocked */
@@ -944,21 +1164,22 @@
         var bladeChance = b.layer === 2 ? 0.86 : (b.layer === 1 ? 0.72 : (nearStarFor(b) ? 0.5 : 0.32));
         if (!(b.h > (layout === 'band' ? h * 0.22 : h * 0.16) && rand() < bladeChance)) continue;
         var blw = b.layer === 2 ? 24 : (b.layer === 1 ? 20 : 16);
-        var wb = nextWord(wordsBlade, ib, 'blade', 999, 60);
+        var wb = nextSign('blade', 999, 60);
         if (!wb) continue;
-        var blh = Math.min(b.h * 0.66, Math.max(52, wb[0].replace(/ /g, '').length * (b.layer === 2 ? 20 : 16) + 16));
+        var blh = Math.min(b.h * 0.66, Math.max(52, wb.text.replace(/ /g, '').length * (b.layer === 2 ? 20 : 16) + 16));
         var bly = b.y + Math.max(8, Math.min(b.h * 0.12, 28));
         if (b.setback) bly = Math.max(bly, b.setback.y + b.setback.h + 4);
         if (bly < railY) bly = railY + 2;
         blh = Math.min(blh, floorY - bly);
         if (blh < 40) continue;
         var sides = b.side < 0 ? [true, false] : [false, true];
-        var si;
+        var si, placedB = false;
         for (si = 0; si < sides.length; si++) {
           var blx = sides[si] ? (b.x - blw - 3) : (b.x + b.w + 3);
-          var itemB = { kind: 'blade', text: wb[0], col: wb[1], x: blx, y: bly, w: blw, h: blh, layer: b.layer, mount: 'blade' };
-          if (tryPlace(b, itemB)) break;
+          var itemB = { kind: 'blade', text: wb.text, col: wb.col, x: blx, y: bly, w: blw, h: blh, layer: b.layer, mount: 'blade' };
+          if (tryPlace(b, itemB)) { placedB = true; break; }
         }
+        if (placedB) commitSign(wb);
       }
 
       /* 4. facade boards, never on a tower that already has a jumbo */
@@ -969,20 +1190,21 @@
         var boardChance = b.layer === 2 ? 0.7 : (b.layer === 1 ? 0.58 : (nearStarFor(b) ? 0.42 : 0.28));
         if (!(b.w > 48 && rand() < boardChance)) continue;
         var maxBW = b.w - 8;
-        var wo = nextWord(wordsBoard, io, 'board', maxBW, 46);
+        var wo = nextSign('board', maxBW, 46);
         if (!wo) continue;
-        var two = twoLineWord(wo[0]);
+        var two = !!(wo.lines && wo.lines.length > 1);
         var bh2 = two ? 46 : 28;
-        var needB = wordMinWidth(wo[0], 'board', bh2);
+        var needB = wordMinWidth(wo.text, 'board', bh2, wo.lines);
         if (needB > maxBW) continue;
-        var bw2 = Math.min(maxBW, Math.max(needB, two ? Math.min(130, maxBW) : Math.min(Math.max(72, wo[0].length * 10.5), maxBW)));
+        var bw2 = Math.min(maxBW, Math.max(needB, two ? Math.min(130, maxBW) : Math.min(Math.max(72, wo.text.length * 10.5), maxBW)));
         var bx2 = b.x + (b.w - bw2) * 0.5;
         var by2 = b.y + Math.max(12, b.h * 0.12);
         if (b.setback) by2 = Math.max(by2, b.setback.y + b.setback.h + 6);
         if (by2 < railY) by2 = railY + 4;
         if (by2 + bh2 > b.y + b.h * 0.62) continue;
-        if (tryPlace(b, { kind: 'board', text: wo[0], col: wo[1], x: bx2, y: by2, w: bw2, h: bh2, layer: b.layer, mount: 'face' })) {
+        if (tryPlace(b, { kind: 'board', text: wo.text, col: wo.col, lines: wo.lines, x: bx2, y: by2, w: bw2, h: bh2, layer: b.layer, mount: 'face' })) {
           b._usedFace = true;
+          commitSign(wo);
         }
       }
 
@@ -990,9 +1212,10 @@
       for (i = 0; i < order.length; i++) {
         b = order[i];
         if (b.layer === 0 && b.w < 28) continue;
-        var iconChance = b.layer === 2 ? 0.42 : (b.layer === 1 ? 0.34 : 0.22);
+        var iconChance = b.layer === 2 ? 0.55 : (b.layer === 1 ? 0.44 : 0.28);
         if (!(b.w > 36 && rand() < iconChance)) continue;
-        var ic = icons[ii.n++ % icons.length];
+        var ic = nextIcon();
+        if (!ic) continue;
         var isz = b.layer === 2 ? 36 : (b.layer === 1 ? 30 : 24);
         var placedI = false;
         var roofLeft = Math.max(b.roofX + 2, visL);
@@ -1003,7 +1226,7 @@
           var ci;
           for (ci = 0; ci < candidates.length && !placedI; ci++) {
             placedI = tryPlace(b, {
-              kind: 'icon', icon: ic[0], col: ic[1],
+              kind: 'icon', icon: ic.icon, col: ic.col, label: ic.label,
               x: candidates[ci], y: iyR, w: isz, h: isz,
               layer: b.layer, mount: 'roof'
             });
@@ -1018,12 +1241,124 @@
           if (b.setback) iyF = Math.max(iyF, b.setback.y + b.setback.h + 6);
           if (iyF < railY) iyF = railY + 4;
           if (iyF + isz <= floorY && iyF + isz <= b.y + b.h - 8) {
-            tryPlace(b, {
-              kind: 'icon', icon: ic[0], col: ic[1],
+            placedI = tryPlace(b, {
+              kind: 'icon', icon: ic.icon, col: ic.col, label: ic.label,
               x: faceX, y: iyF, w: isz, h: isz,
               layer: b.layer, mount: 'face'
             });
           }
+        }
+        if (placedI) commitIcon(ic);
+      }
+
+
+      /* 6. floating sky billboards (desktop only) in the upper side sky */
+      skyBoards = [];
+      if (layout === 'desk') {
+        var skyAds = [];
+        catalog.forEach(function (s) {
+          if (!s.used && !usedKeys[labelKey(s.text)]) {
+            skyAds.push({ text: s.text, col: s.col, lines: twoLineMap(s.text), kind: 'text' });
+          }
+        });
+        var taglines = [
+          { text: 'INSERT COIN', col: YEL, kind: 'text' },
+          { text: 'GET GLITCHED', col: LIME, kind: 'text' },
+          { text: 'EAT TOAST', col: AMB, kind: 'text' },
+          { text: 'PRESS START', col: CYAN, kind: 'text' }
+        ];
+        taglines.forEach(function (t) {
+          if (!usedKeys[labelKey(t.text)]) skyAds.push(t);
+        });
+        /* official logo goes on a sky board only if the tower hero could not be placed */
+        if (!usedKeys[labelKey('MR. TOASTY')]) {
+          skyAds.unshift({ kind: 'logo', text: 'MR. TOASTY', col: YEL });
+        }
+        var roadY = h * 0.17;
+        var twAll = tagWallBox({ layout: 'desk', w: w, h: h });
+        var want = w >= 1600 ? 3 : 2;
+        var mounts = ['blimp', 'drone', 'blimp'];
+        var cols = [CYAN, PINK, YEL];
+        var pockets = [];
+        /* left and right pockets outside the tag wall and the launch path */
+        var leftR = visL + 6;
+        var leftE = twAll ? Math.min(twAll.x - 6, w * 0.34) : w * 0.28;
+        var rightL = twAll ? Math.max(twAll.x + twAll.w + 6, w * 0.66) : w * 0.72;
+        var rightE = visR - 6;
+        if (leftE - leftR >= 64) pockets.push({ x0: leftR, x1: leftE, side: -1 });
+        if (rightE - rightL >= 64) pockets.push({ x0: rightL, x1: rightE, side: 1 });
+        /* a third pocket lower in the wider side, still above the Roadster corridor */
+        if (pockets.length && w >= 1600) {
+          var wide = pockets[0].x1 - pockets[0].x0 >= (pockets[1] && (pockets[1].x1 - pockets[1].x0) || 0) ? pockets[0] : (pockets[1] || pockets[0]);
+          pockets.push({ x0: wide.x0, x1: wide.x1, side: wide.side, lower: 1 });
+        }
+        var adCursor = 0;
+        function takeAds(n) {
+          var out = [], g = 0;
+          while (out.length < n && g < skyAds.length * 2) {
+            var a = skyAds[adCursor % skyAds.length];
+            adCursor++;
+            g++;
+            if (!a || a._sky) continue;
+            if (usedKeys[labelKey(a.text || a.kind)]) continue;
+            a._sky = 1;
+            usedKeys[labelKey(a.text || a.kind)] = 1;
+            out.push(a);
+          }
+          return out;
+        }
+        function skyBlocked(sb, box) {
+          /* screen must stay in the visible frame; the blimp/drone may sit a few px into the 106% overflow */
+          if (sb.y < 22 || sb.y + sb.h > roadY - 8) return true;
+          if (box.y < -12 || box.x < visL || box.x + box.w > visR) return true;
+          if (sb.x < w * 0.64 && sb.x + sb.w > w * 0.36) return true;
+          if (twAll && boxesOverlap(box, twAll, 2)) return true;
+          if (blockedBySignOrHolo(box)) return true;
+          for (var si = 0; si < skyBoards.length; si++) {
+            if (boxesOverlap(box, skyBoardHitBox(skyBoards[si]), SIGN_PAD)) return true;
+          }
+          return false;
+        }
+        for (i = 0; i < pockets.length && skyBoards.length < want; i++) {
+          var pk = pockets[i];
+          var bw = Math.min(132, Math.max(70, pk.x1 - pk.x0 - 4));
+          var bh = Math.round(bw * 0.42);
+          if (bh < 34) bh = 34;
+          var mount = mounts[skyBoards.length % mounts.length];
+          var found = null;
+          var xs = pk.side < 0
+            ? [pk.x0, pk.x0 + 8, (pk.x0 + pk.x1 - bw) * 0.5, pk.x1 - bw]
+            : [pk.x1 - bw, pk.x1 - bw - 8, (pk.x0 + pk.x1 - bw) * 0.5, pk.x0];
+          var ys = pk.lower ? [Math.max(28, roadY - bh - 30), 40, 28] : [28, 40, 54, 22];
+          var xi, yi;
+          for (yi = 0; yi < ys.length && !found; yi++) {
+            for (xi = 0; xi < xs.length && !found; xi++) {
+              var cand = { x: xs[xi], y: ys[yi], w: bw, h: bh, mount: mount };
+              if (cand.x < pk.x0 || cand.x + cand.w > pk.x1) continue;
+              if (!skyBlocked(cand, skyBoardHitBox(cand))) found = cand;
+            }
+          }
+          if (!found) {
+            bw = Math.max(64, Math.min(bw - 16, pk.x1 - pk.x0 - 8));
+            bh = Math.max(32, Math.round(bw * 0.40));
+            for (yi = 0; yi < ys.length && !found; yi++) {
+              var cand2 = { x: pk.side < 0 ? pk.x0 : pk.x1 - bw, y: ys[yi], w: bw, h: bh, mount: mount };
+              if (!skyBlocked(cand2, skyBoardHitBox(cand2))) found = cand2;
+            }
+          }
+          if (!found) continue;
+          var ads = takeAds(1);
+          if (!ads.length) break;
+          skyBoards.push({
+            x: found.x, y: found.y, w: found.w, h: found.h, mount: mount,
+            col: cols[skyBoards.length % cols.length],
+            side: pk.side, ads: ads, ph: rand() * 6.28
+          });
+        }
+        /* give each board a second unique ad so the screens can rotate */
+        for (i = 0; i < skyBoards.length; i++) {
+          var extra = takeAds(1);
+          if (extra.length) skyBoards[i].ads = skyBoards[i].ads.concat(extra);
         }
       }
 
@@ -1084,7 +1419,7 @@
       w: w, h: h, horizon: horizon, layout: layout, topPad: opts.topPad || 0,
       sunX: w * 0.5, sunY: sunY, sunR: sunR,
       buildings: buildings, flickers: flickers, vents: vents, holoSpots: holoSpots,
-      billboards: billboards, signFlickers: signFlickers
+      billboards: billboards, signFlickers: signFlickers, skyBoards: skyBoards
     };
     spawnActors();
   }
@@ -1541,7 +1876,7 @@
     g.font = 'italic 900 13px Impact,"Arial Black",sans-serif';
     g.textAlign = 'center';
     g.globalAlpha = 0.78;
-    var tagWord = (Math.round(b.x) % 2 === 0) ? 'MR.TOASTY' : 'TOASTED';
+    var tagWord = 'TT';
     g.fillStyle = CYAN;
     g.fillText(tagWord, gx + gw * 0.5 - 1, gy + 21);
     g.fillStyle = RED;
@@ -1765,12 +2100,13 @@
         }
         g.globalAlpha = 1;
       }
-      var two = (d.text === 'THERAPY TOASTER' || d.text === 'TOASTER RADIO');
-      if (two) {
-        var parts = d.text.split(' ');
+      var parts = signLinesOf(d);
+      if (parts.length > 1) {
         var tsz = Math.min(d.kind === 'jumbo' ? 20 : 16, h * 0.4);
-        fillNeonWord(g, parts[0], x + w * 0.5, y + h * 0.32, tsz, col, w - 8, unlit, skipLetter);
-        fillNeonWord(g, parts[1], x + w * 0.5, y + h * 0.72, tsz, col, w - 8, unlit, skipLetter < 0 ? -1 : skipLetter - parts[0].length);
+        var skip2 = skipLetter;
+        fillNeonWord(g, parts[0], x + w * 0.5, y + h * 0.32, tsz, col, w - 8, unlit, skip2);
+        if (skip2 >= 0) skip2 -= String(parts[0]).replace(/ /g, '').length;
+        fillNeonWord(g, parts[1], x + w * 0.5, y + h * 0.72, tsz, col, w - 8, unlit, skip2);
       } else {
         var cap = d.kind === 'jumbo' ? 22 : (d.kind === 'roof' ? 20 : 16);
         fillNeonWord(g, d.text, x + w * 0.5, y + h * 0.52, Math.min(cap, h * 0.74), col, w - 8, unlit, skipLetter);
@@ -1778,10 +2114,109 @@
       g.restore();
       return;
     }
-    if (d.kind === 'icon') {
-      if (d.icon === 'skull') drawSkullIcon(g, x, y, Math.min(w, h), col, unlit);
-      else drawToastIcon(g, x, y, Math.min(w, h), col, unlit);
+    if (d.kind === 'logo') {
+      drawOfficialLogoSign(g, d, outlineOnly, unlit);
+      return;
     }
+    if (d.kind === 'icon') {
+      drawGameIcon(g, d.icon, x, y, Math.min(w, h), col, unlit);
+    }
+  }
+
+  function drawOfficialLogoSign(g, d, outlineOnly, unlit) {
+    var x = d.x, y = d.y, w = d.w, h = d.h, col = d.col || YEL;
+    g.save();
+    if (!outlineOnly) {
+      g.fillStyle = unlit ? 'rgba(10,11,14,0.72)' : 'rgba(4,5,10,0.90)';
+      g.fillRect(x, y, w, h);
+    }
+    tubeStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, 2.4, 0.98, unlit);
+    if (logoOk && logoImg && logoImg.width) {
+      var pad = 6;
+      var iw = w - pad * 2, ih = h - pad * 2;
+      var ar = logoImg.width / logoImg.height;
+      var dw = iw, dh = dw / ar;
+      if (dh > ih) { dh = ih; dw = dh * ar; }
+      var dx = x + (w - dw) * 0.5, dy = y + (h - dh) * 0.5;
+      if (unlit) {
+        g.globalAlpha = 0.38;
+        g.drawImage(logoImg, dx, dy, dw, dh);
+      } else if (!outlineOnly) {
+        g.save();
+        g.shadowColor = col;
+        g.shadowBlur = 16;
+        g.drawImage(logoImg, dx, dy, dw, dh);
+        g.restore();
+        g.drawImage(logoImg, dx, dy, dw, dh);
+      } else {
+        g.globalAlpha = 0.9;
+        g.drawImage(logoImg, dx, dy, dw, dh);
+      }
+    }
+    g.restore();
+  }
+
+  function drawGameIcon(g, icon, x, y, s, col, unlit) {
+    if (icon === 'skull') return drawSkullIcon(g, x, y, s, col, unlit);
+    if (icon === 'toast') return drawToastIcon(g, x, y, s, col, unlit);
+    g.save();
+    g.translate(x, y);
+    var lw = Math.max(1.4, s * 0.07);
+    function stroke(fn) { tubeStroke(g, fn, col, lw, 0.98, unlit); }
+    if (icon === 'kart') {
+      stroke(function (c) {
+        c.moveTo(s * 0.12, s * 0.58); c.lineTo(s * 0.22, s * 0.38); c.lineTo(s * 0.72, s * 0.38);
+        c.lineTo(s * 0.92, s * 0.58); c.lineTo(s * 0.84, s * 0.70); c.lineTo(s * 0.16, s * 0.70); c.closePath();
+        c.moveTo(s * 0.30, s * 0.38); c.lineTo(s * 0.36, s * 0.24); c.lineTo(s * 0.58, s * 0.24); c.lineTo(s * 0.66, s * 0.38);
+      });
+      stroke(function (c) {
+        c.arc(s * 0.30, s * 0.76, s * 0.11, 0, Math.PI * 2);
+        c.moveTo(s * 0.83, s * 0.76); c.arc(s * 0.72, s * 0.76, s * 0.11, 0, Math.PI * 2);
+      });
+    } else if (icon === 'crypt') {
+      stroke(function (c) {
+        c.moveTo(s * 0.18, s * 0.86); c.lineTo(s * 0.18, s * 0.46);
+        c.quadraticCurveTo(s * 0.18, s * 0.16, s * 0.50, s * 0.12);
+        c.quadraticCurveTo(s * 0.82, s * 0.16, s * 0.82, s * 0.46);
+        c.lineTo(s * 0.82, s * 0.86);
+      });
+      stroke(function (c) {
+        c.ellipse(s * 0.50, s * 0.52, s * 0.16, s * 0.18, 0, 0, Math.PI * 2);
+        c.moveTo(s * 0.40, s * 0.68); c.lineTo(s * 0.40, s * 0.76); c.lineTo(s * 0.60, s * 0.76); c.lineTo(s * 0.60, s * 0.68);
+      });
+    } else if (icon === 'key') {
+      stroke(function (c) {
+        c.arc(s * 0.32, s * 0.32, s * 0.16, 0, Math.PI * 2);
+        c.moveTo(s * 0.46, s * 0.40); c.lineTo(s * 0.86, s * 0.80);
+        c.moveTo(s * 0.70, s * 0.64); c.lineTo(s * 0.82, s * 0.52);
+        c.moveTo(s * 0.78, s * 0.72); c.lineTo(s * 0.90, s * 0.60);
+      });
+    } else if (icon === 'claw') {
+      stroke(function (c) {
+        c.moveTo(s * 0.50, s * 0.10); c.lineTo(s * 0.50, s * 0.36);
+        c.moveTo(s * 0.32, s * 0.36); c.lineTo(s * 0.68, s * 0.36);
+        c.moveTo(s * 0.32, s * 0.36); c.lineTo(s * 0.22, s * 0.78);
+        c.moveTo(s * 0.50, s * 0.36); c.lineTo(s * 0.50, s * 0.84);
+        c.moveTo(s * 0.68, s * 0.36); c.lineTo(s * 0.78, s * 0.78);
+      });
+    } else if (icon === 'cherry') {
+      stroke(function (c) {
+        c.arc(s * 0.34, s * 0.62, s * 0.16, 0, Math.PI * 2);
+        c.moveTo(s * 0.86, s * 0.62); c.arc(s * 0.70, s * 0.62, s * 0.16, 0, Math.PI * 2);
+        c.moveTo(s * 0.34, s * 0.48); c.quadraticCurveTo(s * 0.46, s * 0.16, s * 0.58, s * 0.14);
+        c.moveTo(s * 0.70, s * 0.48); c.quadraticCurveTo(s * 0.64, s * 0.22, s * 0.58, s * 0.14);
+      });
+    } else if (icon === 'flame') {
+      stroke(function (c) {
+        c.moveTo(s * 0.50, s * 0.12);
+        c.bezierCurveTo(s * 0.78, s * 0.36, s * 0.82, s * 0.62, s * 0.50, s * 0.88);
+        c.bezierCurveTo(s * 0.18, s * 0.62, s * 0.22, s * 0.36, s * 0.50, s * 0.12);
+        c.moveTo(s * 0.50, s * 0.42);
+        c.bezierCurveTo(s * 0.62, s * 0.54, s * 0.60, s * 0.68, s * 0.50, s * 0.78);
+        c.bezierCurveTo(s * 0.40, s * 0.68, s * 0.38, s * 0.54, s * 0.50, s * 0.42);
+      });
+    }
+    g.restore();
   }
 
   /* ---------- Signage (Home Style: Neon Tubes + Caution Cards + Official Logo) ---------- */
@@ -2764,6 +3199,74 @@
     }
   }
 
+  function drawSkyBoards(g, t, moving) {
+    var list = city && city.skyBoards;
+    if (!list || !list.length) return;
+    var i, j;
+    for (i = 0; i < list.length; i++) {
+      var b = list[i];
+      var bob = moving ? Math.sin(t * 0.7 + b.ph) * 3.5 : 0;
+      var drift = moving ? Math.sin(t * 0.22 + b.ph) * 5 : 0;
+      var x = b.x + drift, y = b.y + bob, w = b.w, h = b.h, col = b.col || CYAN;
+      var ads = b.ads || [];
+      var ai = 0;
+      if (moving && ads.length > 1) ai = Math.floor((t * 0.24 + b.ph) % ads.length);
+      var ad = ads[ai] || ads[0] || { text: '', col: col, kind: 'text' };
+      g.save();
+      /* mount: blimp envelope or tiny drone */
+      if (b.mount === 'blimp') {
+        tubeStroke(g, function (c) {
+          c.ellipse(x + w * 0.5, y - 10, w * 0.38, 7, 0, 0, Math.PI * 2);
+        }, col, 1.4, 0.9, false);
+        g.fillStyle = 'rgba(8,10,16,0.85)';
+        g.beginPath(); g.ellipse(x + w * 0.5, y - 10, w * 0.38, 7, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = col; g.globalAlpha = 0.7; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x + w * 0.30, y - 4); g.lineTo(x + 8, y); g.moveTo(x + w * 0.70, y - 4); g.lineTo(x + w - 8, y); g.stroke();
+        g.globalAlpha = 1;
+      } else if (b.mount === 'drone') {
+        var cx0 = x + w * 0.5, cy0 = y - 7;
+        tubeStroke(g, function (c) {
+          c.rect(cx0 - 7, cy0 - 3, 14, 6);
+          c.moveTo(cx0 - 16, cy0); c.arc(cx0 - 16, cy0, 5, 0, Math.PI * 2);
+          c.moveTo(cx0 + 21, cy0); c.arc(cx0 + 16, cy0, 5, 0, Math.PI * 2);
+        }, col, 1.2, 0.9, false);
+        g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(cx0 - 16, cy0); g.lineTo(cx0 + 16, cy0); g.stroke();
+      }
+      /* neon-framed screen */
+      g.fillStyle = 'rgba(4,6,12,0.92)';
+      g.fillRect(x, y, w, h);
+      tubeStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, ad.col || col, 2.2, 0.98, false);
+      /* cheap scanlines */
+      g.strokeStyle = 'rgba(0,240,255,0.10)';
+      g.lineWidth = 1;
+      for (j = 4; j < h - 3; j += 3) {
+        g.beginPath(); g.moveTo(x + 3, y + j); g.lineTo(x + w - 3, y + j); g.stroke();
+      }
+      if (ad.kind === 'logo' && logoOk && logoImg) {
+        var pad = 5, iw = w - pad * 2, ih = h - pad * 2;
+        var ar = logoImg.width / logoImg.height;
+        var dw = iw, dh = dw / ar;
+        if (dh > ih) { dh = ih; dw = dh * ar; }
+        g.save();
+        g.shadowColor = YEL; g.shadowBlur = 12;
+        g.drawImage(logoImg, x + (w - dw) * 0.5, y + (h - dh) * 0.5, dw, dh);
+        g.restore();
+        g.drawImage(logoImg, x + (w - dw) * 0.5, y + (h - dh) * 0.5, dw, dh);
+      } else {
+        var lines = ad.lines || twoLineMap(ad.text) || [ad.text || ''];
+        var tsz = Math.min(lines.length > 1 ? 13 : 15, h * (lines.length > 1 ? 0.32 : 0.48));
+        if (lines.length > 1) {
+          fillNeonWord(g, lines[0], x + w * 0.5, y + h * 0.34, tsz, ad.col || col, w - 10, false, -1);
+          fillNeonWord(g, lines[1], x + w * 0.5, y + h * 0.70, tsz, ad.col || col, w - 10, false, -1);
+        } else {
+          fillNeonWord(g, lines[0], x + w * 0.5, y + h * 0.54, tsz, ad.col || col, w - 10, false, -1);
+        }
+      }
+      g.restore();
+    }
+  }
+
   /* ---------- Render & Loop ---------- */
   function render(t, moving) {
     if (!cx || !cFar || !cMid || !cNear || !city) return;
@@ -2782,6 +3285,8 @@
 
     /* flicker signs are live (not baked) so they can go unlit without covering the facade */
     drawLiveFlickerSigns(cx, t, moving, p0x, p0y, p1x, p1y, p2x, p2y);
+
+    drawSkyBoards(cx, t, moving);
 
     if (moving) {
       cx.save();
@@ -3012,6 +3517,17 @@
         signFlickers: city && city.signFlickers ? city.signFlickers.length : 0,
         flickerList: city && city.signFlickers ? city.signFlickers.map(function (s) {
           return { text: s.text || s.icon || '', kind: s.kind, mode: s.mode, letter: s.letter, side: s.side, layer: s.layer };
+        }) : [],
+        labels: (function () {
+          if (!city || !city.buildings) return [];
+          var out = [];
+          city.buildings.forEach(function (b) {
+            (b.decor || []).forEach(function (d) { out.push(decorLabel(d)); });
+          });
+          return out;
+        })(),
+        skyBoards: city && city.skyBoards ? city.skyBoards.map(function (s) {
+          return { mount: s.mount, ads: (s.ads || []).map(function (a) { return a.text || a.kind; }), x: s.x, y: s.y, w: s.w, h: s.h };
         }) : []
       };
     },
