@@ -4,8 +4,8 @@
  <feGaussianBlur in="SourceGraphic" stdDeviation="16" result="b3"/>
  <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b2"/>
  <feGaussianBlur in="SourceGraphic" stdDeviation="2.4" result="b1"/>
- <feComponentTransfer in="b3" result="b3o"><feFuncA type="linear" slope=".7"/></feComponentTransfer>
- <feComponentTransfer in="b2" result="b2o"><feFuncA type="linear" slope="1.1"/></feComponentTransfer>
+ <feComponentTransfer in="b3" result="b3o"><feFuncA type="linear" slope="1.15"/></feComponentTransfer>
+ <feComponentTransfer in="b2" result="b2o"><feFuncA type="linear" slope="1.6"/></feComponentTransfer>
  <feMerge><feMergeNode in="b3o"/><feMergeNode in="b2o"/><feMergeNode in="b1"/></feMerge>
 </filter>
 <filter id="core" filterUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="400" color-interpolation-filters="sRGB">
