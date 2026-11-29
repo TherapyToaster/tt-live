@@ -1,9 +1,12 @@
-/*! tt-home-skyline v2.3 for therapytoaster.com Home.
+/*! tt-home-skyline v2.4 for therapytoaster.com Home.
    High-detail futuristic neon city styled to match Home's graffiti neon wall,
    caution-stripe cards, Toaster Town neon, and RGB glitch aesthetic.
-   v2.3 adds baked neon decor on the towers: blade signs, rooftop letters,
-   facade boards, toast/skull icons, and mixed-color tube trim, with a light
-   baked-in flicker overlay that freezes when prefers-reduced-motion is on.
+   v2.4: bigger, bolder, brighter signs (~2x blades and rooftop letters),
+   thicker tubes with a stronger bloom, more signs on mid-distance towers
+   near the Starship, a few jumbo billboards, and colored facade tints so
+   the buildings themselves pop. About 1 in 4 signs has its own neon flicker
+   (stutters, a full blink-out that buzzes back on, or a dropped letter).
+   The rest stay steady. Flicker freezes for reduced-motion.
    Desktop (>=1024px): side-gutter canvas (unchanged from v2).
    Mobile/tablet (<1024px): a plaza backdrop around #ttps (Choose your path)
    with a dedicated in-bounds sign rail above the cabinet, plus a thin
@@ -591,45 +594,41 @@
       var deskFloor = layout === 'desk' ? horizon - 190 : horizon - 8;
       var wordsBlade = [
         ['TOAST', YEL], ['CRYPT', PINK], ['OPEN', LIME], ['SKULLZ', CYAN],
-        ['24/7', RED], ['TOAST', AMB], ['CRYPT', HOTP], ['OPEN', YEL]
+        ['24/7', RED], ['TOAST', AMB], ['CRYPT', HOTP], ['OPEN', YEL],
+        ['LIVE', CYAN], ['RADIO', LIME]
       ];
       var wordsRoof = [
         ['TOASTED', CYAN], ['ARTCADE', PINK], ['SKULLZ', YEL], ['NO SIGNAL', LIME],
-        ['TOASTER RADIO', CYAN], ['TOASTED', AMB], ['ARTCADE', LIME], ['SKULLZ', HOTP]
+        ['TOASTER RADIO', CYAN], ['TOASTED', AMB], ['ARTCADE', LIME], ['SKULLZ', HOTP],
+        ['Twitter', CYAN], ['OPEN 24/7', RED]
       ];
       var wordsBoard = [
         ['OPEN 24/7', RED], ['THERAPY TOASTER', YEL], ['TOASTER RADIO', HOTP],
         ['Twitter', CYAN], ['TOASTED', AMB], ['SKULLZ', PINK], ['NO SIGNAL', LIME],
         ['ARTCADE', CYAN]
       ];
+      var wordsJumbo = [
+        ['THERAPY TOASTER', YEL], ['TOASTER RADIO', CYAN], ['ARTCADE', PINK],
+        ['OPEN 24/7', RED], ['Twitter', CYAN], ['SKULLZ', LIME]
+      ];
       var icons = [
         ['toast', YEL], ['skull', CYAN], ['toast', AMB], ['skull', PINK],
         ['toast', LIME], ['skull', RED]
       ];
-      var ib = 0, ir = 0, io = 0, ii = 0;
+      var ib = 0, ir = 0, io = 0, ii = 0, ij = 0;
       var signFlickers = [];
 
-      function addFlick(box, col) {
-        if (rand() > 0.36) return;
-        signFlickers.push({
-          layer: box.layer || 1,
-          x: box.x, y: box.y, w: box.w, h: box.h, col: col,
-          ph: rand() * 6.28, rate: 0.5 + rand() * 1.4
-        });
-      }
       function clampDesk(y, hh) {
         if (layout !== 'desk') return hh;
-        var maxH = deskFloor - y;
-        return maxH;
+        return deskFloor - y;
       }
-      /* desk canvas is 106% wide and shifted -3%, so keep signs in the visible viewport */
       var visL = 2, visR = w - 2;
       if (layout === 'desk') {
         visL = Math.ceil(w * 0.03 / 1.06) + 5;
         visR = Math.floor(w * 1.03 / 1.06) - 5;
       }
       function okBox(x, y, ww, hh) {
-        if (ww < 8 || hh < 10) return false;
+        if (ww < 10 || hh < 12) return false;
         if (y < railY) return false;
         if (x < visL || x + ww > visR) return false;
         if (y + hh > horizon - 6) return false;
@@ -641,41 +640,47 @@
         if (x + ww > visR) x = visR - ww;
         return x;
       }
+      function inCenter(x, ww) {
+        if (layout !== 'desk') return false;
+        var mid = x + ww * 0.5;
+        return mid > w * 0.38 && mid < w * 0.62;
+      }
 
       for (var i = 0; i < buildings.length; i++) {
         var b = buildings[i];
         b.decor = b.decor || [];
-        if (b.layer >= 1 || rand() < 0.6) {
-          b.tubeCol = NEON_COLS[(rand() * NEON_COLS.length) | 0];
-          if (!b.roofTrim || rand() < 0.65) b.roofTrim = b.tubeCol;
-        }
-        if (b.layer === 0 && b.w < 40) continue;
+        /* almost every tower gets a neon identity so the facades pop */
+        b.tubeCol = NEON_COLS[(rand() * NEON_COLS.length) | 0];
+        b.roofTrim = b.tubeCol;
+        if (b.layer === 0 && b.w < 28) continue;
 
         var usedRoof = false, usedBlade = false, usedFace = false;
+        var nearStar = layout === 'desk' && Math.abs((b.x + b.w * 0.5) - w * 0.5) < w * 0.42;
+        var roofChance = b.layer === 2 ? 0.88 : (b.layer === 1 ? 0.8 : (nearStar ? 0.7 : 0.5));
+        var bladeChance = b.layer === 2 ? 0.92 : (b.layer === 1 ? 0.84 : (nearStar ? 0.62 : 0.42));
+        var boardChance = b.layer === 2 ? 0.78 : (b.layer === 1 ? 0.68 : (nearStar ? 0.55 : 0.36));
 
-        if (b.layer >= 1 && b.roofW > 36 && rand() < (b.layer === 2 ? 0.66 : 0.5)) {
+        if (b.roofW > 28 && rand() < roofChance) {
           var wr = wordsRoof[ir++ % wordsRoof.length];
-          var rh = Math.max(10, Math.min(16, b.roofW * 0.16));
-          var rw = Math.min(b.roofW - 4, Math.max(34, wr[0].length * (rh * 0.68)));
-          var rx = b.roofX + (b.roofW - rw) * 0.5;
-          if (b.waterTank) rx = b.roofX + 2;
-          if (rx + rw > b.roofX + b.roofW) rx = b.roofX + 2;
+          var rh = Math.max(18, Math.min(b.layer === 2 ? 32 : 26, b.roofW * 0.30));
+          var rw = Math.min(Math.max(b.roofW * 1.12, wr[0].length * (rh * 0.72)), b.roofW + 18);
           if (rw > visR - visL) rw = visR - visL;
+          var rx = b.roofX + (b.roofW - rw) * 0.5;
+          if (b.waterTank) rx = b.roofX - 4;
           rx = clampX(rx, rw);
-          var ry = b.roofTopY - rh - 3;
-          if (okBox(rx, ry, rw, rh)) {
+          var ry = b.roofTopY - rh - 4;
+          if (okBox(rx, ry, rw, rh) && !inCenter(rx, rw)) {
             var itemR = { kind: 'roof', text: wr[0], col: wr[1], x: rx, y: ry, w: rw, h: rh, layer: b.layer };
             b.decor.push(itemR);
-            addFlick(itemR, wr[1]);
             usedRoof = true;
           }
         }
 
-        if (b.layer >= 1 && b.h > (layout === 'band' ? h * 0.26 : h * 0.2) && rand() < 0.72) {
+        if (b.h > (layout === 'band' ? h * 0.22 : h * 0.16) && rand() < bladeChance) {
           var wb = wordsBlade[ib++ % wordsBlade.length];
-          var blw = b.layer === 2 ? 13 : 11;
-          var blh = Math.min(b.h * 0.44, Math.max(34, wb[0].replace(' ', '').length * (b.layer === 2 ? 11 : 9) + 10));
-          var bly = b.y + Math.max(10, Math.min(b.h * 0.16, 34));
+          var blw = b.layer === 2 ? 24 : (b.layer === 1 ? 20 : 16);
+          var blh = Math.min(b.h * 0.66, Math.max(52, wb[0].replace(' ', '').length * (b.layer === 2 ? 20 : 16) + 16));
+          var bly = b.y + Math.max(8, Math.min(b.h * 0.12, 28));
           if (bly < railY) bly = railY + 2;
           blh = Math.min(blh, clampDesk(bly, blh));
           var blx;
@@ -687,50 +692,113 @@
             if (blx + blw > visR) blx = Math.min(visR - blw, b.x + b.w - blw - 2);
           }
           blx = clampX(blx, blw);
-          if (okBox(blx, bly, blw, blh)) {
+          if (okBox(blx, bly, blw, blh) && !inCenter(blx, blw)) {
             var itemB = { kind: 'blade', text: wb[0], col: wb[1], x: blx, y: bly, w: blw, h: blh, layer: b.layer };
             b.decor.push(itemB);
-            addFlick(itemB, wb[1]);
             usedBlade = true;
           }
         }
 
-        if (b.layer >= 1 && b.w > 52 && rand() < (b.layer === 2 ? 0.58 : 0.42)) {
+        if (b.w > 44 && rand() < boardChance) {
           var wo = wordsBoard[io++ % wordsBoard.length];
           var two = (wo[0] === 'THERAPY TOASTER' || wo[0] === 'TOASTER RADIO');
-          var bh2 = two ? 28 : 16;
-          var bw2 = Math.min(b.w - 8, two ? 84 : Math.max(42, wo[0].length * 6.4));
+          var bh2 = two ? 46 : 28;
+          var bw2 = Math.min(b.w - 4, two ? 130 : Math.max(72, wo[0].length * 10.5));
           var bx2 = b.x + (b.w - bw2) * 0.5;
-          if (layout === 'desk') bx2 = b.side < 0 ? b.x + 4 : b.x + b.w - bw2 - 4;
+          if (layout === 'desk') bx2 = b.side < 0 ? b.x + 3 : b.x + b.w - bw2 - 3;
           bx2 = clampX(bx2, bw2);
-          var by2 = b.y + Math.max(14, b.h * 0.15);
+          var by2 = b.y + Math.max(12, b.h * 0.12);
           if (by2 < railY) by2 = railY + 4;
-          if (okBox(bx2, by2, bw2, bh2) && by2 + bh2 < b.y + b.h * 0.58) {
+          if (okBox(bx2, by2, bw2, bh2) && by2 + bh2 < b.y + b.h * 0.62 && !inCenter(bx2, bw2)) {
             var itemO = { kind: 'board', text: wo[0], col: wo[1], x: bx2, y: by2, w: bw2, h: bh2, layer: b.layer };
             b.decor.push(itemO);
-            addFlick(itemO, wo[1]);
             usedFace = true;
           }
         }
 
-        if (b.layer >= 1 && b.w > 40 && rand() < 0.44) {
+        if (b.w > 36 && rand() < (nearStar ? 0.58 : 0.5)) {
           var ic = icons[ii++ % icons.length];
-          var isz = b.layer === 2 ? 22 : 16;
+          var isz = b.layer === 2 ? 36 : (b.layer === 1 ? 30 : 24);
           var ix, iy;
           if (!usedRoof && rand() < 0.5) {
             ix = b.roofX + b.roofW * (b.waterTank ? 0.16 : 0.78) - isz * 0.5;
             iy = b.roofTopY - isz - 2;
           } else {
             ix = b.x + (b.side < 0 ? b.w - isz - 6 : 6);
-            iy = b.y + b.h * 0.30;
+            iy = b.y + b.h * 0.28;
             if (iy < railY) iy = railY + 4;
           }
-          if (okBox(ix, iy, isz, isz)) {
+          ix = clampX(ix, isz);
+          if (okBox(ix, iy, isz, isz) && !inCenter(ix, isz)) {
             var itemI = { kind: 'icon', icon: ic[0], col: ic[1], x: ix, y: iy, w: isz, h: isz, layer: b.layer };
             b.decor.push(itemI);
-            addFlick(itemI, ic[1]);
           }
         }
+        b._usedFace = usedFace;
+      }
+
+      /* a few jumbo billboards on the widest mid/near towers, kept out of the center column */
+      var hosts = buildings.filter(function (b) {
+        return b.layer >= 1 && b.w > 64 && b.h > h * 0.26;
+      }).sort(function (a, c) {
+        var am = Math.abs((a.x + a.w * 0.5) - w * 0.5);
+        var cm = Math.abs((c.x + c.w * 0.5) - w * 0.5);
+        /* prefer nearer layer, then closer-to-Starship (but still in the gutters) */
+        return (c.layer * 2000 - am) - (a.layer * 2000 - cm);
+      });
+      var placedJ = 0;
+      for (i = 0; i < hosts.length && placedJ < 6; i++) {
+        b = hosts[i];
+        var wj = wordsJumbo[ij++ % wordsJumbo.length];
+        var twoJ = (wj[0] === 'THERAPY TOASTER' || wj[0] === 'TOASTER RADIO');
+        var jh = twoJ ? 56 : 40;
+        var jw = Math.min(Math.max(b.w * 1.08, twoJ ? 150 : 118), 180);
+        if (jw > visR - visL) jw = visR - visL;
+        var jx = b.x + (b.w - jw) * 0.5;
+        if (layout === 'desk') jx = b.side < 0 ? b.x + 2 : b.x + b.w - jw - 2;
+        jx = clampX(jx, jw);
+        var jy = b.y + Math.max(10, b.h * 0.10);
+        if (jy < railY) jy = railY + 4;
+        if (!okBox(jx, jy, jw, jh) || inCenter(jx, jw)) continue;
+        /* replace a smaller face board so the jumbo can own the facade */
+        b.decor = (b.decor || []).filter(function (d) { return d.kind !== 'board'; });
+        var itemJ = { kind: 'jumbo', text: wj[0], col: wj[1], x: jx, y: jy, w: jw, h: jh, layer: b.layer };
+        b.decor.push(itemJ);
+        placedJ++;
+      }
+      /* pick about 1 in 4 signs for a clearly visible, cheap flicker overlay */
+      var allDecor = [];
+      for (i = 0; i < buildings.length; i++) {
+        var dl = buildings[i].decor || [];
+        for (var dj = 0; dj < dl.length; dj++) {
+          allDecor.push({ b: buildings[i], d: dl[dj] });
+        }
+      }
+      for (i = allDecor.length - 1; i > 0; i--) {
+        var ri = (rand() * (i + 1)) | 0;
+        var tmp = allDecor[i]; allDecor[i] = allDecor[ri]; allDecor[ri] = tmp;
+      }
+      var nFlick = Math.max(3, Math.round(allDecor.length * 0.25));
+      if (nFlick > allDecor.length) nFlick = allDecor.length;
+      var nLetter = Math.min(2, Math.max(1, Math.round(nFlick * 0.22)));
+      var nBlink = Math.max(2, Math.round(nFlick * 0.35));
+      signFlickers = [];
+      for (i = 0; i < nFlick; i++) {
+        var d = allDecor[i].d;
+        var host = allDecor[i].b;
+        var mode = i < nLetter ? 'letter' : (i < nLetter + nBlink ? 'blink' : 'stutter');
+        var text = d.text || d.icon || '';
+        var letters = String(text).replace(/ /g, '');
+        signFlickers.push({
+          layer: d.layer || host.layer,
+          x: d.x, y: d.y, w: d.w, h: d.h, col: d.col,
+          kind: d.kind, text: text, mode: mode, icon: d.icon || '',
+          letter: letters.length ? (i % letters.length) : 0,
+          side: host.side,
+          ph: rand() * 6.28,
+          rate: 0.45 + rand() * 1.7,
+          cycle: 2.4 + rand() * 3.4
+        });
       }
       return signFlickers;
     }
@@ -838,20 +906,47 @@
     g.lineCap = 'round';
     g.lineJoin = 'round';
     g.globalCompositeOperation = 'screen';
-    /* wide outer glow */
     g.strokeStyle = col;
-    g.globalAlpha = (alpha || 1) * 0.24;
-    g.lineWidth = w * 4.2;
+    /* wide bloom halo */
+    g.globalAlpha = (alpha || 1) * 0.16;
+    g.lineWidth = w * 8.5;
+    g.beginPath(); drawPath(g); g.stroke();
+    /* wide outer glow */
+    g.globalAlpha = (alpha || 1) * 0.32;
+    g.lineWidth = w * 5.2;
     g.beginPath(); drawPath(g); g.stroke();
     /* inner saturated halo */
-    g.globalAlpha = (alpha || 1) * 0.58;
-    g.lineWidth = w * 2.0;
+    g.globalAlpha = (alpha || 1) * 0.7;
+    g.lineWidth = w * 2.5;
     g.beginPath(); drawPath(g); g.stroke();
     /* hot tube core */
     g.strokeStyle = tubeCore(col);
-    g.globalAlpha = (alpha || 1) * 0.95;
-    g.lineWidth = Math.max(1, w * 0.72);
+    g.globalAlpha = (alpha || 1) * 0.98;
+    g.lineWidth = Math.max(1.3, w * 0.95);
     g.beginPath(); drawPath(g); g.stroke();
+    g.restore();
+  }
+
+  function rgbaCol(col, a) {
+    var h = String(col || '').replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    var r = parseInt(h.slice(0, 2), 16) || 255;
+    var g0 = parseInt(h.slice(2, 4), 16) || 212;
+    var b = parseInt(h.slice(4, 6), 16) || 0;
+    return 'rgba(' + r + ',' + g0 + ',' + b + ',' + a + ')';
+  }
+
+  function paintFacadeTint(g, b) {
+    if (!b.tubeCol) return;
+    var a0 = b.layer === 0 ? 0.09 : (b.layer === 1 ? 0.14 : 0.18);
+    g.save();
+    var tg = g.createLinearGradient(b.x, b.y, b.x + b.w, b.y);
+    tg.addColorStop(0, rgbaCol(b.tubeCol, a0));
+    tg.addColorStop(0.45, rgbaCol(b.tubeCol, a0 * 0.45));
+    tg.addColorStop(1, rgbaCol(b.tubeCol, a0 * 1.05));
+    g.fillStyle = tg;
+    g.fillRect(b.x, b.y, b.w, b.h);
+    if (b.setback) g.fillRect(b.setback.x, b.setback.y, b.setback.w, b.setback.h);
     g.restore();
   }
 
@@ -982,6 +1077,7 @@
         g.fillRect(fx, y + 8, 2, h - 8);
       }
     }
+    paintFacadeTint(g, b);
 
     /* horizontal cornice & mechanical louver bands */
     g.fillStyle = 'rgba(255,255,255,0.07)';
@@ -1199,8 +1295,8 @@
   function drawTubeTrim(g, b, outlineOnly) {
     if (!b.tubeCol) return;
     var col = b.tubeCol;
-    var lw = b.layer === 2 ? 1.45 : (b.layer === 1 ? 1.15 : 0.85);
-    var a = outlineOnly ? (b.layer === 2 ? 0.9 : 0.6) : (b.layer === 0 ? 0.5 : 0.82);
+    var lw = b.layer === 2 ? 2.35 : (b.layer === 1 ? 1.9 : 1.35);
+    var a = outlineOnly ? (b.layer === 2 ? 0.98 : 0.78) : (b.layer === 0 ? 0.72 : 0.95);
     neonStroke(g, function (c) { c.rect(b.x + 1, b.y + 1, b.w - 2, b.h - 2); }, col, lw, a);
     if (b.setback) {
       neonStroke(g, function (c) { c.rect(b.setback.x + 1, b.setback.y + 1, b.setback.w - 2, b.setback.h - 2); }, col, lw * 0.9, a);
@@ -1240,18 +1336,23 @@
     g.font = '900 ' + size + 'px "Arial Black",Impact,ui-sans-serif,system-ui,sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    while (size > 6 && g.measureText(text).width > maxW) {
+    while (size > 8 && g.measureText(text).width > maxW) {
       size--;
       g.font = '900 ' + size + 'px "Arial Black",Impact,ui-sans-serif,system-ui,sans-serif';
     }
     g.globalCompositeOperation = 'screen';
     g.fillStyle = col;
     g.shadowColor = col;
-    g.shadowBlur = 10;
-    g.globalAlpha = 0.7;
+    g.shadowBlur = 20;
+    g.globalAlpha = 0.8;
     g.fillText(text, cx0, y);
-    g.shadowBlur = 4;
-    g.globalAlpha = 0.95;
+    g.shadowBlur = 8;
+    g.lineWidth = Math.max(1.4, size * 0.08);
+    g.strokeStyle = col;
+    g.globalAlpha = 0.85;
+    g.strokeText(text, cx0, y);
+    g.shadowBlur = 0;
+    g.globalAlpha = 1;
     g.fillStyle = tubeCore(col);
     g.fillText(text, cx0, y);
     g.restore();
@@ -1272,17 +1373,17 @@
         g.fillStyle = 'rgba(4,5,10,0.88)';
         g.fillRect(x, y, w, h);
       }
-      neonStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, 1.15, 0.95);
+      neonStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, 2.1, 0.98);
       var letters = String(d.text || '').replace(/ /g, '').split('');
       if (letters.length) {
         var step = h / (letters.length + 1);
-        var sz = Math.max(6, Math.min(w - 3, step * 0.86));
+        var sz = Math.max(9, Math.min(w - 4, step * 0.9));
         g.font = '900 ' + sz + 'px "Arial Black",Impact,sans-serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillStyle = tubeCore(col);
         g.shadowColor = col;
-        g.shadowBlur = outlineOnly ? 6 : 8;
+        g.shadowBlur = outlineOnly ? 10 : 16;
         for (var i = 0; i < letters.length; i++) {
           g.fillText(letters[i], x + w * 0.5, y + step * (i + 1));
         }
@@ -1296,24 +1397,26 @@
         g.fillStyle = 'rgba(4,5,10,0.86)';
         g.fillRect(x, y, w, h);
       }
-      neonStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, 1.1, 0.95);
-      if (d.kind === 'roof' && w > 46 && !outlineOnly) {
+      neonStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, d.kind === 'jumbo' ? 2.6 : 1.9, 0.98);
+      if ((d.kind === 'roof' || d.kind === 'jumbo') && w > 40 && !outlineOnly) {
         var dots = [CYAN, PINK, YEL, LIME];
-        var n = Math.max(3, Math.floor(w / 7));
+        var n = Math.max(4, Math.floor(w / 8));
         for (var di = 0; di < n; di++) {
           g.fillStyle = dots[di % 4];
-          g.globalAlpha = 0.9;
-          g.fillRect(x + 3 + di * (w - 6) / n, y - 3, 3, 2);
+          g.globalAlpha = 0.95;
+          g.fillRect(x + 4 + di * (w - 8) / n, y - 4, 5, 3);
         }
         g.globalAlpha = 1;
       }
       var two = (d.text === 'THERAPY TOASTER' || d.text === 'TOASTER RADIO');
       if (two) {
         var parts = d.text.split(' ');
-        fillNeonWord(g, parts[0], x + w * 0.5, y + h * 0.32, Math.min(11, h * 0.38), col, w - 6);
-        fillNeonWord(g, parts[1], x + w * 0.5, y + h * 0.72, Math.min(11, h * 0.38), col, w - 6);
+        var tsz = Math.min(d.kind === 'jumbo' ? 20 : 16, h * 0.4);
+        fillNeonWord(g, parts[0], x + w * 0.5, y + h * 0.32, tsz, col, w - 8);
+        fillNeonWord(g, parts[1], x + w * 0.5, y + h * 0.72, tsz, col, w - 8);
       } else {
-        fillNeonWord(g, d.text, x + w * 0.5, y + h * 0.52, Math.min(d.kind === 'roof' ? 13 : 11, h * 0.72), col, w - 6);
+        var cap = d.kind === 'jumbo' ? 22 : (d.kind === 'roof' ? 20 : 16);
+        fillNeonWord(g, d.text, x + w * 0.5, y + h * 0.52, Math.min(cap, h * 0.74), col, w - 8);
       }
       g.restore();
       return;
@@ -1828,11 +1931,11 @@
       [xMid, xNear].forEach(function (g) {
         var mask = g.createLinearGradient(0, 0, w, 0);
         mask.addColorStop(0, 'rgba(5,7,13,0)');
-        mask.addColorStop(0.24, 'rgba(5,7,13,0)');
-        mask.addColorStop(0.38, 'rgba(5,7,13,0.68)');
-        mask.addColorStop(0.50, 'rgba(5,7,13,0.82)');
-        mask.addColorStop(0.62, 'rgba(5,7,13,0.68)');
-        mask.addColorStop(0.76, 'rgba(5,7,13,0)');
+        mask.addColorStop(0.28, 'rgba(5,7,13,0)');
+        mask.addColorStop(0.42, 'rgba(5,7,13,0.55)');
+        mask.addColorStop(0.50, 'rgba(5,7,13,0.80)');
+        mask.addColorStop(0.58, 'rgba(5,7,13,0.55)');
+        mask.addColorStop(0.72, 'rgba(5,7,13,0)');
         mask.addColorStop(1, 'rgba(5,7,13,0)');
         g.fillStyle = mask;
         g.fillRect(0, 0, w, h);
@@ -1861,21 +1964,73 @@
     g.globalAlpha = 1;
     var sf = city.signFlickers || [];
     for (i = 0; i < sf.length; i++) {
-      var sg = sf[i];
-      var sv = 0.5 + 0.5 * Math.sin(t * sg.rate + sg.ph);
-      if (sv < 0.16) {
-        g.fillStyle = 'rgba(4,5,10,0.78)';
-        g.fillRect(sg.x - 1, sg.y - 1, sg.w + 2, sg.h + 2);
-      } else if (sv > 0.93) {
-        g.save();
-        g.globalCompositeOperation = 'screen';
-        g.globalAlpha = 0.32;
-        g.fillStyle = sg.col;
-        g.fillRect(sg.x - 1, sg.y - 1, sg.w + 2, sg.h + 2);
-        g.restore();
-      }
+      drawSignFlicker(g, sf[i], t);
     }
     g.globalAlpha = 1;
+  }
+
+  /* Deterministic, cheap neon flicker. amp 1 = steady on, 0 = blackout,
+     'letter' = one glyph dropped. No Math.random in the frame loop. */
+  function signFlickerAmp(sg, t) {
+    var u = t * sg.rate + sg.ph;
+    var mode = sg.mode || 'stutter';
+    if (mode === 'stutter') {
+      var burst = Math.sin(u * 0.65);
+      var tick = Math.sin(u * 13.1) * Math.sin(u * 3.4 + sg.ph);
+      if (burst > 0.42 && tick > 0.78) return 0;
+      if (burst > 0.2 && tick > 0.62) return 0.2;
+      return 1;
+    }
+    if (mode === 'blink') {
+      var c = sg.cycle || 3.2;
+      var p = (t + sg.ph * 0.4) % c;
+      if (p > c * 0.70 && p < c * 0.84) return 0;
+      if (p >= c * 0.84 && p < c * 0.96) return (Math.sin(t * 48 + sg.ph) > 0 ? 1 : 0);
+      if (Math.sin(u * 15.2) > 0.94) return 0;
+      return 1;
+    }
+    /* letter: mostly on, one glyph drops out in a window, plus a rare full blink */
+    var cl = sg.cycle || 3.4;
+    var pl = (t + sg.ph) % cl;
+    if (pl > cl * 0.78 && pl < cl * 0.86) return 0;
+    if (pl > cl * 0.28 && pl < cl * 0.28 + 0.7) return 'letter';
+    return 1;
+  }
+
+  function coverSign(g, sg, pad) {
+    g.fillStyle = 'rgba(4,5,10,0.94)';
+    g.fillRect(sg.x - pad, sg.y - pad, sg.w + pad * 2, sg.h + pad * 2);
+  }
+
+  function coverLetter(g, sg) {
+    var raw = String(sg.text || '').replace(/ /g, '');
+    var n = Math.max(1, raw.length);
+    var li = (sg.letter || 0) % n;
+    g.fillStyle = 'rgba(4,5,10,0.94)';
+    if (sg.kind === 'blade') {
+      var step = sg.h / (n + 1);
+      g.fillRect(sg.x - 1, sg.y + step * (li + 1) - step * 0.48, sg.w + 2, step * 0.96);
+    } else if (sg.kind === 'icon') {
+      coverSign(g, sg, 2);
+    } else {
+      var slot = (sg.w - 8) / n;
+      g.fillRect(sg.x + 4 + li * slot, sg.y + 2, Math.max(8, slot * 0.92), sg.h - 4);
+    }
+  }
+
+  function drawSignFlicker(g, sg, t) {
+    var amp = signFlickerAmp(sg, t);
+    if (amp === 1) return;
+    if (amp === 0) {
+      coverSign(g, sg, 2);
+      return;
+    }
+    if (amp === 'letter') {
+      coverLetter(g, sg);
+      return;
+    }
+    g.fillStyle = 'rgba(4,5,10,' + (0.85 * (1 - amp)).toFixed(3) + ')';
+    g.fillRect(sg.x - 1, sg.y - 1, sg.w + 2, sg.h + 2);
   }
 
   function drawSteam(g) {
@@ -2506,7 +2661,10 @@
         truck: truck, logo: logoOk,
         signs: (slots.plaza && slots.plaza.city && slots.plaza.city.billboards) || [],
         decor: city && city.buildings ? city.buildings.reduce(function (n, b) { return n + ((b.decor && b.decor.length) || 0); }, 0) : 0,
-        signFlickers: city && city.signFlickers ? city.signFlickers.length : 0
+        signFlickers: city && city.signFlickers ? city.signFlickers.length : 0,
+        flickerList: city && city.signFlickers ? city.signFlickers.map(function (s) {
+          return { text: s.text || s.icon || '', kind: s.kind, mode: s.mode, letter: s.letter, side: s.side, layer: s.layer };
+        }) : []
       };
     },
     signs: function () {
