@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.22.0"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.22.1"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -17788,7 +17788,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.22.0';
+  const VER='0.22.1';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17913,7 +17913,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.22.0',SAVE='skullz_run_v0220';
+  const VER='0.22.1',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -17992,7 +17992,7 @@ body.attract #title h1.tth{
   function plainTile(cell){const x=cell%MW,y=(cell/MW)|0;for(const[dx,dy]of N4){const j=(y+dy)*MW+x+dx;const v=map[j];if(v>0&&v!==8&&v!==9&&j!==exitAt)return v}return 1}
 
   function makeCab(site,kind,tile,outSpec){
-    const cab={kind,F:site.F,D:site.D,C:site.C,dir:site.dir,tile,op:0,outSpec,id:Math.random(),cx:site.C%MW+.5,cy:((site.C/MW)|0)+.5};
+    const cab={kind,pocket:!!site.pocket,F:site.F,D:site.D,C:site.C,dir:site.dir,tile,op:0,outSpec,id:Math.random(),cx:site.C%MW+.5,cy:((site.C/MW)|0)+.5};
     map[cab.C]=0;if(seen)seen[cab.C]=1;
     const cx=cab.C%MW,cy=(cab.C/MW)|0,[dx,dy]=cab.dir;
     const back=(cy+dy)*MW+cx+dx,sideA=(cy+dx)*MW+cx+dy,sideB=(cy-dx)*MW+cx-dy;
@@ -18012,7 +18012,7 @@ body.attract #title h1.tth{
     if(typeof old!=='number'||old<0)return null;
     const F0=faceOf(old);if(F0<0)return null;
     const avoid=new Set(L.cabs.flatMap(c=>[c.D,c.C,...c.walls]));avoid.door=old;
-    const site=findSite(F0,avoid,14);if(!site)return null;
+    const site=findSite(F0,avoid,14)||findPocket(F0,avoid,14)||findSite(F0,avoid,60)||findPocket(F0,avoid,60);if(!site)return null;
     const tile=map[old],spec=WSPEC.get(old)||null;
     if(site.D!==old){
       map[old]=plainTile(old);WSPEC.delete(old);
@@ -18021,7 +18021,7 @@ body.attract #title h1.tth{
       for(const Lt of lights){if(Math.hypot(Lt.x-ox,Lt.y-oy)<1.3||Math.hypot(Lt.x-fx0,Lt.y-fy0)<.9){Lt.x+=nx-fx0;Lt.y+=ny-fy0}}
       if(kind==='exit')exitAt=site.D;else if(kind==='curse')cursedAt=site.D;else insiderAt=site.D;
     }
-    const cab=makeCab(site,kind,tile,spec);setOutside(cab);return cab;
+    const cab=makeCab(site,kind,tile,spec);cab.reloc=site.d|0;setOutside(cab);return cab;
   }
   // a dead-end pocket can be a cab too: C = the dead end, D = the corridor cell in front of it (a door in the corridor)
   function pocketSite(C,avoid){
