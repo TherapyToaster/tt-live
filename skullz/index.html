@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.21.6"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.21.7"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -18016,6 +18016,1036 @@ body.attract #title h1.tth{
   if(typeof TT==='object'){
     TT.setPitch=function(v){if(P)P.look=Math.max(-LOOK_MAX,Math.min(LOOK_MAX,+v||0));return P&&P.look};
     TT.aimInfo=function(){return P?{look:P.look||0,hy:typeof horizon==='function'?horizon():H/2,H:H,invertY:typeof sets==='function'&&!!sets().invertY}:null};
+  }
+})();
+
+// v0.21.7 — seamless dungeon: run.floors live in one map, stitched as bands
+// with landings, elevator shafts, in-world upgrade altars and shop vendors.
+// Prefetch N+1 while you play N; unload N-2 and older. No loading/fade/warp card.
+// CLOSE=1.15, F fires, no crosshair, v0.20.5 gun, v0.20.6 touch, v0.21.6 pitch.
+(function(){
+  const VER='0.21.7';
+  const CLOSE=1.15;
+  const SAVE_KEY='skullz_run_v0217';
+  const LW=13;
+  const RIDE_DUR=1.15;
+
+  function $(id){return document.getElementById(id)}
+  function stampVer(){
+    if(typeof TT!=='object')return;
+    try{
+      Object.defineProperty(TT,'ver',{get:function(){return VER},set:function(){},configurable:true,enumerable:true});
+      Object.defineProperty(TT,'liveVer',{get:function(){return VER},set:function(){},configurable:true,enumerable:true});
+    }catch(e){TT.ver=VER;TT.liveVer=VER}
+    TT.wepClose=CLOSE;TT.xh=false;TT.worldVer=VER;
+  }
+  stampVer();
+
+  const CSS=`
+#up.altar-ov{background:rgba(0,0,0,.55);z-index:10}
+#up.altar-ov h1{font-size:clamp(22px,6vw,56px)}
+#bcont{border:2px solid #e3b303;color:#FFD400;background:#0b0a0f;margin:8px 8px 0;padding:8px 14px;font:inherit;cursor:pointer}
+#bcont small{display:block;color:#00f0ff;font-size:8px;margin-top:3px;letter-spacing:1px}
+`;
+  (function inject(){
+    let s=$('hud-v0217-floors');
+    if(!s){s=document.createElement('style');s.id='hud-v0217-floors';(document.head||document.documentElement).appendChild(s)}
+    s.textContent=CSS;
+  })();
+
+  function dungeon(){
+    const m=run&&run.mode;
+    return !m||m==='standard'||m==='daily'||m==='endless';
+  }
+
+  const W={
+    on:false,
+    floors:{},
+    landings:{},
+    arrived:{},
+    generating:false,
+    ride:null,
+    altarOpen:false,
+    bootFloor:0,
+    resume:null,
+    ready:false,
+    here:null,
+    parked:{ents:[],pickups:[],props:[],lights:[]}
+  };
+  function mergeParked(){
+    if(!W.parked)return;
+    if(W.parked.ents&&W.parked.ents.length){ents=(ents||[]).concat(W.parked.ents);W.parked.ents=[]}
+    if(W.parked.pickups&&W.parked.pickups.length){pickups=(pickups||[]).concat(W.parked.pickups);W.parked.pickups=[]}
+    if(W.parked.props&&W.parked.props.length){props=(props||[]).concat(W.parked.props);W.parked.props=[]}
+    if(W.parked.lights&&W.parked.lights.length){lights=(lights||[]).concat(W.parked.lights);W.parked.lights=[]}
+  }
+  function splitActive(){
+    if(!W.on||!dungeon()||!P)return;
+    mergeParked();
+    const rec=W.here&&W.floors[W.here];
+    const land=landingAtX(P.x);
+    let x0=0,x1=MW;
+    if(land){x0=land.x0-2;x1=land.x1+2}
+    else if(rec){x0=rec.x0-2;x1=rec.x1+2}
+    else return;
+    const part=function(arr){
+      if(!arr)return [[],[]];
+      const keep=[],park=[];
+      for(const o of arr){if(o&&o.x>=x0&&o.x<=x1+1)keep.push(o);else park.push(o)}
+      return [keep,park];
+    };
+    let k,pk;
+    [k,pk]=part(ents);ents=k;W.parked.ents=pk;
+    [k,pk]=part(pickups);pickups=k;W.parked.pickups=pk;
+    [k,pk]=part(props);props=k;W.parked.props=pk;
+    [k,pk]=part(lights);lights=k;W.parked.lights=pk;
+  }
+
+  function lv(){return TT&&TT.levels}
+  function copyArr(a){return a?a.map(function(o){return Object.assign({},o)}):[]}
+  function copyBands(a){return (a||[]).map(function(b){return{lv:b.lv,x0:b.x0,x1:b.x1,lw:b.lw,lh:b.lh,name:b.name}})}
+  function copySet(s){return new Set(s||[])}
+  function copyMap(m){return m?new Map(m):new Map()}
+
+  function snapshot0209(){
+    const L=lv();if(!L)return{bands:[],portals:[],elevs:[],res:new Set()};
+    return{bands:copyBands(L.bands),portals:copyArr(L.portals),elevs:(L.elevs||[]).map(function(e){
+      return{id:e.id,lx:e.lx,ly:e.ly,cabs:(e.cabs||[]).map(function(c){return Object.assign({},c,{cells:(c.cells||[]).slice()})})}
+    }),res:copySet(L.res)}
+  }
+  function restore0209(s){
+    const L=lv();if(!L||!s)return;
+    const B=L.bands,P=L.portals,E=L.elevs,R=L.res;
+    if(B&&B.length!=null){B.length=0;for(const b of s.bands)B.push(b)}
+    if(P&&P.length!=null){P.length=0;for(const p of s.portals)P.push(p)}
+    if(E&&E.length!=null){E.length=0;for(const e of s.elevs)E.push(e)}
+    if(R&&R.clear){R.clear();for(const i of s.res)R.add(i)}
+  }
+
+  function snapWorld(){
+    return{
+      map:map&&map.slice?map.slice():null,
+      seen:seen&&seen.slice?seen.slice():null,
+      MW:MW,MH:MH,MHP:typeof MHP==='number'?MHP:MH,
+      ents:ents,pickups:pickups,props:props,lights:lights,
+      projs:projs,pprojs:pprojs,parts:parts,pops:pops,fx:fx,
+      hazards:typeof hazards!=='undefined'?hazards:null,
+      boss:typeof boss!=='undefined'?boss:null,
+      exitAt:exitAt,cursedAt:cursedAt,insiderAt:insiderAt,secretAt:secretAt,
+      exitOpen:exitOpen,secretSet:secretSet,
+      theme:theme,FL:FL,CUR:typeof CUR!=='undefined'?CUR:null,
+      stats:stats,
+      hintSaid:typeof hintSaid!=='undefined'?hintSaid:null,
+      WSPEC:typeof WSPEC!=='undefined'?copyMap(WSPEC):null,
+      OPENING:typeof OPENING!=='undefined'?copyMap(OPENING):null,
+      Px:P&&P.x,Py:P&&P.y,Pa:P&&P.a,Plv:P&&P.lv,Plook:P&&P.look,
+      floor:run.floor,special:run.special,nextCurse:run.nextCurse,
+      specialNext:run.specialNext,truck:run.truck,seed:seed,seed2:seed2,
+      L:snapshot0209()
+    };
+  }
+  function restoreWorld(s){
+    if(!s)return;
+    map=s.map;seen=s.seen;MW=s.MW;MH=s.MH;if(typeof MHP!=='undefined')MHP=s.MHP;
+    ents=s.ents;pickups=s.pickups;props=s.props;lights=s.lights;
+    projs=s.projs;pprojs=s.pprojs;parts=s.parts;pops=s.pops;fx=s.fx;
+    if(s.hazards&&typeof hazards!=='undefined')hazards=s.hazards;
+    boss=s.boss;exitAt=s.exitAt;cursedAt=s.cursedAt;insiderAt=s.insiderAt;secretAt=s.secretAt;
+    exitOpen=s.exitOpen;secretSet=s.secretSet;
+    theme=s.theme;FL=s.FL;if(typeof CUR!=='undefined')CUR=s.CUR;
+    stats=s.stats;
+    if(s.hintSaid&&typeof hintSaid!=='undefined')hintSaid=s.hintSaid;
+    if(s.WSPEC&&typeof WSPEC!=='undefined'){WSPEC.clear();for(const[k,v]of s.WSPEC)WSPEC.set(k,v)}
+    if(s.OPENING&&typeof OPENING!=='undefined'){OPENING.clear();for(const[k,v]of s.OPENING)OPENING.set(k,v)}
+    if(P){P.x=s.Px;P.y=s.Py;P.a=s.Pa;P.lv=s.Plv;if(s.Plook!=null)P.look=s.Plook}
+    run.floor=s.floor;run.special=s.special;run.nextCurse=s.nextCurse;run.truck=s.truck;
+    if(s.specialNext!=null)run.specialNext=s.specialNext;
+    if(typeof seed!=='undefined')seed=s.seed;
+    if(typeof seed2!=='undefined')seed2=s.seed2;
+    restore0209(s.L);
+    if(theme&&typeof buildBg==='function')try{buildBg(theme)}catch(e){}
+  }
+
+  function captureChunk(f){
+    return{
+      f,id:'f'+f,w:MW,h:MH,
+      map:map.slice(),
+      ents:ents.slice(),pickups:pickups.slice(),props:props.slice(),
+      lights:lights?lights.slice():[],
+      boss:boss,exitAt:exitAt,cursedAt:cursedAt,insiderAt:insiderAt,secretAt:secretAt,
+      exitOpen:!!exitOpen,secretSet:copySet(secretSet),
+      theme:theme,FL:FL&&Object.assign({},FL),CUR:CUR,
+      WSPEC:typeof WSPEC!=='undefined'?copyMap(WSPEC):new Map(),
+      OPENING:typeof OPENING!=='undefined'?copyMap(OPENING):new Map(),
+      startX:P.x,startY:P.y,startA:P.a,
+      special:run.special,L:snapshot0209(),
+      statsTotal:stats&&stats.total||0
+    };
+  }
+
+  function remapI(i,oldW,xOff,newW){
+    if(i==null||i<0)return i;
+    const x=i%oldW,y=(i/oldW)|0;
+    return y*newW+(x+xOff);
+  }
+  function remapSet(s,oldW,xOff,newW){
+    const n=new Set();
+    if(!s)return n;
+    for(const i of s)n.add(remapI(i,oldW,xOff,newW));
+    return n;
+  }
+  function remapWspec(src,oldW,xOff,newW){
+    const n=new Map();
+    if(!src)return n;
+    for(const[c,S]of src){
+      if(S&&S.face>=0)S.face=remapI(S.face,oldW,xOff,newW);
+      n.set(remapI(c,oldW,xOff,newW),S);
+    }
+    return n;
+  }
+  function remapL(L,oldW,xOff,newW){
+    if(!L)return L;
+    const bands=copyBands(L.bands).map(function(b){return Object.assign(b,{x0:b.x0+xOff,x1:b.x1+xOff})});
+    const portals=copyArr(L.portals).map(function(p){return Object.assign({},p,{a:remapI(p.a,oldW,xOff,newW),b:remapI(p.b,oldW,xOff,newW)})});
+    const elevs=(L.elevs||[]).map(function(e){
+      return{id:e.id,lx:e.lx,ly:e.ly,cabs:(e.cabs||[]).map(function(c){
+        return Object.assign({},c,{
+          cells:(c.cells||[]).map(function(i){return remapI(i,oldW,xOff,newW)}),
+          door:c.door!=null?remapI(c.door,oldW,xOff,newW):c.door,
+          x:(c.x||0)+xOff
+        });
+      })};
+    });
+    return{bands,portals,elevs,res:remapSet(L.res,oldW,xOff,newW)};
+  }
+  function remapGrid(arr,oldW,oldH,xOff,newW,newH,fill){
+    if(!arr)return arr;
+    const Ctor=arr.constructor===Array?Array:arr.constructor;
+    const n=Ctor===Array?new Array(newW*newH):new Ctor(newW*newH);
+    if(n.fill)n.fill(fill==null?0:fill);
+    const h=Math.min(oldH,newH),w=oldW;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++)n[y*newW+(x+xOff)]=arr[y*oldW+x];
+    return n;
+  }
+  function remapCur(C,oldW,oldH,xOff,newW,newH){
+    if(!C)return C;
+    if(C.SM)C.SM=remapGrid(C.SM,oldW,oldH,xOff,newW,newH,0);
+    if(C.rk)C.rk=remapGrid(C.rk,oldW,oldH,xOff,newW,newH,null);
+    C.w=newW;
+    return C;
+  }
+
+  function shiftObjs(arr,xOff){
+    if(!arr)return;
+    for(const o of arr){if(o)o.x=(o.x||0)+xOff}
+  }
+
+  function growHeight(newH){
+    if(newH<=MH)return;
+    const nm=new Int8Array(MW*newH),ns=new Uint8Array(MW*newH);
+    nm.fill(1);
+    if(map)nm.set(map);
+    if(seen)ns.set(seen);
+    map=nm;seen=ns;MH=newH;if(typeof MHP!=='undefined')MHP=newH;
+  }
+
+  function worldGrew(oldW,oldH,newW,newH){
+    const rem=function(i){return remapI(i,oldW,0,newW)};
+    if(typeof exitAt==='number'&&exitAt>=0)exitAt=rem(exitAt);
+    if(typeof cursedAt==='number'&&cursedAt>=0)cursedAt=rem(cursedAt);
+    if(typeof insiderAt==='number'&&insiderAt>=0)insiderAt=rem(insiderAt);
+    if(typeof secretAt==='number'&&secretAt>=0)secretAt=rem(secretAt);
+    if(secretSet)secretSet=remapSet(secretSet,oldW,0,newW);
+    if(typeof WSPEC!=='undefined'&&WSPEC){
+      const n=remapWspec(WSPEC,oldW,0,newW);WSPEC.clear();for(const[k,v]of n)WSPEC.set(k,v);
+    }
+    if(typeof OPENING!=='undefined'&&OPENING){
+      const n=new Map();for(const[k,v]of OPENING)n.set(rem(k),v);OPENING.clear();for(const[k,v]of n)OPENING.set(k,v);
+    }
+    restore0209(remapL(snapshot0209(),oldW,0,newW));
+    if(typeof CUR!=='undefined'&&CUR)remapCur(CUR,oldW,oldH,0,newW,newH);
+    for(const k in W.floors){
+      const rec=W.floors[k];
+      rec.exitAt=rem(rec.exitAt);rec.cursedAt=rem(rec.cursedAt);
+      rec.insiderAt=rem(rec.insiderAt);rec.secretAt=rem(rec.secretAt);
+      rec.L=remapL(rec.L,oldW,0,newW);
+      if(rec.CUR&&rec.CUR!==CUR)remapCur(rec.CUR,oldW,oldH||rec.h,0,newW,newH);
+    }
+    for(const k in W.landings){
+      const land=W.landings[k];
+      for(const cab of [land.cabDown,land.cabUp]){
+        if(cab&&cab.cells)cab.cells=cab.cells.map(rem);
+      }
+    }
+  }
+
+  function carveLanding(x0,h,fromKey,toKey,shop,fromF,toF){
+    const y0=Math.max(2,(h>>1)-5), y1=Math.min(h-3,y0+10);
+    // solid room with a sealed perimeter so you cannot walk into the next band
+    for(let y=0;y<h;y++)for(let x=x0;x<=x0+LW-1;x++)map[y*MW+x]=1;
+    for(let y=y0;y<=y1;y++)for(let x=x0+1;x<x0+LW-1;x++)map[y*MW+x]=0;
+    const mid=x0+((LW/2)|0), cy=(y0+y1)>>1;
+    if(typeof TILE==='object'){
+      const frame=TILE.caution||TILE.exit||7;
+      for(const x of [x0,x0+LW-1]){
+        if(y0-1>=0)map[(y0-1)*MW+x]=frame;
+        if(y1+1<h)map[(y1+1)*MW+x]=frame;
+      }
+    }
+    const cabDown={x:x0+2.5,y:cy+.5,cells:[]};
+    const cabUp={x:x0+LW-3.5,y:cy+.5,cells:[]};
+    for(const cab of [cabDown,cabUp]){
+      for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
+        const i=((cab.y|0)+dy)*MW+((cab.x|0)+dx);
+        map[i]=0;cab.cells.push(i);
+      }
+    }
+    const altar={x:x0+LW/2,y:cy-1.2};
+    map[(altar.y|0)*MW+(altar.x|0)]=0;
+    let vendor=null;
+    if(shop){
+      vendor={x:x0+LW/2,y:cy+2.2};
+      map[(vendor.y|0)*MW+(vendor.x|0)]=0;
+    }
+    return{x0,x1:x0+LW-1,fromKey,toKey,fromF,toF,shop:!!shop,altar,vendor,cabDown,cabUp,cy,picked:false,locked:true};
+  }
+
+  function addAltarProp(land){
+    if(!land||!land.altar)return;
+    const a=land.altar;
+    if(typeof addProp==='function'&&typeof PROPS==='object'&&PROPS.gchest){
+      const p=addProp('gchest',a.x,a.y);
+      if(p){p.altar=1;p.opened=true;p.D=Object.assign({},p.D,{chest:0,vendor:0,solid:0});p.landKey=land.fromKey}
+    }else{
+      pickups.push({t:'halo',x:a.x,y:a.y,altar:1,landKey:land.fromKey,glow:1});
+    }
+    if(land.vendor&&typeof addProp==='function'){
+      const v=addProp('vendor',land.vendor.x,land.vendor.y);
+      if(v){v.landKey=land.fromKey;v.cool=false}
+    }
+  }
+
+  function stitchChunk(chunk,fromKey,opt){
+    if(!chunk)return null;
+    opt=opt||{};
+    mergeParked();
+    const key=opt.key||chunk.id||('f'+chunk.f);
+    chunk.id=key;
+    const oldW=MW,oldH=MH;
+    const xLand=MW;
+    const xOff=MW+LW;
+    const newH=Math.max(MH,chunk.h);
+    growHeight(newH);
+    const newW=xOff+chunk.w;
+    const nm=new Int8Array(newW*newH),ns=new Uint8Array(newW*newH);
+    nm.fill(1);
+    for(let y=0;y<MH;y++)for(let x=0;x<oldW;x++){
+      const i=y*oldW+x,j=y*newW+x;
+      nm[j]=map[i];if(seen)ns[j]=seen[i];
+    }
+    for(let y=0;y<chunk.h;y++)for(let x=0;x<chunk.w;x++){
+      nm[y*newW+(xOff+x)]=chunk.map[y*chunk.w+x];
+    }
+    map=nm;seen=ns;MW=newW;MH=newH;if(typeof MHP!=='undefined')MHP=newH;
+    worldGrew(oldW,oldH,newW,newH);
+
+    const shop=opt.shop!=null?opt.shop:(typeof SHOP_FLOORS==='function'?SHOP_FLOORS(opt.fromF!=null?opt.fromF:chunk.f-1)&&!chunk.special:false);
+    const fromF=opt.fromF!=null?opt.fromF:(W.floors[fromKey]&&W.floors[fromKey].f)||(chunk.f-1);
+    const land=carveLanding(xLand,newH,fromKey,key,shop,fromF,chunk.f);
+    W.landings[fromKey]=land;
+    addAltarProp(land);
+
+    shiftObjs(chunk.ents,xOff);shiftObjs(chunk.pickups,xOff);shiftObjs(chunk.props,xOff);shiftObjs(chunk.lights,xOff);
+    if(chunk.ents)ents=ents.concat(chunk.ents);
+    if(chunk.pickups)pickups=pickups.concat(chunk.pickups);
+    if(chunk.props)props=props.concat(chunk.props);
+    if(chunk.lights)lights=lights.concat(chunk.lights);
+    if(chunk.secretSet){for(const i of remapSet(chunk.secretSet,chunk.w,xOff,newW))secretSet.add(i)}
+    if(chunk.WSPEC&&typeof WSPEC!=='undefined'){
+      const n=remapWspec(chunk.WSPEC,chunk.w,xOff,newW);for(const[k,v]of n)WSPEC.set(k,v);
+    }
+    const Lc=remapL(chunk.L,chunk.w,xOff,newW);
+    const CUR2=chunk.CUR?remapCur(chunk.CUR,chunk.w,chunk.h,xOff,newW,newH):null;
+    const rec={
+      f:chunk.f,id:key,x0:xOff,x1:xOff+chunk.w-1,w:chunk.w,h:chunk.h,
+      startX:chunk.startX+xOff,startY:chunk.startY,startA:chunk.startA,
+      exitAt:remapI(chunk.exitAt,chunk.w,xOff,newW),
+      cursedAt:remapI(chunk.cursedAt,chunk.w,xOff,newW),
+      insiderAt:remapI(chunk.insiderAt,chunk.w,xOff,newW),
+      secretAt:remapI(chunk.secretAt,chunk.w,xOff,newW),
+      exitOpen:chunk.exitOpen,boss:chunk.boss,theme:chunk.theme,FL:chunk.FL,CUR:CUR2,
+      special:chunk.special,L:Lc,fromKey
+    };
+    W.floors[key]=rec;
+    if(typeof stats==='object'&&stats)stats.total=(stats.total||0)+(chunk.statsTotal||0);
+    return rec;
+  }
+
+  function pasteChunk(rec,chunk){
+    mergeParked();
+    // same-width overwrite of an already-stitched band (cursed restitch)
+    if(!rec||!chunk||chunk.w!==(rec.x1-rec.x0+1))return false;
+    const xOff=rec.x0,newW=MW;
+    for(let y=0;y<chunk.h;y++)for(let x=0;x<chunk.w;x++){
+      const j=y*newW+(xOff+x);
+      map[j]=chunk.map[y*chunk.w+x];
+    }
+    const cut=function(arr){return (arr||[]).filter(function(o){return !o||o.x<rec.x0-0.05||o.x>rec.x1+1.05})};
+    ents=cut(ents);pickups=cut(pickups);props=cut(props);lights=cut(lights);
+    shiftObjs(chunk.ents,xOff);shiftObjs(chunk.pickups,xOff);shiftObjs(chunk.props,xOff);shiftObjs(chunk.lights,xOff);
+    if(chunk.ents)ents=ents.concat(chunk.ents);
+    if(chunk.pickups)pickups=pickups.concat(chunk.pickups);
+    if(chunk.props)props=props.concat(chunk.props);
+    if(chunk.lights)lights=lights.concat(chunk.lights);
+    rec.exitAt=remapI(chunk.exitAt,chunk.w,xOff,newW);
+    rec.cursedAt=remapI(chunk.cursedAt,chunk.w,xOff,newW);
+    rec.insiderAt=remapI(chunk.insiderAt,chunk.w,xOff,newW);
+    rec.secretAt=remapI(chunk.secretAt,chunk.w,xOff,newW);
+    rec.exitOpen=chunk.exitOpen;rec.boss=chunk.boss;rec.theme=chunk.theme;
+    rec.FL=chunk.FL;rec.CUR=chunk.CUR?remapCur(chunk.CUR,chunk.w,chunk.h,xOff,newW,MH):null;
+    rec.special=chunk.special;rec.L=remapL(chunk.L,chunk.w,xOff,newW);
+    rec.startX=chunk.startX+xOff;rec.startY=chunk.startY;rec.startA=chunk.startA;
+    if(chunk.WSPEC&&typeof WSPEC!=='undefined'){
+      const n=remapWspec(chunk.WSPEC,chunk.w,xOff,newW);for(const[k,v]of n)WSPEC.set(k,v);
+    }
+    return true;
+  }
+
+  function registerCurrentFloor(){
+    if(!dungeon()||!map)return;
+    const f=run.floor;
+    const key='f'+f+(run.special?'s':'');
+    const L=snapshot0209();
+    W.floors[key]={
+      f,id:key,x0:0,x1:MW-1,w:MW,h:MH,
+      startX:P.x,startY:P.y,startA:P.a,
+      exitAt:exitAt,cursedAt:cursedAt,insiderAt:insiderAt,secretAt:secretAt,
+      exitOpen:!!exitOpen,boss:boss,theme:theme,FL:FL,CUR:typeof CUR!=='undefined'?CUR:null,
+      special:run.special,L
+    };
+    W.here=key;W.on=true;W.ready=true;
+  }
+
+  function generateChunk(f,opts){
+    opts=opts||{};
+    if(!dungeon())return null;
+    W.generating=true;
+    mergeParked();
+    const snap=snapWorld();
+    try{
+      run.special=opts.special||null;
+      run.nextCurse=opts.curse||null;
+      run.specialNext=false;
+      run.floor=f;
+      buildFloor();
+      const chunk=captureChunk(f);
+      if(opts.special)chunk.id=opts.id||('s'+f);
+      if(opts.curse)chunk.cursedBuild=true;
+      return chunk;
+    }catch(e){
+      console.error('v0217 generate',e);
+      return null;
+    }finally{
+      restoreWorld(snap);
+      W.generating=false;
+    }
+  }
+
+  function finalOk(next){
+    if(run&&run.won&&run.mode!=='endless')return false;
+    const finalF=(typeof FINAL_FLOOR==='number'?FINAL_FLOOR:15);
+    if(run&&run.mode!=='endless'&&next>finalF)return false;
+    return true;
+  }
+
+  function prefetchNext(fromKey){
+    if(!dungeon()||W.generating)return;
+    fromKey=fromKey||W.here||('f'+(run&&run.floor||1));
+    const src=W.floors[fromKey];
+    const fromF=src?src.f:(run&&run.floor||1);
+    const next=fromF+1;
+    if(W.floors['f'+next])return;
+    if(!finalOk(next))return;
+    const chunk=generateChunk(next,{});
+    if(!chunk)return;
+    try{stitchChunk(chunk,fromKey,{fromF,shop:typeof SHOP_FLOORS==='function'&&SHOP_FLOORS(fromF)})}catch(e){console.error('v0217 stitch',e)}
+  }
+
+  function schedulePrefetch(fromKey){
+    fromKey=fromKey||W.here||('f'+(run&&run.floor)||1);
+    if(W.generating)return;
+    const go=function(){try{prefetchNext(fromKey)}catch(e){console.error(e)}};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(function(){go()},{timeout:1400});
+    else setTimeout(go,450);
+  }
+
+  function floorAtX(x){
+    for(const k in W.floors){
+      const r=W.floors[k];
+      if(x>=r.x0&&x<=r.x1)return r;
+    }
+    return null;
+  }
+  function landingAtX(x){
+    for(const k in W.landings){
+      const r=W.landings[k];
+      if(x>=r.x0&&x<=r.x1)return r;
+    }
+    return null;
+  }
+
+  function applyFloorState(rec){
+    if(!rec)return;
+    if(rec.theme)theme=rec.theme;
+    if(rec.FL)FL=rec.FL;
+    if(rec.CUR)CUR=rec.CUR;
+    boss=rec.boss&&ents.indexOf(rec.boss)>=0?rec.boss:((ents||[]).find(function(e){return e&&e.t==='boss'&&e.x>=rec.x0&&e.x<=rec.x1})||rec.boss);
+    exitAt=rec.exitAt;cursedAt=rec.cursedAt;insiderAt=rec.insiderAt;secretAt=rec.secretAt;
+    exitOpen=!!rec.exitOpen;
+    run.special=rec.special||null;
+    run.floor=rec.f;
+    W.here=rec.id;
+    if(rec.L)restore0209(rec.L);
+    if(P)P.lv=0;
+    if(theme&&typeof buildBg==='function')try{buildBg(theme)}catch(e){}
+    splitActive();
+  }
+
+  function grantArrival(f){
+    const a=W.arrived[f]||(W.arrived[f]={});
+    if(!a.hp){
+      a.hp=1;
+      if(P)P.hp=Math.min(P.maxhp,P.hp+10);
+    }
+    const M=typeof meta==='function'?meta():null;
+    if(M){M.bestFloor=Math.max(M.bestFloor||1,f);if(typeof saveMeta==='function')saveMeta(M)}
+    if(typeof floorMsg==='function')floorMsg();
+    if(FL&&FL.curse&&typeof SFX==='object'&&SFX.curse)SFX.curse();
+  }
+
+  function startWorldRide(toX,toY,dir,onDone){
+    if(!P||W.ride||P.busy)return false;
+    P.busy='wf-elev';
+    W.ride={t:0,dur:RIDE_DUR,ax:P.x,ay:P.y,bx:toX,by:toY,dir:dir||1,phase:'close',onDone};
+    if(typeof tone==='function'){tone(180,.1,'square',.04,90);tone(120,.2,'sawtooth',.04,80)}
+    if(typeof noise==='function')noise(.08,.08,900);
+    if(typeof msg==='function')msg(dir>0?'SHAFT UP':'SHAFT DOWN');
+    return true;
+  }
+  function tickWorldRide(dt){
+    const r=W.ride;if(!r||!P)return;
+    r.t+=dt;
+    const u=Math.min(1,r.t/r.dur);
+    P.cabShake=(u>.12&&u<.88)?(Math.random()-.5)*1.4:0;
+    P.cabY=Math.sin(u*Math.PI)*6*(r.dir>0?1:-1);
+    if(r.phase==='close'&&u>=.18)r.phase='move';
+    if(r.phase==='move'&&u>=.55){
+      r.phase='open';
+      P.x=r.bx;P.y=r.by;
+      if(typeof tone==='function'){tone(880,.1,'sine',.06,660);setTimeout(function(){if(typeof tone==='function')tone(1175,.12,'sine',.05,800)},90)}
+      if(typeof noise==='function')noise(.08,.08,900);
+    }
+    if(u>=1){
+      P.x=r.bx;P.y=r.by;
+      P.cabShake=0;P.cabY=0;P.busy=0;P.stairCool=.35;
+      const cb=r.onDone;W.ride=null;
+      if(cb)try{cb()}catch(e){console.error(e)}
+    }
+  }
+
+  function ensureNext(fromKey,opts){
+    opts=opts||{};
+    const src=W.floors[fromKey];
+    const fromF=src?src.f:run.floor;
+    if(opts.secret){
+      const sid='s'+fromF;
+      if(W.floors[sid])return W.landings[fromKey+'s']||W.landings[fromKey];
+      const chunk=generateChunk(fromF,{special:(typeof SECRET_BOSS!=='undefined'?SECRET_BOSS:'nit'),id:sid});
+      if(!chunk)return null;
+      // if a normal next is already east, secret appends further east
+      stitchChunk(chunk,fromKey+'s',{key:sid,fromF,shop:false});
+      return W.landings[fromKey+'s'];
+    }
+    const nid='f'+(fromF+1);
+    if(opts.curse){
+      const rec=W.floors[nid];
+      const chunk=generateChunk(fromF+1,{curse:opts.curse});
+      if(!chunk)return W.landings[fromKey];
+      if(rec&&pasteChunk(rec,chunk))return W.landings[fromKey];
+      if(!rec)stitchChunk(chunk,fromKey,{fromF,shop:typeof SHOP_FLOORS==='function'&&SHOP_FLOORS(fromF)});
+      return W.landings[fromKey];
+    }
+    if(!W.floors[nid])prefetchNext(fromKey);
+    return W.landings[fromKey];
+  }
+
+  function arriveLanding(land){
+    if(!land)return;
+    const dest=W.floors[land.toKey];
+    if(dest){
+      applyFloorState(dest);
+      grantArrival(dest.f);
+      schedulePrefetch(dest.id);
+      unloadOld(dest.f-2);
+    }
+    land.locked=!land.picked;
+    if(P&&land.altar)P.a=Math.atan2(land.altar.y-P.y,land.altar.x-P.x);
+    saveCheckpoint();
+  }
+
+  function beginUp(kind){
+    if(!dungeon()||!P)return;
+    const fromKey=W.here||('f'+run.floor);
+    const curse=(kind==='curse'||(run&&run.nextCurse))?run.nextCurse:null;
+    const secret=(kind==='secret'||(run&&run.specialNext));
+    let land=null;
+    if(secret){
+      land=ensureNext(fromKey,{secret:true});
+      // ride directly to the secret start, altar after it
+      const rec=W.floors['s'+(W.floors[fromKey]?W.floors[fromKey].f:run.floor)];
+      run.specialNext=false;
+      if(rec){
+        startWorldRide(rec.startX,rec.startY,1,function(){
+          applyFloorState(rec);
+          grantArrival(rec.f);
+          if(typeof floorMsg==='function')floorMsg();
+          saveCheckpoint();
+        });
+        return;
+      }
+    }else{
+      land=ensureNext(fromKey,{curse});
+      if(run)run.nextCurse=null;
+    }
+    if(!land){
+      if(typeof msg==='function')msg('THE SHAFT HUMS…');
+      const k=fromKey;
+      setTimeout(function(){if(W.landings[k]&&!W.ride)beginUp(kind)},60);
+      return;
+    }
+    startWorldRide(land.cabDown.x,land.cabDown.y,1,function(){arriveLanding(land)});
+  }
+
+  function exitStand(rec){
+    if(!rec)return{x:rec&&rec.startX,y:rec&&rec.startY};
+    if(rec.exitAt>=0){
+      const tx=(rec.exitAt%MW)+.5,ty=((rec.exitAt/MW)|0)+.5;
+      const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
+      for(const[dx,dy]of dirs){
+        const nx=tx+dx,ny=ty+dy;
+        if(nx>0&&ny>0&&nx<MW-1&&ny<MH-1&&!map[(ny|0)*MW+(nx|0)])return{x:nx,y:ny};
+      }
+      return{x:tx,y:ty};
+    }
+    return{x:rec.startX,y:rec.startY};
+  }
+
+  function beginDown(){
+    const land=landingAtX(P.x);
+    if(!land)return;
+    const rec=W.floors[land.fromKey];
+    if(!rec){if(typeof msg==='function')msg('THE SHAFT IS CLOSED');return}
+    const st=exitStand(rec);
+    startWorldRide(st.x,st.y,-1,function(){
+      applyFloorState(rec);
+      if(typeof floorMsg==='function')floorMsg();
+      saveCheckpoint();
+    });
+  }
+
+  function rideIntoDest(land){
+    const dest=W.floors[land.toKey];
+    if(!dest){if(typeof msg==='function')msg('THE SHAFT HUMS…');schedulePrefetch(land.fromKey);return}
+    startWorldRide(dest.startX,dest.startY,1,function(){
+      applyFloorState(dest);
+      if(typeof floorMsg==='function')floorMsg();
+      schedulePrefetch(dest.id);
+      saveCheckpoint();
+    });
+  }
+
+  function unloadOld(maxF){
+    if(maxF<1)return;
+    mergeParked();
+    for(const k of Object.keys(W.floors)){
+      const rec=W.floors[k];
+      if(!rec||rec.f>maxF)continue;
+      const x1=rec.x1;
+      const cut=function(arr){if(!arr)return arr;return arr.filter(function(o){return !o||o.x>x1+1})};
+      ents=cut(ents);pickups=cut(pickups);props=cut(props);lights=cut(lights);
+      for(let y=0;y<MH;y++)for(let x=rec.x0;x<=rec.x1;x++)map[y*MW+x]=1;
+      delete W.floors[k];
+    }
+    for(const k of Object.keys(W.landings)){
+      const land=W.landings[k];
+      const dest=W.floors[land.toKey],src=W.floors[land.fromKey];
+      if(!dest&&!src){
+        for(let y=0;y<MH;y++)for(let x=land.x0;x<=land.x1;x++)map[y*MW+x]=1;
+        delete W.landings[k];
+      }
+    }
+    if(boss&&ents&&ents.indexOf(boss)<0)boss=null;
+  }
+
+  function openAltar(){
+    if(W.altarOpen||typeof offer==='undefined')return;
+    const land=landingAtX(P.x);
+    if(land&&land.picked){if(typeof msg==='function')msg('THE ALTAR IS QUIET');return}
+    const n=3+((FL&&FL.curse)?1:0)+((P&&P.extraCard)?1:0)+((typeof perk==='function'&&perk('original'))?1:0);
+    if(P)P.extraCard=0;
+    const pool=typeof upgradePool==='function'?upgradePool():[];
+    offer=[];
+    const rng=(typeof rnd2==='function')?rnd2:Math.random;
+    while(offer.length<n&&pool.length)offer.push(pool.splice((rng()*pool.length)|0,1)[0]);
+    if(!offer.length){if(land){land.picked=true;land.locked=false}if(typeof msg==='function')msg('NOTHING LEFT TO TAKE');return}
+    const el=$('uph'),us=$('ups'),st=$('ust'),up=$('up');
+    if(el)el.innerHTML='UPGRADE ALTAR<br><small>PICK ONE · KEYS 1-'+offer.length+'</small>';
+    if(us&&typeof cardHTML==='function'){
+      us.innerHTML=offer.map(cardHTML).join('');
+      for(const b of us.querySelectorAll('.card'))b.addEventListener('click',function(){pick(+b.dataset.i)});
+    }
+    if(st)st.innerHTML='HP '+Math.ceil(P.hp)+'/'+P.maxhp+' · ARMOR '+Math.ceil(P.ap||0)+' · SKULLZ '+(P.bones||0)+
+      '<br>FLOOR '+run.floor+(land&&land.shop?" · TOASTY'S CART IS ON THIS LANDING":'');
+    W.altarOpen=true;
+    state='up';
+    if(up){up.classList.add('altar-ov');up.style.display='flex'}
+    const hud=$('hud');if(hud)hud.style.display='flex';
+    document.body.classList.add('playing');
+    if(document.exitPointerLock)document.exitPointerLock();
+    if(typeof SFX==='object'&&SFX.win)SFX.win();
+  }
+  function closeAltar(){
+    W.altarOpen=false;
+    const up=$('up');if(up){up.classList.remove('altar-ov');up.style.display='none'}
+    if(state==='up')state='play';
+    const hud=$('hud');if(hud)hud.style.display='flex';
+    document.body.classList.add('playing');
+    if(typeof lockPtr==='function')lockPtr();
+  }
+
+  function nearAltar(){
+    if(!P)return null;
+    const land=landingAtX(P.x);
+    if(!land||!land.altar||land.picked)return null;
+    const d=Math.hypot(land.altar.x-P.x,land.altar.y-P.y);
+    return d<1.35?land:null;
+  }
+  function nearWorldCab(){
+    if(!P)return null;
+    const land=landingAtX(P.x);
+    if(!land)return null;
+    const up=Math.hypot(land.cabUp.x-P.x,land.cabUp.y-P.y);
+    const down=Math.hypot(land.cabDown.x-P.x,land.cabDown.y-P.y);
+    if(down<1.5)return{land,dir:-1};
+    if(up<1.5)return{land,dir:1};
+    return null;
+  }
+
+  function tryLandingUse(){
+    const a=nearAltar();
+    if(a){openAltar();return true}
+    const c=nearWorldCab();
+    if(c){
+      if(c.dir<0){beginDown();return true}
+      if(c.dir>0){
+        const land=c.land;
+        if(land.locked&&!land.picked){if(typeof msg==='function')msg('THE ALTAR WANTS A CHOICE FIRST');return true}
+        rideIntoDest(land);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function packP(){
+    if(!P)return null;
+    const keys=['hp','maxhp','bul','sh','cell','rk','ap','at','mag','w','owned','bones','bonus','regen','zap','sgdmg','revive','extraCard','ups','syn','dmg','rof','spd','pel','leech','armor','crit','pierce','sight','amul'];
+    const o={};for(const k of keys)if(P[k]!=null)o[k]=P[k];
+    return o;
+  }
+  function unpackP(o){
+    if(!P||!o)return;
+    for(const k in o)P[k]=o[k];
+    if(typeof sortOwned==='function')sortOwned();
+  }
+  function saveCheckpoint(){
+    if(!dungeon()||!run||!P)return;
+    if(run.won||state==='dead'||state==='victory')return;
+    const land=landingAtX(P&&P.x);
+    const data={
+      ver:VER,at:Date.now(),
+      mode:run.mode,seed:run.seed,day:run.day,practice:!!run.practice,
+      floor:run.floor,special:run.special,specialNext:!!run.specialNext,
+      kills:run.kills,elites:run.elites,secrets:run.secrets,freed:(run.freed||[]).slice(),
+      bonesTotal:run.bonesTotal,buys:run.buys,cursed:run.cursed,shards:run.shards,
+      insiderDone:!!run.insiderDone,truck:run.truck,mean:!!run.mean,
+      bossOrder:run.bossOrder,wfound:run.wfound,chests:run.chests,crates:run.crates,
+      time:run.time,nextCurse:run.nextCurse,
+      landing:land?land.fromKey:null,here:W.here,
+      P:packP()
+    };
+    try{if(typeof save==='function')save(SAVE_KEY,data);else localStorage.setItem(SAVE_KEY,JSON.stringify(data))}catch(e){}
+  }
+  function loadCheckpoint(){
+    try{
+      if(typeof load==='function')return load(SAVE_KEY,null);
+      return JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    }catch(e){return null}
+  }
+  function clearCheckpoint(){
+    try{if(typeof save==='function')save(SAVE_KEY,null);else localStorage.removeItem(SAVE_KEY)}catch(e){}
+  }
+  function continueRun(){
+    const data=loadCheckpoint();
+    if(!data||!data.seed)return;
+    W.bootFloor=Math.max(1,data.floor||1);
+    W.resume=data;
+    if(data.mode!=='daily'&&typeof fixedSeed!=='undefined')fixedSeed=data.seed;
+    if(typeof start==='function')start(data.mode||'standard');
+  }
+
+  function afterNewRunResume(){
+    const data=W.resume;W.resume=null;
+    if(!data||!dungeon())return;
+    unpackP(data.P);
+    run.kills=data.kills||0;run.elites=data.elites||0;run.secrets=data.secrets||0;
+    run.freed=data.freed||[];run.bonesTotal=data.bonesTotal||0;run.buys=data.buys||0;
+    run.cursed=data.cursed||0;run.shards=data.shards||0;run.insiderDone=!!data.insiderDone;
+    run.truck=data.truck;run.mean=!!data.mean;run.wfound=data.wfound||0;
+    run.chests=data.chests||0;run.crates=data.crates||0;run.time=data.time||0;
+    run.special=data.special||null;run.specialNext=!!data.specialNext;
+    if(data.bossOrder)run.bossOrder=data.bossOrder;
+    W.arrived[run.floor]=W.arrived[run.floor]||{hp:1,upgrade:1};
+    if(typeof floorMsg==='function')floorMsg();
+    schedulePrefetch(W.here);
+    if(typeof fixedSeed!=='undefined')fixedSeed=0;
+    W.bootFloor=0;
+  }
+
+  function hookTitle(){
+    if(typeof titleUI!=='function')return;
+    const _t=titleUI;
+    titleUI=function(){
+      _t.apply(this,arguments);
+      let b=$('bcont');
+      const data=loadCheckpoint();
+      const ok=data&&data.seed&&data.ver;
+      if(!b){
+        b=document.createElement('button');
+        b.id='bcont';b.className='btn';
+        const row=document.querySelector('#title .modes')||$('title');
+        if(row)row.insertBefore(b,row.firstChild);
+      }
+      if(!ok){b.style.display='none';return}
+      b.style.display='';
+      b.innerHTML='CONTINUE<small>FLOOR '+(data.floor||'?')+' · '+String(data.mode||'RUN').toUpperCase()+'</small>';
+      b.onclick=function(){continueRun()};
+    };
+  }
+
+  function drawLandingMap(land){
+    const pad=6;
+    const x0=Math.max(0,land.x0-pad),x1=Math.min(MW-1,land.x1+pad),lw=x1-x0+1,h=MH;
+    const s=Math.max(3,Math.min(10,Math.floor(300/lw),Math.floor(170/h)));
+    const ox=(W-lw*s)/2, oy=(H-h*s)/2-6;
+    ctx.fillStyle='rgba(0,0,0,.86)';ctx.fillRect(ox-6,oy-16,lw*s+12,h*s+24);
+    ctx.fillStyle='#FFD400';ctx.font='8px monospace';
+    const tname=(theme&&theme.n)||'';
+    ctx.fillText('AUTOMAP // '+tname+' // FLOOR '+(run&&run.floor)+' // LANDING',ox,oy-5);
+    for(let y=0;y<h;y++)for(let x=x0;x<=x1;x++){
+      const i=y*MW+x;
+      if(seen&&!seen[i]&&!(P&&P.sight))continue;
+      const fl=!map[i];
+      let col=fl?'#3a3344':'#1a1420';
+      if(x>=land.x0&&x<=land.x1&&fl)col='#4a3a22';
+      ctx.fillStyle=col;ctx.fillRect(ox+(x-x0)*s,oy+y*s,s,s);
+    }
+    const mark=function(x,y,col,ch){
+      ctx.fillStyle=col;ctx.fillRect(ox+(x-x0)*s,oy+y*s,s,s);
+      ctx.fillStyle='#000';ctx.font=Math.max(5,s-1)+'px monospace';ctx.textAlign='center';
+      ctx.fillText(ch,ox+(x-x0)*s+s/2,oy+y*s+s-1);ctx.textAlign='left';
+    };
+    if(land.altar)mark(land.altar.x,land.altar.y,'#FFD400','A');
+    if(land.vendor)mark(land.vendor.x,land.vendor.y,'#00f0ff','$');
+    mark(land.cabDown.x,land.cabDown.y,'#e3b303','E');
+    mark(land.cabUp.x,land.cabUp.y,'#e3b303','E');
+    const px=ox+(P.x-x0)*s,py=oy+P.y*s;
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();
+    ctx.moveTo(px+Math.cos(P.a)*6,py+Math.sin(P.a)*6);
+    ctx.lineTo(px+Math.cos(P.a+2.5)*4,py+Math.sin(P.a+2.5)*4);
+    ctx.lineTo(px+Math.cos(P.a-2.5)*4,py+Math.sin(P.a-2.5)*4);
+    ctx.closePath();ctx.stroke();
+  }
+
+  // ----- hooks -----
+  if(typeof nextFloor==='function'){
+    const _nf=nextFloor;
+    nextFloor=function(){
+      if(W.on&&dungeon()&&(state==='play'||state==='freed')){
+        if(state==='freed'){state='play';if(typeof show==='function')show(null)}
+        const kind=(run&&run.nextCurse)?'curse':(run&&run.specialNext)?'secret':'exit';
+        beginUp(kind);
+        return;
+      }
+      return _nf.apply(this,arguments);
+    };
+  }
+  if(typeof pick==='function'){
+    const _pick=pick;
+    pick=function(i){
+      if(W.altarOpen){
+        if(state!=='up'||!offer||!offer[i])return;
+        if(typeof giveUp==='function')giveUp(offer[i]);
+        if(typeof SFX==='object'&&SFX.pick)SFX.pick();
+        const land=landingAtX(P&&P.x);
+        if(land){land.picked=true;land.locked=false}
+        const a=W.arrived[run.floor]||(W.arrived[run.floor]={});
+        a.upgrade=1;
+        closeAltar();
+        if(land&&land.shop&&typeof msg==='function')msg("TOASTY'S CART IS ON THIS LANDING");
+        saveCheckpoint();
+        return;
+      }
+      return _pick.apply(this,arguments);
+    };
+  }
+  if(typeof toUpgrade==='function'){
+    const _tu=toUpgrade;
+    toUpgrade=function(){
+      if(W.on&&dungeon()){
+        if(state!=='freed'&&state!=='play')return;
+        state='play';if(typeof show==='function')show(null);if(typeof lockPtr==='function')lockPtr();
+        if(typeof floorMsg==='function')floorMsg();
+        return;
+      }
+      return _tu.apply(this,arguments);
+    };
+  }
+  if(typeof keepGoing==='function'){
+    const _kg=keepGoing;
+    keepGoing=function(){
+      if(W.on&&dungeon()){
+        if(state!=='victory')return;
+        run.mode='endless';run.won=false;run.counted=1;state='play';
+        if(typeof show==='function')show(null);
+        if(typeof lockPtr==='function')lockPtr();
+        beginUp('exit');
+        return;
+      }
+      return _kg.apply(this,arguments);
+    };
+  }
+  if(typeof use==='function'){
+    const _use=use;
+    use=function(){
+      if(P&&P.busy)return;
+      if(W.on&&dungeon()&&tryLandingUse())return;
+      return _use.apply(this,arguments);
+    };
+  }
+  if(typeof TOUCH==='object'&&TOUCH.canUse){
+    const _cu=TOUCH.canUse;
+    TOUCH.canUse=function(){return _cu.apply(this,arguments)||!!(W.on&&dungeon()&&(nearAltar()||nearWorldCab()))};
+  }
+  if(typeof buildFloor==='function'){
+    const _bf=buildFloor;
+    buildFloor=function(){
+      if(W.generating)return _bf.apply(this,arguments);
+      if(W.bootFloor>1&&dungeon())run.floor=W.bootFloor;
+      const r=_bf.apply(this,arguments);
+      try{
+        if(dungeon()){
+          W.floors={};W.landings={};W.arrived={};W.ride=null;W.altarOpen=false;W.on=true;W.parked={ents:[],pickups:[],props:[],lights:[]};
+          registerCurrentFloor();
+          schedulePrefetch(W.here);
+        }else{
+          W.on=false;W.floors={};W.landings={};W.here=null;
+        }
+      }catch(e){console.error('v0217 build',e)}
+      return r;
+    };
+  }
+  if(typeof newRun==='function'){
+    const _nr=newRun;
+    newRun=function(){
+      const r=_nr.apply(this,arguments);
+      try{if(W.resume)afterNewRunResume()}catch(e){console.error('v0217 resume',e)}
+      return r;
+    };
+  }
+  if(typeof start==='function'){
+    const _st=start;
+    start=function(mode){
+      if(W.resume){
+        if(typeof ATTRACT==='object'&&ATTRACT.end)ATTRACT.end();
+        if(typeof au==='function')au();
+        newRun(W.resume.mode||mode||'standard');
+        state='play';
+        if(typeof show==='function')show(null);
+        if(typeof floorMsg==='function')floorMsg();
+        if(typeof lockPtr==='function')lockPtr();
+        return;
+      }
+      clearCheckpoint();
+      return _st.apply(this,arguments);
+    };
+  }
+  if(typeof update==='function'){
+    const _up=update;
+    update=function(dt){
+      try{if(W.ride)tickWorldRide(dt)}catch(e){}
+      const r=_up.apply(this,arguments);
+      try{if(W.on&&dungeon()&&state==='play'&&!W.generating)splitActive()}catch(e){}
+      return r;
+    };
+  }
+  if(typeof drawMap==='function'){
+    const _dm=drawMap;
+    drawMap=function(){
+      try{
+        if(W.on&&dungeon()&&P){
+          const land=landingAtX(P.x);
+          if(land){drawLandingMap(land);return}
+        }
+      }catch(e){}
+      return _dm.apply(this,arguments);
+    };
+  }
+  if(typeof end==='function'){
+    const _end=end;
+    end=function(){clearCheckpoint();return _end.apply(this,arguments)};
+  }
+  if(typeof showVictory==='function'){
+    const _sv=showVictory;
+    showVictory=function(){clearCheckpoint();return _sv.apply(this,arguments)};
+  }
+
+  hookTitle();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hookTitle);
+
+  if(typeof TT==='object'){
+    // 70-main captured the pre-wrap function refs; point hooks at the live ones.
+    if(typeof nextFloor==='function')TT.nextFloor=nextFloor;
+    if(typeof pick==='function')TT.pick=pick;
+    if(typeof use==='function')TT.use=use;
+    if(typeof toUpgrade==='function')TT.toUpgrade=toUpgrade;
+    if(typeof keepGoing==='function')TT.keepGoing=keepGoing;
+    if(typeof start==='function')TT.start=start;
+    if(typeof newRun==='function')TT.newRun=newRun;
+    TT.world={
+      ver:VER,
+      get floors(){return W.floors},
+      get landings(){return W.landings},
+      get ride(){return W.ride},
+      get here(){return W.here},
+      prefetch:function(k){prefetchNext(k||W.here)},
+      up:function(){beginUp('exit')},
+      down:function(){beginDown()},
+      altar:openAltar,
+      save:saveCheckpoint,
+      continue:continueRun,
+      ready:function(){return W.ready&&!!W.floors[W.here]}
+    };
   }
 })();
 </script>
