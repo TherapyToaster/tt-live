@@ -1,14 +1,27 @@
-# Toaster Pit v0.7.0
+# Toaster Pit v0.8.0
 
 A Mr. Toasty slot-machine roguelike. You're in the basement for a therapy session, and you owe crumbs to the Breadlord. Pull the cursed 3×5 Toaster Slot, buy charms from the vending fridge, and pay each deadline — or get burnt.
 
-Open `index.html` in desktop Chrome (double-click works; no server or CDN), or on a phone. Mouse, keyboard, and touch all work.
+Open `index.html` in desktop Chrome, or on a phone. The animated wall art needs http(s) (the live site, or `python3 -m http.server` in this folder); opened from file:// the frames fall back to Coty's built-in stills. Mouse, keyboard, and touch all work.
 
 Rebuild after editing `src/` or `vendor/`:
 
     python3 build.py
 
 CloverPit is a gameplay-loop reference only. Every name, symbol, charm, and line is original. This is not real-money gambling.
+
+## v0.8.0 — animated NFT wall
+
+Coty asked for his NFT GIFs on the Toaster Pit walls and said he has every artist's permission. Ten gallery frames on the back wall now play animated pieces from the Nov 29 GIF pack.
+
+- **Frames:** 10 frames, 1.2 units wide (up from 1.05). The two v0.3 frames that sat behind the cabinet moved out to x=±6.75. The glowing lucky frame still picks one of the six central frames.
+- **Art:** each GIF was downscaled once (`tools/make_gifwall.py`) to a WebP sprite sheet in `assets/gifwall/` (192px cells, up to 24 frames sampled across the whole loop, original timing kept). Total 156 sheets, about 11.6 MB. Raw GIFs never ship.
+- **Loading:** sheets load lazily, one per frame plus the next two prefetched. Initial load is the 10 on the wall (about 0.8 MB on top of `index.html`). Old textures are freed on swap. Works on iOS Safari (plain WebP images, no video autoplay needed).
+- **Rotation:** the first hang puts Coty's own art in the two centre frames plus two more. One frame swaps every 24 s and the whole wall rehangs every deadline, so the full rotation cycles through over a session or two.
+- **Q low quality:** frames hold their first frame and stop the timed swaps (they still rehang per deadline).
+- **Credits:** hover a frame (desktop) for a tooltip, or tap it for a credit card (title, collection, artist). Long-press on a phone opens the info card. MENU → WALL ART CREDITS lists every collection with its artists. The full per-piece list with links is in `assets/gifwall/CREDITS.md` and `CREDITS.csv`. Coty's GLITCHED SKULLZ and Mr. Toasty's Skullz are credited to Coty Lake. Tezos artist names come from objkt.com. Where the artist name isn't published in the data we have (Ethereum, Base and Solana pieces), the piece is credited to its collection.
+- **Held back:** 5 of 156 are not shown because of the no-crude-content rule: g073 and g081 (profanity in the art), g098 (drug and crude text), g049 and g050 (sexual titles). Remove them from `HIDE` in `tools/make_gifwall_data.py` to show them.
+- **Tests:** `tests/v08_check.py` (20 checks, served over http).
 
 ## v0.7.0 — tap the machine
 
