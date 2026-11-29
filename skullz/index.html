@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.21.3"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.21.4"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -17116,7 +17116,7 @@ body.touch.playing #hud{
 (function(){
   const VER='0.21.3';
   const CLOSE=1.15;
-  const GIF_V='213';
+  const GIF_V='214';
   const BASE=(typeof window!=='undefined'&&window.GIF_BASE)||'gif/';
   const N_WALL=3, N_BOSS=2;
   let PIECES=[], BY_ID={}, GIF_ATLAS=null, META_ON=0, credBuilt=0;
@@ -17419,7 +17419,7 @@ body.touch.playing #hud{
 
   function applyManifest(man){
     if(!man||!man.pieces||typeof ART_META==='undefined')return;
-    PIECES=man.pieces.slice();
+    PIECES=man.pieces.filter(function(p){return !p.excluded}).slice();
     BY_ID={};for(const p of PIECES)BY_ID[p.id]=p;
     const have=new Map(ART_META.map((m,i)=>[m.id,i]));
     for(const m of PIECES){
@@ -17569,6 +17569,75 @@ body.touch.playing #hud{
       dress:dressGifs
     };
   }
+})();
+
+// v0.21.4 — pull GIF pieces that break brand rules (parody brands only, nothing
+// crude or political). Crypt Studio flagged 9 (real logos, profanity, crude
+// text, token promo, Pepe, crucifixion). Toaster Pit held back 5 for crude,
+// sexual, or profane content; two overlap the Crypt 9, three more are pulled
+// (Use Condom, Mfers; Nymphomaniac; thank you). 12 excluded, 144 remain.
+// Old gallery saves that collected a removed id are dropped so they load cleanly.
+(function(){
+  const VER='0.21.4';
+  const DROP={
+    'gif-pre-reveal-artwork':1,
+    'gif-maxpainandfrens-soup':1,
+    'gif-art-with-backbone':1,
+    'gif-mcsnitches':1,
+    'gif-executive-alpha':1,
+    'gif-nothing-gonna-change':1,
+    'gif-lies':1,
+    'gif-ugh-no':1,
+    'gif-smoke-meth-eat-ass':1,
+    'gif-use-condom-mfers':1,
+    'gif-nymphomaniac':1,
+    'gif-thank-you':1
+  };
+  function stampVer(){
+    if(typeof TT!=='object')return;
+    try{
+      Object.defineProperty(TT,'ver',{get:function(){return VER},set:function(){},configurable:true,enumerable:true});
+      Object.defineProperty(TT,'liveVer',{get:function(){return VER},set:function(){},configurable:true,enumerable:true});
+    }catch(e){ TT.ver=VER; TT.liveVer=VER; }
+    TT.gifFilterVer=VER;
+  }
+  stampVer();
+
+  function dropList(arr){
+    if(!arr||!arr.length) return arr||[];
+    const out=[], seen=new Set();
+    for(let i=0;i<arr.length;i++){
+      const id=arr[i];
+      if(DROP[id]) continue;
+      if(!seen.has(id)){ seen.add(id); out.push(id); }
+    }
+    return out;
+  }
+  function needsDrop(arr){
+    if(!arr) return false;
+    for(let i=0;i<arr.length;i++) if(DROP[arr[i]]) return true;
+    return false;
+  }
+  function migrateGallerySave(){
+    if(typeof load!=='function'||typeof save!=='function') return;
+    const g=load('skullz_gallery',{});
+    if(!g||(!needsDrop(g.ids)&&!needsDrop(g.seen))) return;
+    if(g.ids) g.ids=dropList(g.ids);
+    if(g.seen) g.seen=dropList(g.seen);
+    save('skullz_gallery',g);
+  }
+  function hookGalLoad(){
+    if(typeof galLoad!=='function'||galLoad._v0214) return;
+    const _gl=galLoad;
+    galLoad=function(){
+      migrateGallerySave();
+      return _gl.apply(this,arguments);
+    };
+    galLoad._v0214=1;
+  }
+  hookGalLoad();
+  migrateGallerySave();
+  if(typeof TT==='object') TT.gifDropped=Object.keys(DROP);
 })();
 </script>
 </body></html>
