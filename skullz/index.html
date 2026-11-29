@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.22.5"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.22.6"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -17824,7 +17824,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.22.5';
+  const VER='0.22.6';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17949,7 +17949,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.22.5',SAVE='skullz_run_v0220';
+  const VER='0.22.6',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -18848,8 +18848,8 @@ body.attract #title h1.tth{
 // object's local frame), hits sorted front-to-back and filled with a per-column coverage stamp. Far/tiny -> billboard.
 (function(){
   'use strict';
-  const VER='0.22.5';
-  const CFG={on:true,enemies:false,lodPx:9,near:.42,maxObj:48,turn:3.2};
+  const VER='0.22.6';
+  const CFG={on:true,enemies:true,lodPx:9,near:.42,maxObj:48,msBudget:4,turn:3.2};
   try{const v=localStorage.getItem('skullz_vox');if(v==='0')CFG.on=false}catch(e){}
   const NEAR=.12;
   const MC=new WeakMap();
@@ -18863,7 +18863,13 @@ body.attract #title h1.tth{
         for(let i=a;i<b;i++){const q=(i+.5-m)/w,p=Math.sqrt(Math.max(0,1-q*q));H[y*tw+i]=Math.max(1,Math.min(hdT,Math.round(k*w*p+.35)))}}}
     for(let i=0;i<tw;i++){cs[i]=runs.length/3;let y=0;while(y<th){const h=H[y*tw+i];if(!h){y++;continue}let y1=y+1;while(y1<th&&H[y1*tw+i]===h)y1++;runs.push(y,y1,h);if(h>hmax)hmax=h;n++;y=y1}}
     cs[tw]=runs.length/3;return{R:new Float32Array(runs),cs,hmax,n,tw,th}}
-  function model(T,box,hdT,k){let m=MC.get(T);if(!m){m=new Map();MC.set(T,m)}const key=(box?'b':'l')+hdT.toFixed(2)+'/'+k;let M=m.get(key);if(!M){const[tw,th]=dims(T);M=build(T,tw,th,box,hdT,k);m.set(key,M)}return M}
+  // big art (enemy atlases are up to 256px) is resampled to <=MAXT texels: same look at game res, a fraction of the slab tests
+  const MAXT=72,RS=new WeakMap();
+  function small(T){let r=RS.get(T);if(r)return r;const[tw,th]=dims(T),f=Math.max(tw,th)/MAXT;if(f<=1){r={T,tw,th}}else{const nw=Math.max(1,Math.round(tw/f)),nh=Math.max(1,Math.round(th/f)),D=new Uint32Array(nw*nh);
+      for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const sx=Math.min(tw-1,((x+.5)*tw/nw)|0),sy=Math.min(th-1,((y+.5)*th/nh)|0);let c=T[sy*tw+sx];
+        if(!c){const sx2=Math.min(tw-1,(x*tw/nw)|0),sy2=Math.min(th-1,(y*th/nh)|0);c=T[sy2*tw+sx2]||T[sy2*tw+sx]||T[sy*tw+sx2]}D[y*nw+x]=c>>>0}
+      r={T:D,tw:nw,th:nh}}RS.set(T,r);return r}
+  function model(T0,box,hdW,k,sw){const Q=small(T0),T=Q.T;let m=MC.get(T);if(!m){m=new Map();MC.set(T,m)}const hdT=Math.max(.6,hdW*Q.tw/sw),key=(box?'b':'l')+hdT.toFixed(2)+'/'+k;let M=m.get(key);if(!M){M=build(T,Q.tw,Q.th,box,hdT,k);M.T=T;m.set(key,M)}return M}
   // ---------- per-object look ----------
   const BOXP=/crate|chest|crt|monitor|vend|desk|tbox|tvboard|sign|elevdoor|stair|arcade|cart|ped|perch|obelisk|altar/i;
   const FLATP=/sign|tvboard|elevdoor|stair/i;
@@ -18878,6 +18884,9 @@ body.attract #title h1.tth{
     // room behind the object (along -n) and in front
     let back=.5;for(let d=.02;d<.5;d+=.02)if(solidAt(q.x-nx*d,q.y-ny*d)){back=d;break}
     q._vb=Math.max(.03,back-.03)}
+  const RQ=new WeakMap();
+  function rectish(T){let r=RQ.get(T);if(r!=null)return r;const[tw,th]=dims(T);let x0=tw,x1=-1,y0=th,y1=-1,n=0;for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(T[y*tw+x]){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    r=n>0&&n/((x1-x0+1)*(y1-y0+1))>.88;RQ.set(T,r);return r}
   function look(s,t,dt){const o=s.o,D=o.D||{},K=s.k,sw=(s.sw||s.s);
     if(K==='q'){const k=o.k||D.spr||'';propLook(o,sw);const box=BOXP.test(k)||D.chest||D.vendor||D.solid&&!D.boom&&!/barrel|butter|brazier|bone/.test(k);
       let hd=FLATP.test(k)?.04:box?(D.arcade?.25:sw*.42):sw*.5;hd=Math.min(hd,o._vb||.5);return{box,hd,k:.85,yaw:o._vy,back:.82}}
@@ -18885,9 +18894,15 @@ body.attract #title h1.tth{
       return{box,hd:box?sw*.36:sw*.42,k:.9,yaw,back:.9}}
     if(K==='e'){if(!CFG.enemies)return null;const e=o;let want;
       if(e.hp<=0)want=e._vyaw!=null?e._vyaw:Math.atan2(-(P.x-e.x),P.y-e.y);
-      else{const mv=(e.spdNow||0)>.2||e.moving,dx=P.x-e.x,dy=P.y-e.y;let hx,hy;if(mv&&e.fa!=null&&!(e.atkT>0||e.state==='atk')){hx=Math.cos(e.fa);hy=Math.sin(e.fa)}else{hx=dx;hy=dy}want=Math.atan2(-hx,hy)}
+      else{const mv=(e.spdNow||0)>.2||e.moving,atk=(e.atkT||0)>0||e.windup>0||e.charge||e.shooting,dx=P.x-e.x,dy=P.y-e.y;let hx,hy;if(mv&&e.fa!=null&&!atk){hx=Math.cos(e.fa);hy=Math.sin(e.fa)}else{hx=dx;hy=dy}want=Math.atan2(-hx,hy)}
       if(e._vyaw==null)e._vyaw=want;else{let d=want-e._vyaw;d=Math.atan2(Math.sin(d),Math.cos(d));const st=CFG.turn*(e.t==='boss'?.7:1)*dt;e._vyaw+=Math.max(-st,Math.min(st,d))}
-      const hd=Math.min(e.t==='boss'?.55:.3,sw*.36);return{box:false,hd,k:.8,yaw:e._vyaw,back:.62}}
+      // art-card foes (an opaque framed portrait, not a silhouette) become a framed slab instead of a cylinder
+      if(rectish(s.T))return{box:true,hd:Math.min(.07,sw*.08),k:.8,yaw:e._vyaw,back:.55};
+      const hd=Math.min(e.t==='boss'?.55:.3,sw*.36);let yaw=e._vyaw,ox=0,oy=0;
+      if(e.hp>0){const mv=(e.spdNow||0)>.2||e.moving,atk=(e.atkT||0)>0||e.windup>0||e.charge||e.shooting;
+        if(mv&&!atk)yaw+=Math.sin(t*.012+(e.ph||0))*.12; // walk: shoulders rock with the step
+        if(atk){const l=Math.abs(Math.sin(t*.018+(e.ph||0)))*Math.min(.12,sw*.12);ox=-Math.sin(yaw)*l;oy=Math.cos(yaw)*l}} // attack: lunge toward its facing
+      return{box:false,hd,k:.8,yaw,back:.62,ox,oy}}
     return null}
   // ---------- raster ----------
   let MK=new Int32Array(1),stamp=1;
@@ -18898,15 +18913,15 @@ body.attract #title h1.tth{
   let lastT=0,frameN=0,budget=0;const ST={drawn:0,bill:0,ms:0};
   function draw(s,dX,dY,pX,pY,fog,t){
     if(!CFG.on||!s.o||!s.T)return false;
-    if(t!==lastT){const dt=Math.min(.1,Math.max(0,(t-lastT)/1000));lastT=t;frameN++;budget=CFG.maxObj;ST.drawn=0;ST.bill=0;draw.dt=dt}
-    const T=s.T,lh=H/s.ty,S=s.s;if(lh*S<CFG.lodPx||s.ty<CFG.near||budget<=0){ST.bill++;return false}
+    if(t!==lastT){const dt=Math.min(.1,Math.max(0,(t-lastT)/1000));lastT=t;frameN++;budget=CFG.maxObj;ST.drawn=0;ST.bill=0;ST.ms=0;draw.dt=dt}
+    const T0=s.T,lh=H/s.ty,S=s.s;if(lh*S<CFG.lodPx||s.ty<CFG.near||budget<=0||ST.ms>CFG.msBudget){ST.bill++;return false}
     const L=look(s,t,draw.dt||.016);if(!L)return false;
-    const[tw,th]=dims(T);const sw=s.sw||s.s,kx=tw/sw,M=model(T,L.box,Math.max(.6,L.hd*kx),L.k);if(!M.n)return false;
+    const sw=s.sw||s.s,M=model(T0,L.box,L.hd,L.k,sw);if(!M.n)return false;const T=M.T,tw=M.tw,th=M.th,kx=tw/sw;
     budget--;ST.drawn++;if(MK.length!==H)MK=new Int32Array(H);
-    const Rx=Math.cos(L.yaw),Ry=Math.sin(L.yaw),Fx=-Ry,Fy=Rx,ox=P.x-s.x,oy=P.y-s.y,ou=(ox*Rx+oy*Ry)*kx+tw/2,ov=(ox*Fx+oy*Fy)*kx,hm=M.hmax;
+    const Rx=Math.cos(L.yaw),Ry=Math.sin(L.yaw),Fx=-Ry,Fy=Rx,cxw=s.x+(L.ox||0),cyw=s.y+(L.oy||0),ox=P.x-cxw,oy=P.y-cyw,ou=(ox*Rx+oy*Ry)*kx+tw/2,ov=(ox*Fx+oy*Fy)*kx,hm=M.hmax;
     // screen columns: project the 4 footprint corners
     const inv=1/(pX*dY-dX*pY),hu=sw/2,hv=hm/kx;let xa=W,xb=-1,behind=false;
-    for(const cu of[-hu,hu])for(const cv of[-hv,hv]){const wx=s.x+Rx*cu+Fx*cv-P.x,wy=s.y+Ry*cu+Fy*cv-P.y,tx=inv*(dY*wx-dX*wy),ty=inv*(-pY*wx+pX*wy);if(ty<NEAR){behind=true;continue}const sx=(W/2)*(1+tx/ty);if(sx<xa)xa=sx;if(sx>xb)xb=sx}
+    for(const cu of[-hu,hu])for(const cv of[-hv,hv]){const wx=cxw+Rx*cu+Fx*cv-P.x,wy=cyw+Ry*cu+Fy*cv-P.y,tx=inv*(dY*wx-dX*wy),ty=inv*(-pY*wx+pX*wy);if(ty<NEAR){behind=true;continue}const sx=(W/2)*(1+tx/ty);if(sx<xa)xa=sx;if(sx>xb)xb=sx}
     if(behind){xa=0;xb=W-1}xa=Math.max(0,Math.floor(xa));xb=Math.min(W-1,Math.ceil(xb));if(xb<xa)return true;
     const f0=s.glow?256:fog(s.ty);if(f0<=0)return true;
     const sl=!s.glow&&AL.length&&lightAt(s.x,s.y),lr=LT[0],lg=LT[1],lb=LT[2],z=s.z,hit=s.hit,R=M.R,cs=M.cs,back=L.back;
@@ -18938,7 +18953,11 @@ body.attract #title h1.tth{
         if(cov>=H)break}
     }
     return true}
-  window.VOXDRAW=draw;
+  // 3D enemies carry their own orientation: never swap in the camera-relative side/back billboard frames
+  if(typeof sprFrame==='function'){const _sf=sprFrame;sprFrame=function(e,t){const T=_sf(e,t);if(!CFG.on||!CFG.enemies)return T;const set=typeof ANIM!=='undefined'&&ANIM[e.D&&e.D.spr];
+    if(set&&((set.side&&T===set.side)||(set.back&&T===set.back))){e._flip=0;const fr=((e.spdNow||0)>.2||e.moving)?(set.walk||set.idle):set.idle;return fr[(((t/140)|0)%fr.length)]}return T}}
+  const timed=function(s,a,b,c,d,f,t){const t0=performance.now();const r=draw(s,a,b,c,d,f,t);ST.ms+=performance.now()-t0;return r};
+  window.VOXDRAW=timed;
   if(window.TT){TT.vox={CFG,ST,model,VER};TT.v0225=VER}
 })();
 </script>
