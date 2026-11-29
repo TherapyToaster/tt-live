@@ -1,11 +1,14 @@
-# Toasty's Prize Floor: v0.7.0 (six wings, twenty-nine machines, wall TVs, 156 NFT frames)
+# Toasty's Prize Floor: v0.7.1 (six wings, twenty-nine machines, wall TVs, 144 NFT frames)
 
 Live copy: https://therapytoaster.github.io/tt-live/prize-floor/ (also on Toasty's ARTcade).
 Play uses in-game Tokens and Stubs only. There is no real money and no crypto.
 
+## v0.7.1: gallery content pull
+Twelve pieces were taken off the walls to follow Coty's brand rules (parody brands only, nothing crude or political): real logos (Campbell's, McDonald's fries, McSnitches), $DRB MFERS token promo, a Pepe, a crucifixion image, profanity ('Lies', 'Ugh. No.', and 'thank you.' which has profanity in the art), and crude or sexual works ('Smoke Meth Eat Ass', 'Use Condom, Mfers.', 'Nymphomaniac.'). The remaining 144 were re-flowed so the rails have no gaps. Previous major build is still `v0.6/`.
+
 ## v0.7.0: NFT GIF wall gallery
 
-156 framed, animated works from Coty's holdings hang on the lobby and wing walls. Each piece has a brass credit plaque (collection and artist). Look at a frame and press **E** / **USE** for the full credit, or open **WALL CREDITS** from the pause screen or the directory plaque on the lobby pillar by the north-west column. Coty's own 10 (GLITCHED SKULLZ and Mr. Toasty's Skullz) are credited to Coty Lake. Every other piece is credited to its collection and artist; Coty has permission from each artist.
+The v0.7.0 set had 156 framed, animated works from Coty's holdings on the lobby and wing walls (144 after the v0.7.1 pull). Each piece has a brass credit plaque (collection and artist). Look at a frame and press **E** / **USE** for the full credit, or open **WALL CREDITS** from the pause screen or the directory plaque on the lobby pillar by the north-west column. Coty's own 10 (GLITCHED SKULLZ and Mr. Toasty's Skullz) are credited to Coty Lake. Every other piece is credited to its collection and artist; Coty has permission from each artist.
 
 The tiles are the shared web-ready pack (muted H.264 loops plus posters) under `gal/`, about 5.6 MB, not the raw GIFs. Playback follows the wall-TV rules: posters until a gesture, only nearby or same-zone frames play, High quality caps concurrent loops at 8, Low plays the nearest 2, and `?notv` keeps posters only.
 
