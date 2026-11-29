@@ -9,6 +9,10 @@
    Blink-out draws unlit dark-gray tubes only — never an opaque patch — so
    facade, windows and trim show through. The rest stay steady. Flicker
    freezes for reduced-motion.
+   Fitment: every sign sits fully on its own tower or hangs fully visible as
+   a blade; signs never overlap each other, icons or the toast hologram, and
+   any sign that would clip the frame or hide behind a nearer tower is dropped.
+   A little padding is left between signs. Fewer signs beat overlapping ones.
    Desktop (>=1024px): side-gutter canvas (unchanged from v2).
    Mobile/tablet (<1024px): a plaza backdrop around #ttps (Choose your path)
    with a dedicated in-bounds sign rail above the cabinet, plus a thin
@@ -65,6 +69,187 @@
       return s / 4294967296;
     };
   }
+
+  var SIGN_PAD = 6;
+
+  function visRange(layout, w) {
+    if (layout === 'desk') {
+      return {
+        L: Math.ceil(w * 0.03 / 1.06) + 5,
+        R: Math.floor(w * 1.03 / 1.06) - 5
+      };
+    }
+    return { L: 2, R: w - 2 };
+  }
+
+  function twoLineWord(text) {
+    return text === 'THERAPY TOASTER' || text === 'TOASTER RADIO';
+  }
+
+  function decorHitBox(d) {
+    var y = d.y, h = d.h;
+    if (d.kind === 'roof' || d.kind === 'jumbo') { y -= 4; h += 4; }
+    return { x: d.x, y: y, w: d.w, h: h };
+  }
+
+  function boxesOverlap(a, b, pad) {
+    if (pad == null) pad = SIGN_PAD;
+    return a.x < (b.x + b.w + pad) && (a.x + a.w + pad) > b.x &&
+           a.y < (b.y + b.h + pad) && (a.y + a.h + pad) > b.y;
+  }
+
+  function towerRects(b) {
+    var rs = [{ x: b.x, y: b.y, w: b.w, h: b.h }];
+    if (b.setback) rs.push({ x: b.setback.x, y: b.setback.y, w: b.setback.w, h: b.setback.h });
+    return rs;
+  }
+
+  function holoHitBoxFromSpot(sp) {
+    var s = 20;
+    var top = sp.y - 46 - 8 - s * 1.15;
+    return { x: sp.x - s * 1.6, y: top, w: s * 3.2, h: (sp.y + 4) - top, kind: 'holo' };
+  }
+
+  function wordMinWidth(text, kind, boxH) {
+    if (kind === 'blade') return 14;
+    var two = twoLineWord(text);
+    var cap = kind === 'jumbo' ? 20 : (kind === 'roof' ? 18 : 14);
+    var size = Math.min(cap, two ? boxH * 0.4 : boxH * 0.74);
+    if (size < 11) size = 11;
+    var parts = two ? String(text).split(' ') : [String(text)];
+    var longest = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].length > longest) longest = parts[i].length;
+    }
+    return Math.ceil(longest * size * 0.72 + 10);
+  }
+
+  function signFitsTower(d, b) {
+    var box = { x: d.x, y: d.y, w: d.w, h: d.h };
+    if (d.kind === 'blade') {
+      var leftHang = box.x + box.w <= b.x + 0.51;
+      var rightHang = box.x >= b.x + b.w - 0.51;
+      return leftHang || rightHang;
+    }
+    if (d.kind === 'roof' || d.mount === 'roof') {
+      return box.x >= b.roofX - 0.51 && box.x + box.w <= b.roofX + b.roofW + 0.51;
+    }
+    return box.x >= b.x - 0.51 && box.x + box.w <= b.x + b.w + 0.51;
+  }
+
+  function collectHoloBoxes(c) {
+    var spots = (c && c.holoSpots) || [];
+    var out = [];
+    if (c && c.layout && c.layout !== 'desk') return out;
+    for (var i = 0; i < spots.length; i++) out.push(holoHitBoxFromSpot(spots[i]));
+    return out;
+  }
+
+  function cityFloorY(c) {
+    var floorY = c.horizon - 6;
+    if (c.layout === 'desk') floorY = Math.min(floorY, c.horizon - 190);
+    return floorY;
+  }
+
+  function cityRailY(c) {
+    return c.layout === 'plaza' ? (c.topPad || 168) + 6 : 4;
+  }
+
+  function describeSign(d, b) {
+    return {
+      kind: d.kind,
+      text: d.text || d.icon || '',
+      mount: d.mount || '',
+      layer: d.layer != null ? d.layer : (b && b.layer),
+      side: b ? b.side : d.side,
+      x: +d.x.toFixed(2), y: +d.y.toFixed(2), w: +d.w.toFixed(2), h: +d.h.toFixed(2)
+    };
+  }
+
+  function checkCityFitment(c) {
+    var report = {
+      ok: true, layout: c && c.layout, w: c && c.w, h: c && c.h,
+      signCount: 0, flickerCount: 0,
+      overlaps: [], clips: [], overhangs: [], occlusions: [], holoHits: [],
+      signs: []
+    };
+    if (!c || !c.buildings) {
+      report.ok = false;
+      report.error = 'no city';
+      return report;
+    }
+    var vis = visRange(c.layout, c.w);
+    var railY = cityRailY(c);
+    var floorY = cityFloorY(c);
+    var holosB = collectHoloBoxes(c);
+    var boards = c.billboards || [];
+    var items = [];
+    var i, j, k;
+    for (i = 0; i < c.buildings.length; i++) {
+      var b = c.buildings[i];
+      var list = b.decor || [];
+      for (j = 0; j < list.length; j++) {
+        items.push({ d: list[j], b: b, box: decorHitBox(list[j]) });
+      }
+    }
+    report.signCount = items.length;
+    report.flickerCount = (c.signFlickers && c.signFlickers.length) || 0;
+    report.signs = items.map(function (it) { return describeSign(it.d, it.b); });
+
+    function hitLabel(it) {
+      return (it.d.kind || '?') + ':' + (it.d.text || it.d.icon || '') +
+        '@L' + (it.d.layer != null ? it.d.layer : it.b.layer) +
+        '[' + Math.round(it.d.x) + ',' + Math.round(it.d.y) + ' ' + Math.round(it.d.w) + 'x' + Math.round(it.d.h) + ']';
+    }
+
+    for (i = 0; i < items.length; i++) {
+      var it = items[i];
+      var box = it.box;
+      if (box.x < vis.L || box.x + box.w > vis.R || box.y < railY || box.y + box.h > floorY) {
+        report.clips.push(hitLabel(it));
+      }
+      if (c.layout === 'desk' && box.x < c.w * 0.62 && box.x + box.w > c.w * 0.38) {
+        report.clips.push(hitLabel(it) + ' in center column');
+      }
+      if (!signFitsTower(it.d, it.b)) {
+        report.overhangs.push(hitLabel(it));
+      }
+      var towers = c.buildings;
+      for (j = 0; j < towers.length; j++) {
+        var tb = towers[j];
+        if (tb === it.b) continue;
+        if (tb.layer < it.b.layer) continue;
+        var rects = towerRects(tb);
+        var padT = tb.layer > it.b.layer ? 1 : SIGN_PAD;
+        for (k = 0; k < rects.length; k++) {
+          if (boxesOverlap(box, rects[k], padT)) {
+            if (tb.layer > it.b.layer) report.occlusions.push(hitLabel(it) + ' behind L' + tb.layer);
+            else report.overhangs.push(hitLabel(it) + ' hits neighbor L' + tb.layer);
+          }
+        }
+      }
+      for (j = 0; j < holosB.length; j++) {
+        if (boxesOverlap(box, holosB[j], SIGN_PAD)) {
+          report.holoHits.push(hitLabel(it));
+        }
+      }
+      for (j = 0; j < boards.length; j++) {
+        var bb = boards[j];
+        if (boxesOverlap(box, { x: bb.x, y: bb.y, w: bb.w, h: bb.h }, SIGN_PAD)) {
+          report.overlaps.push(hitLabel(it) + ' x billboard ' + (bb.label || bb.id));
+        }
+      }
+      for (j = i + 1; j < items.length; j++) {
+        if (boxesOverlap(box, items[j].box, SIGN_PAD)) {
+          report.overlaps.push(hitLabel(it) + ' x ' + hitLabel(items[j]));
+        }
+      }
+    }
+    report.ok = !report.overlaps.length && !report.clips.length && !report.overhangs.length &&
+                !report.occlusions.length && !report.holoHits.length;
+    return report;
+  }
+
 
   function injectCss() {
     if ($('tt-hs-css')) return;
@@ -593,7 +778,7 @@
 
     function assignDecor() {
       var railY = layout === 'plaza' ? (opts.topPad || 168) + 6 : 4;
-      var deskFloor = layout === 'desk' ? horizon - 190 : horizon - 8;
+      var floorY = layout === 'desk' ? Math.min(horizon - 6, horizon - 190) : horizon - 6;
       var wordsBlade = [
         ['TOAST', YEL], ['CRYPT', PINK], ['OPEN', LIME], ['SKULLZ', CYAN],
         ['24/7', RED], ['TOAST', AMB], ['CRYPT', HOTP], ['OPEN', YEL],
@@ -617,157 +802,231 @@
         ['toast', YEL], ['skull', CYAN], ['toast', AMB], ['skull', PINK],
         ['toast', LIME], ['skull', RED]
       ];
-      var ib = 0, ir = 0, io = 0, ii = 0, ij = 0;
-      var signFlickers = [];
-
-      function clampDesk(y, hh) {
-        if (layout !== 'desk') return hh;
-        return deskFloor - y;
-      }
-      var visL = 2, visR = w - 2;
+      var ib = { n: 0 }, ir = { n: 0 }, io = { n: 0 }, ii = { n: 0 }, ij = { n: 0 };
+      var vis = visRange(layout, w);
+      var visL = vis.L, visR = vis.R;
+      var holosB = [];
       if (layout === 'desk') {
-        visL = Math.ceil(w * 0.03 / 1.06) + 5;
-        visR = Math.floor(w * 1.03 / 1.06) - 5;
+        for (var hs = 0; hs < holoSpots.length; hs++) holosB.push(holoHitBoxFromSpot(holoSpots[hs]));
       }
-      function okBox(x, y, ww, hh) {
-        if (ww < 10 || hh < 12) return false;
-        if (y < railY) return false;
-        if (x < visL || x + ww > visR) return false;
-        if (y + hh > horizon - 6) return false;
-        if (layout === 'desk' && y + hh > deskFloor) return false;
+      var placed = [];
+
+      function nearStarFor(b) {
+        return layout === 'desk' && Math.abs((b.x + b.w * 0.5) - w * 0.5) < w * 0.42;
+      }
+      function hitsCenter(x, ww) {
+        if (layout !== 'desk') return false;
+        return x < w * 0.62 && x + ww > w * 0.38;
+      }
+      function inView(box) {
+        return box.w >= 10 && box.h >= 12 &&
+          box.x >= visL && box.x + box.w <= visR &&
+          box.y >= railY && box.y + box.h <= floorY &&
+          !hitsCenter(box.x, box.w);
+      }
+      function blockedByTower(box, host, layer) {
+        for (var ti = 0; ti < buildings.length; ti++) {
+          var tb = buildings[ti];
+          if (tb === host) continue;
+          if (tb.layer < layer) continue;
+          var padT = tb.layer > layer ? 1 : SIGN_PAD;
+          var rects = towerRects(tb);
+          for (var k = 0; k < rects.length; k++) {
+            if (boxesOverlap(box, rects[k], padT)) return true;
+          }
+        }
+        return false;
+      }
+      function blockedBySignOrHolo(box) {
+        var si;
+        for (si = 0; si < placed.length; si++) {
+          if (boxesOverlap(box, placed[si].box, SIGN_PAD)) return true;
+        }
+        for (si = 0; si < holosB.length; si++) {
+          if (boxesOverlap(box, holosB[si], SIGN_PAD)) return true;
+        }
+        if (layout === 'plaza' && billboards && billboards.length) {
+          for (si = 0; si < billboards.length; si++) {
+            var bb = billboards[si];
+            if (boxesOverlap(box, { x: bb.x, y: bb.y, w: bb.w, h: bb.h }, SIGN_PAD)) return true;
+          }
+        }
+        return false;
+      }
+      function tryPlace(b, d) {
+        if (!signFitsTower(d, b)) return false;
+        var box = decorHitBox(d);
+        if (!inView(box)) return false;
+        if (blockedByTower(box, b, b.layer)) return false;
+        if (blockedBySignOrHolo(box)) return false;
+        b.decor = b.decor || [];
+        b.decor.push(d);
+        placed.push({ d: d, b: b, box: box });
         return true;
       }
-      function clampX(x, ww) {
-        if (x < visL) x = visL;
-        if (x + ww > visR) x = visR - ww;
-        return x;
-      }
-      function inCenter(x, ww) {
-        if (layout !== 'desk') return false;
-        var mid = x + ww * 0.5;
-        return mid > w * 0.38 && mid < w * 0.62;
-      }
-
-      for (var i = 0; i < buildings.length; i++) {
-        var b = buildings[i];
-        b.decor = b.decor || [];
-        /* almost every tower gets a neon identity so the facades pop */
-        b.tubeCol = NEON_COLS[(rand() * NEON_COLS.length) | 0];
-        b.roofTrim = b.tubeCol;
-        if (b.layer === 0 && b.w < 28) continue;
-
-        var usedRoof = false, usedBlade = false, usedFace = false;
-        var nearStar = layout === 'desk' && Math.abs((b.x + b.w * 0.5) - w * 0.5) < w * 0.42;
-        var roofChance = b.layer === 2 ? 0.88 : (b.layer === 1 ? 0.8 : (nearStar ? 0.7 : 0.5));
-        var bladeChance = b.layer === 2 ? 0.92 : (b.layer === 1 ? 0.84 : (nearStar ? 0.62 : 0.42));
-        var boardChance = b.layer === 2 ? 0.78 : (b.layer === 1 ? 0.68 : (nearStar ? 0.55 : 0.36));
-
-        if (b.roofW > 28 && rand() < roofChance) {
-          var wr = wordsRoof[ir++ % wordsRoof.length];
-          var rh = Math.max(18, Math.min(b.layer === 2 ? 32 : 26, b.roofW * 0.30));
-          var rw = Math.min(Math.max(b.roofW * 1.12, wr[0].length * (rh * 0.72)), b.roofW + 18);
-          if (rw > visR - visL) rw = visR - visL;
-          var rx = b.roofX + (b.roofW - rw) * 0.5;
-          if (b.waterTank) rx = b.roofX - 4;
-          rx = clampX(rx, rw);
-          var ry = b.roofTopY - rh - 4;
-          if (okBox(rx, ry, rw, rh) && !inCenter(rx, rw)) {
-            var itemR = { kind: 'roof', text: wr[0], col: wr[1], x: rx, y: ry, w: rw, h: rh, layer: b.layer };
-            b.decor.push(itemR);
-            usedRoof = true;
+      function nextWord(list, idxObj, kind, maxW, boxH) {
+        var start = idxObj.n;
+        for (var k = 0; k < list.length; k++) {
+          var wr = list[(start + k) % list.length];
+          if (wordMinWidth(wr[0], kind, boxH) <= maxW) {
+            idxObj.n = start + k + 1;
+            return wr;
           }
         }
-
-        if (b.h > (layout === 'band' ? h * 0.22 : h * 0.16) && rand() < bladeChance) {
-          var wb = wordsBlade[ib++ % wordsBlade.length];
-          var blw = b.layer === 2 ? 24 : (b.layer === 1 ? 20 : 16);
-          var blh = Math.min(b.h * 0.66, Math.max(52, wb[0].replace(' ', '').length * (b.layer === 2 ? 20 : 16) + 16));
-          var bly = b.y + Math.max(8, Math.min(b.h * 0.12, 28));
-          if (bly < railY) bly = railY + 2;
-          blh = Math.min(blh, clampDesk(bly, blh));
-          var blx;
-          if (b.side < 0) {
-            blx = b.x - blw - 1;
-            if (blx < visL) blx = Math.max(visL, b.x + 2);
-          } else {
-            blx = b.x + b.w + 1;
-            if (blx + blw > visR) blx = Math.min(visR - blw, b.x + b.w - blw - 2);
-          }
-          blx = clampX(blx, blw);
-          if (okBox(blx, bly, blw, blh) && !inCenter(blx, blw)) {
-            var itemB = { kind: 'blade', text: wb[0], col: wb[1], x: blx, y: bly, w: blw, h: blh, layer: b.layer };
-            b.decor.push(itemB);
-            usedBlade = true;
-          }
-        }
-
-        if (b.w > 44 && rand() < boardChance) {
-          var wo = wordsBoard[io++ % wordsBoard.length];
-          var two = (wo[0] === 'THERAPY TOASTER' || wo[0] === 'TOASTER RADIO');
-          var bh2 = two ? 46 : 28;
-          var bw2 = Math.min(b.w - 4, two ? 130 : Math.max(72, wo[0].length * 10.5));
-          var bx2 = b.x + (b.w - bw2) * 0.5;
-          if (layout === 'desk') bx2 = b.side < 0 ? b.x + 3 : b.x + b.w - bw2 - 3;
-          bx2 = clampX(bx2, bw2);
-          var by2 = b.y + Math.max(12, b.h * 0.12);
-          if (by2 < railY) by2 = railY + 4;
-          if (okBox(bx2, by2, bw2, bh2) && by2 + bh2 < b.y + b.h * 0.62 && !inCenter(bx2, bw2)) {
-            var itemO = { kind: 'board', text: wo[0], col: wo[1], x: bx2, y: by2, w: bw2, h: bh2, layer: b.layer };
-            b.decor.push(itemO);
-            usedFace = true;
-          }
-        }
-
-        if (b.w > 36 && rand() < (nearStar ? 0.58 : 0.5)) {
-          var ic = icons[ii++ % icons.length];
-          var isz = b.layer === 2 ? 36 : (b.layer === 1 ? 30 : 24);
-          var ix, iy;
-          if (!usedRoof && rand() < 0.5) {
-            ix = b.roofX + b.roofW * (b.waterTank ? 0.16 : 0.78) - isz * 0.5;
-            iy = b.roofTopY - isz - 2;
-          } else {
-            ix = b.x + (b.side < 0 ? b.w - isz - 6 : 6);
-            iy = b.y + b.h * 0.28;
-            if (iy < railY) iy = railY + 4;
-          }
-          ix = clampX(ix, isz);
-          if (okBox(ix, iy, isz, isz) && !inCenter(ix, isz)) {
-            var itemI = { kind: 'icon', icon: ic[0], col: ic[1], x: ix, y: iy, w: isz, h: isz, layer: b.layer };
-            b.decor.push(itemI);
-          }
-        }
-        b._usedFace = usedFace;
+        return null;
       }
 
-      /* a few jumbo billboards on the widest mid/near towers, kept out of the center column */
-      var hosts = buildings.filter(function (b) {
-        return b.layer >= 1 && b.w > 64 && b.h > h * 0.26;
-      }).sort(function (a, c) {
+      var bi;
+      for (bi = 0; bi < buildings.length; bi++) {
+        buildings[bi].decor = buildings[bi].decor || [];
+        buildings[bi].tubeCol = NEON_COLS[(rand() * NEON_COLS.length) | 0];
+        buildings[bi].roofTrim = buildings[bi].tubeCol;
+        buildings[bi]._usedFace = false;
+      }
+
+      var order = buildings.slice().sort(function (a, c) {
+        if (c.layer !== a.layer) return c.layer - a.layer;
         var am = Math.abs((a.x + a.w * 0.5) - w * 0.5);
         var cm = Math.abs((c.x + c.w * 0.5) - w * 0.5);
-        /* prefer nearer layer, then closer-to-Starship (but still in the gutters) */
-        return (c.layer * 2000 - am) - (a.layer * 2000 - cm);
+        return cm - am;
+      });
+
+      /* 1. jumbo boards — only when the whole board fits on the facade */
+      var jumboHosts = order.filter(function (b) {
+        return b.layer >= 1 && b.w >= 104 && b.h > h * 0.26;
       });
       var placedJ = 0;
-      for (i = 0; i < hosts.length && placedJ < 6; i++) {
-        b = hosts[i];
-        var wj = wordsJumbo[ij++ % wordsJumbo.length];
-        var twoJ = (wj[0] === 'THERAPY TOASTER' || wj[0] === 'TOASTER RADIO');
-        var jh = twoJ ? 56 : 40;
-        var jw = Math.min(Math.max(b.w * 1.08, twoJ ? 150 : 118), 180);
-        if (jw > visR - visL) jw = visR - visL;
+      var i, b;
+      for (i = 0; i < jumboHosts.length && placedJ < 6; i++) {
+        b = jumboHosts[i];
+        var maxW = b.w - 8;
+        if (maxW < 96) continue;
+        var jh = Math.min(56, Math.max(40, b.w * 0.32));
+        var wj = nextWord(wordsJumbo, ij, 'jumbo', maxW, jh);
+        if (!wj) continue;
+        if (twoLineWord(wj[0])) jh = Math.min(56, Math.max(48, jh));
+        var need = wordMinWidth(wj[0], 'jumbo', jh);
+        var jw = Math.min(maxW, Math.max(need, twoLineWord(wj[0]) ? Math.min(168, maxW) : Math.min(140, maxW)));
         var jx = b.x + (b.w - jw) * 0.5;
-        if (layout === 'desk') jx = b.side < 0 ? b.x + 2 : b.x + b.w - jw - 2;
-        jx = clampX(jx, jw);
-        var jy = b.y + Math.max(10, b.h * 0.10);
+        var jy = b.y + Math.max(8, b.h * 0.08);
+        if (b.setback) jy = Math.max(jy, b.setback.y + b.setback.h + 6);
         if (jy < railY) jy = railY + 4;
-        if (!okBox(jx, jy, jw, jh) || inCenter(jx, jw)) continue;
-        /* replace a smaller face board so the jumbo can own the facade */
-        b.decor = (b.decor || []).filter(function (d) { return d.kind !== 'board'; });
-        var itemJ = { kind: 'jumbo', text: wj[0], col: wj[1], x: jx, y: jy, w: jw, h: jh, layer: b.layer };
-        b.decor.push(itemJ);
-        placedJ++;
+        var itemJ = { kind: 'jumbo', text: wj[0], col: wj[1], x: jx, y: jy, w: jw, h: jh, layer: b.layer, mount: 'face' };
+        if (tryPlace(b, itemJ)) {
+          b._usedFace = true;
+          placedJ++;
+        }
       }
+
+      /* 2. rooftop letters — width stays inside the roof, never overhangs */
+      for (i = 0; i < order.length; i++) {
+        b = order[i];
+        if (b.layer === 0 && b.w < 28) continue;
+        var roofChance = b.layer === 2 ? 0.88 : (b.layer === 1 ? 0.8 : (nearStarFor(b) ? 0.7 : 0.5));
+        if (!(b.roofW > 28 && rand() < roofChance)) continue;
+        var left = Math.max(b.roofX + 3, visL);
+        var right = Math.min(b.roofX + b.roofW - 3, visR);
+        var avail = right - left;
+        if (avail < 36) continue;
+        var rh = Math.max(18, Math.min(b.layer === 2 ? 32 : 26, b.roofW * 0.30));
+        var wr = nextWord(wordsRoof, ir, 'roof', avail, rh);
+        if (!wr) continue;
+        var rw = Math.min(avail, Math.max(wordMinWidth(wr[0], 'roof', rh), Math.min(avail, wr[0].length * (rh * 0.62))));
+        var rx = left + (avail - rw) * 0.5;
+        var ry = b.roofTopY - rh - 6;
+        tryPlace(b, { kind: 'roof', text: wr[0], col: wr[1], x: rx, y: ry, w: rw, h: rh, layer: b.layer, mount: 'roof' });
+      }
+
+      /* 3. blades hang fully off one edge; skip if that edge is clipped or blocked */
+      for (i = 0; i < order.length; i++) {
+        b = order[i];
+        if (b.layer === 0 && b.w < 28) continue;
+        var bladeChance = b.layer === 2 ? 0.86 : (b.layer === 1 ? 0.72 : (nearStarFor(b) ? 0.5 : 0.32));
+        if (!(b.h > (layout === 'band' ? h * 0.22 : h * 0.16) && rand() < bladeChance)) continue;
+        var blw = b.layer === 2 ? 24 : (b.layer === 1 ? 20 : 16);
+        var wb = nextWord(wordsBlade, ib, 'blade', 999, 60);
+        if (!wb) continue;
+        var blh = Math.min(b.h * 0.66, Math.max(52, wb[0].replace(/ /g, '').length * (b.layer === 2 ? 20 : 16) + 16));
+        var bly = b.y + Math.max(8, Math.min(b.h * 0.12, 28));
+        if (b.setback) bly = Math.max(bly, b.setback.y + b.setback.h + 4);
+        if (bly < railY) bly = railY + 2;
+        blh = Math.min(blh, floorY - bly);
+        if (blh < 40) continue;
+        var sides = b.side < 0 ? [true, false] : [false, true];
+        var si;
+        for (si = 0; si < sides.length; si++) {
+          var blx = sides[si] ? (b.x - blw - 3) : (b.x + b.w + 3);
+          var itemB = { kind: 'blade', text: wb[0], col: wb[1], x: blx, y: bly, w: blw, h: blh, layer: b.layer, mount: 'blade' };
+          if (tryPlace(b, itemB)) break;
+        }
+      }
+
+      /* 4. facade boards, never on a tower that already has a jumbo */
+      for (i = 0; i < order.length; i++) {
+        b = order[i];
+        if (b.layer === 0 && b.w < 28) continue;
+        if (b._usedFace) continue;
+        var boardChance = b.layer === 2 ? 0.7 : (b.layer === 1 ? 0.58 : (nearStarFor(b) ? 0.42 : 0.28));
+        if (!(b.w > 48 && rand() < boardChance)) continue;
+        var maxBW = b.w - 8;
+        var wo = nextWord(wordsBoard, io, 'board', maxBW, 46);
+        if (!wo) continue;
+        var two = twoLineWord(wo[0]);
+        var bh2 = two ? 46 : 28;
+        var needB = wordMinWidth(wo[0], 'board', bh2);
+        if (needB > maxBW) continue;
+        var bw2 = Math.min(maxBW, Math.max(needB, two ? Math.min(130, maxBW) : Math.min(Math.max(72, wo[0].length * 10.5), maxBW)));
+        var bx2 = b.x + (b.w - bw2) * 0.5;
+        var by2 = b.y + Math.max(12, b.h * 0.12);
+        if (b.setback) by2 = Math.max(by2, b.setback.y + b.setback.h + 6);
+        if (by2 < railY) by2 = railY + 4;
+        if (by2 + bh2 > b.y + b.h * 0.62) continue;
+        if (tryPlace(b, { kind: 'board', text: wo[0], col: wo[1], x: bx2, y: by2, w: bw2, h: bh2, layer: b.layer, mount: 'face' })) {
+          b._usedFace = true;
+        }
+      }
+
+      /* 5. icons only in leftover roof or facade pockets */
+      for (i = 0; i < order.length; i++) {
+        b = order[i];
+        if (b.layer === 0 && b.w < 28) continue;
+        var iconChance = b.layer === 2 ? 0.42 : (b.layer === 1 ? 0.34 : 0.22);
+        if (!(b.w > 36 && rand() < iconChance)) continue;
+        var ic = icons[ii.n++ % icons.length];
+        var isz = b.layer === 2 ? 36 : (b.layer === 1 ? 30 : 24);
+        var placedI = false;
+        var roofLeft = Math.max(b.roofX + 2, visL);
+        var roofRight = Math.min(b.roofX + b.roofW - 2, visR);
+        if (roofRight - roofLeft >= isz) {
+          var candidates = [roofLeft, roofRight - isz, (roofLeft + roofRight - isz) * 0.5];
+          var iyR = b.roofTopY - isz - 4;
+          var ci;
+          for (ci = 0; ci < candidates.length && !placedI; ci++) {
+            placedI = tryPlace(b, {
+              kind: 'icon', icon: ic[0], col: ic[1],
+              x: candidates[ci], y: iyR, w: isz, h: isz,
+              layer: b.layer, mount: 'roof'
+            });
+          }
+        }
+        if (!placedI) {
+          var faceX = b.side < 0 ? b.x + b.w - isz - 6 : b.x + 6;
+          if (faceX < b.x + 3) faceX = b.x + 3;
+          if (faceX + isz > b.x + b.w - 3) faceX = b.x + b.w - isz - 3;
+          if (faceX < b.x + 2 || faceX + isz > b.x + b.w - 2) continue;
+          var iyF = b.y + Math.max(b.h * 0.36, 20);
+          if (b.setback) iyF = Math.max(iyF, b.setback.y + b.setback.h + 6);
+          if (iyF < railY) iyF = railY + 4;
+          if (iyF + isz <= floorY && iyF + isz <= b.y + b.h - 8) {
+            tryPlace(b, {
+              kind: 'icon', icon: ic[0], col: ic[1],
+              x: faceX, y: iyF, w: isz, h: isz,
+              layer: b.layer, mount: 'face'
+            });
+          }
+        }
+      }
+
       /* pick about 1 in 4 signs for a clearly visible, cheap flicker overlay */
       var allDecor = [];
       for (i = 0; i < buildings.length; i++) {
@@ -783,8 +1042,10 @@
       var nFlick = Math.max(3, Math.round(allDecor.length * 0.25));
       if (nFlick > allDecor.length) nFlick = allDecor.length;
       var nLetter = Math.min(2, Math.max(1, Math.round(nFlick * 0.22)));
-      var nBlink = Math.max(2, Math.round(nFlick * 0.35));
-      signFlickers = [];
+      if (nFlick < 1) nLetter = 0;
+      var nBlink = nFlick ? Math.max(1, Math.round(nFlick * 0.35)) : 0;
+      if (nLetter + nBlink > nFlick) nBlink = Math.max(0, nFlick - nLetter);
+      var signFlickers = [];
       for (i = 0; i < nFlick; i++) {
         var d = allDecor[i].d;
         var host = allDecor[i].b;
@@ -2772,7 +3033,19 @@
         };
       });
     },
-    bake: function () { bakeActive(); renderActive(tAnim, !mqReduce.matches); }
+    bake: function () { bakeActive(); renderActive(tAnim, !mqReduce.matches); },
+    fitment: function () {
+      var out = { ok: true, layouts: {} };
+      if (mode === 'desk' && city) {
+        out.layouts.desk = checkCityFitment(city);
+      }
+      ['plaza', 'band'].forEach(function (id) {
+        if (slots[id] && slots[id].city) out.layouts[id] = checkCityFitment(slots[id].city);
+      });
+      var keys = Object.keys(out.layouts);
+      out.ok = keys.length > 0 && keys.every(function (k) { return !!out.layouts[k].ok; });
+      return out;
+    }
   };
 
   function boot() { bind(); rebuild(); }
