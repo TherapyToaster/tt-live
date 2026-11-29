@@ -1,7 +1,15 @@
-# Toasty's Prize Floor: v0.6.0 (six wings, twenty-nine machines, five pro pushers, wall TVs)
+# Toasty's Prize Floor: v0.7.0 (six wings, twenty-nine machines, wall TVs, 156 NFT frames)
 
 Live copy: https://therapytoaster.github.io/tt-live/prize-floor/ (also on Toasty's ARTcade).
 Play uses in-game Tokens and Stubs only. There is no real money and no crypto.
+
+## v0.7.0: NFT GIF wall gallery
+
+156 framed, animated works from Coty's holdings hang on the lobby and wing walls. Each piece has a brass credit plaque (collection and artist). Look at a frame and press **E** / **USE** for the full credit, or open **WALL CREDITS** from the pause screen or the directory plaque on the lobby pillar by the north-west column. Coty's own 10 (GLITCHED SKULLZ and Mr. Toasty's Skullz) are credited to Coty Lake. Every other piece is credited to its collection and artist; Coty has permission from each artist.
+
+The tiles are the shared web-ready pack (muted H.264 loops plus posters) under `gal/`, about 5.6 MB, not the raw GIFs. Playback follows the wall-TV rules: posters until a gesture, only nearby or same-zone frames play, High quality caps concurrent loops at 8, Low plays the nearest 2, and `?notv` keeps posters only.
+
+Previous build: `v0.6/`.
 
 ## v0.6.0: pro pushers and wall TVs
 Five new multi-mechanic coin pushers, each with its own physics world, rules placard and touch controls:
