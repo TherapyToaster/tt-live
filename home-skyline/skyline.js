@@ -6,7 +6,9 @@
    near the Starship, a few jumbo billboards, and colored facade tints so
    the buildings themselves pop. About 1 in 4 signs has its own neon flicker
    (stutters, a full blink-out that buzzes back on, or a dropped letter).
-   The rest stay steady. Flicker freezes for reduced-motion.
+   Blink-out draws unlit dark-gray tubes only — never an opaque patch — so
+   facade, windows and trim show through. The rest stay steady. Flicker
+   freezes for reduced-motion.
    Desktop (>=1024px): side-gutter canvas (unchanged from v2).
    Mobile/tablet (<1024px): a plaza backdrop around #ttps (Choose your path)
    with a dedicated in-bounds sign rail above the cabinet, plus a thin
@@ -789,12 +791,14 @@
         var mode = i < nLetter ? 'letter' : (i < nLetter + nBlink ? 'blink' : 'stutter');
         var text = d.text || d.icon || '';
         var letters = String(text).replace(/ /g, '');
+        d.flick = 1;
         signFlickers.push({
           layer: d.layer || host.layer,
           x: d.x, y: d.y, w: d.w, h: d.h, col: d.col,
           kind: d.kind, text: text, mode: mode, icon: d.icon || '',
           letter: letters.length ? (i % letters.length) : 0,
           side: host.side,
+          outline: layout === 'band',
           ph: rand() * 6.28,
           rate: 0.45 + rand() * 1.7,
           cycle: 2.4 + rand() * 3.4
@@ -1303,35 +1307,37 @@
     }
   }
 
-  function drawToastIcon(g, x, y, s, col) {
-    neonStroke(g, function (c) {
+  function drawToastIcon(g, x, y, s, col, unlit) {
+    tubeStroke(g, function (c) {
       var bx = x + s * 0.16, by = y + s * 0.42, w0 = s * 0.54, h0 = s * 0.36;
       if (c.roundRect) c.roundRect(bx, by, w0, h0, 2); else c.rect(bx, by, w0, h0);
       c.moveTo(bx + w0 * 0.18, by); c.lineTo(bx + w0 * 0.18, by - s * 0.14); c.lineTo(bx + w0 * 0.40, by - s * 0.14); c.lineTo(bx + w0 * 0.40, by);
       c.moveTo(bx + w0 * 0.58, by); c.lineTo(bx + w0 * 0.58, by - s * 0.14); c.lineTo(bx + w0 * 0.80, by - s * 0.14); c.lineTo(bx + w0 * 0.80, by);
       c.moveTo(bx + w0, by + h0 * 0.4); c.lineTo(bx + w0 + s * 0.12, by + h0 * 0.4);
-    }, col, Math.max(0.9, s / 16), 0.95);
+    }, col, Math.max(0.9, s / 16), 0.95, unlit);
   }
 
-  function drawSkullIcon(g, x, y, s, col) {
+  function drawSkullIcon(g, x, y, s, col, unlit) {
     var cx1 = x + s * 0.5, cy1 = y + s * 0.46;
-    neonStroke(g, function (c) {
+    tubeStroke(g, function (c) {
       c.ellipse(cx1, cy1, s * 0.28, s * 0.24, 0, 0, Math.PI * 2);
       c.moveTo(cx1 - s * 0.16, cy1 + s * 0.22);
       c.lineTo(cx1 - s * 0.16, cy1 + s * 0.36);
       c.lineTo(cx1 + s * 0.16, cy1 + s * 0.36);
       c.lineTo(cx1 + s * 0.16, cy1 + s * 0.22);
-    }, col, Math.max(0.9, s / 16), 0.95);
-    neonStroke(g, function (c) {
+    }, col, Math.max(0.9, s / 16), 0.95, unlit);
+    tubeStroke(g, function (c) {
       var e = s * 0.08;
       c.moveTo(cx1 - s * 0.16, cy1 - e); c.lineTo(cx1 - s * 0.06, cy1 + e);
       c.moveTo(cx1 - s * 0.06, cy1 - e); c.lineTo(cx1 - s * 0.16, cy1 + e);
       c.moveTo(cx1 + s * 0.06, cy1 - e); c.lineTo(cx1 + s * 0.16, cy1 + e);
       c.moveTo(cx1 + s * 0.16, cy1 - e); c.lineTo(cx1 + s * 0.06, cy1 + e);
-    }, col === CYAN ? YEL : CYAN, Math.max(0.8, s / 18), 0.95);
+    }, col === CYAN ? YEL : CYAN, Math.max(0.8, s / 18), 0.95, unlit);
   }
 
-  function fillNeonWord(g, text, cx0, y, size, col, maxW) {
+  function fillNeonWord(g, text, cx0, y, size, col, maxW, unlit, skipLetter) {
+    if (skipLetter == null) skipLetter = -1;
+    text = String(text || '');
     g.save();
     g.font = '900 ' + size + 'px "Arial Black",Impact,ui-sans-serif,system-ui,sans-serif';
     g.textAlign = 'center';
@@ -1340,21 +1346,62 @@
       size--;
       g.font = '900 ' + size + 'px "Arial Black",Impact,ui-sans-serif,system-ui,sans-serif';
     }
-    g.globalCompositeOperation = 'screen';
-    g.fillStyle = col;
-    g.shadowColor = col;
-    g.shadowBlur = 20;
-    g.globalAlpha = 0.8;
-    g.fillText(text, cx0, y);
-    g.shadowBlur = 8;
-    g.lineWidth = Math.max(1.4, size * 0.08);
-    g.strokeStyle = col;
-    g.globalAlpha = 0.85;
-    g.strokeText(text, cx0, y);
-    g.shadowBlur = 0;
-    g.globalAlpha = 1;
-    g.fillStyle = tubeCore(col);
-    g.fillText(text, cx0, y);
+    var needsGlyphs = unlit || skipLetter >= 0;
+    if (!needsGlyphs) {
+      g.globalCompositeOperation = 'screen';
+      g.fillStyle = col;
+      g.shadowColor = col;
+      g.shadowBlur = 20;
+      g.globalAlpha = 0.8;
+      g.fillText(text, cx0, y);
+      g.shadowBlur = 8;
+      g.lineWidth = Math.max(1.4, size * 0.08);
+      g.strokeStyle = col;
+      g.globalAlpha = 0.85;
+      g.strokeText(text, cx0, y);
+      g.shadowBlur = 0;
+      g.globalAlpha = 1;
+      g.fillStyle = tubeCore(col);
+      g.fillText(text, cx0, y);
+      g.restore();
+      return size;
+    }
+    /* glyph-by-glyph so one letter can go unlit without a black box */
+    g.textAlign = 'left';
+    var total = g.measureText(text).width;
+    var x = cx0 - total * 0.5;
+    var gi = 0;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      var cw = g.measureText(ch).width;
+      if (ch !== ' ') {
+        var dead = unlit || gi === skipLetter;
+        if (!dead) {
+          g.globalCompositeOperation = 'screen';
+          g.shadowColor = col;
+          g.shadowBlur = 16;
+          g.fillStyle = col;
+          g.globalAlpha = 0.8;
+          g.fillText(ch, x, y);
+          g.shadowBlur = 6;
+          g.fillStyle = tubeCore(col);
+          g.globalAlpha = 1;
+          g.fillText(ch, x, y);
+          g.shadowBlur = 0;
+        } else {
+          g.globalCompositeOperation = 'source-over';
+          g.shadowBlur = 0;
+          g.globalAlpha = 0.95;
+          g.strokeStyle = UNLIT_CORE;
+          g.lineWidth = 1.1;
+          g.strokeText(ch, x, y);
+          g.fillStyle = UNLIT;
+          g.fillText(ch, x, y);
+        }
+        gi++;
+      }
+      x += cw;
+    }
     g.restore();
     return size;
   }
@@ -1362,18 +1409,67 @@
   function drawDecorList(g, b, outlineOnly) {
     var list = b.decor;
     if (!list || !list.length) return;
-    for (var i = 0; i < list.length; i++) drawDecorItem(g, list[i], outlineOnly);
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].flick) continue; /* drawn live so a blink can go unlit without a black patch */
+      drawDecorItem(g, list[i], outlineOnly, false, -1);
+    }
   }
 
-  function drawDecorItem(g, d, outlineOnly) {
+  var UNLIT = 'rgba(68,72,80,0.92)';
+  var UNLIT_CORE = 'rgba(40,42,48,0.95)';
+
+  function unlitStroke(g, drawPath, lw) {
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    g.globalCompositeOperation = 'source-over';
+    g.shadowBlur = 0;
+    g.strokeStyle = UNLIT;
+    g.globalAlpha = 0.88;
+    g.lineWidth = Math.max(1.05, lw);
+    g.beginPath(); drawPath(g); g.stroke();
+    g.strokeStyle = UNLIT_CORE;
+    g.globalAlpha = 0.9;
+    g.lineWidth = Math.max(0.55, lw * 0.42);
+    g.beginPath(); drawPath(g); g.stroke();
+    g.restore();
+  }
+
+  function tubeStroke(g, drawPath, col, lw, alpha, unlit) {
+    if (unlit) unlitStroke(g, drawPath, lw);
+    else neonStroke(g, drawPath, col, lw, alpha);
+  }
+
+  function paintGlyph(g, ch, x, y, col, unlit) {
+    if (unlit) {
+      g.save();
+      g.globalCompositeOperation = 'source-over';
+      g.shadowBlur = 0;
+      g.globalAlpha = 0.95;
+      g.strokeStyle = UNLIT_CORE;
+      g.lineWidth = 1.1;
+      g.strokeText(ch, x, y);
+      g.fillStyle = UNLIT;
+      g.fillText(ch, x, y);
+      g.restore();
+    } else {
+      g.fillStyle = tubeCore(col);
+      g.shadowColor = col;
+      g.fillText(ch, x, y);
+    }
+  }
+
+  function drawDecorItem(g, d, outlineOnly, unlit, skipLetter) {
+    if (skipLetter == null) skipLetter = -1;
+
     var x = d.x, y = d.y, w = d.w, h = d.h, col = d.col;
     if (d.kind === 'blade') {
       g.save();
       if (!outlineOnly) {
-        g.fillStyle = 'rgba(4,5,10,0.88)';
+        g.fillStyle = unlit ? 'rgba(10,11,14,0.72)' : 'rgba(4,5,10,0.88)';
         g.fillRect(x, y, w, h);
       }
-      neonStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, 2.1, 0.98);
+      tubeStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, 2.1, 0.98, unlit);
       var letters = String(d.text || '').replace(/ /g, '').split('');
       if (letters.length) {
         var step = h / (letters.length + 1);
@@ -1381,29 +1477,29 @@
         g.font = '900 ' + sz + 'px "Arial Black",Impact,sans-serif';
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillStyle = tubeCore(col);
         g.shadowColor = col;
-        g.shadowBlur = outlineOnly ? 10 : 16;
+        g.shadowBlur = unlit ? 0 : (outlineOnly ? 10 : 16);
         for (var i = 0; i < letters.length; i++) {
-          g.fillText(letters[i], x + w * 0.5, y + step * (i + 1));
+          paintGlyph(g, letters[i], x + w * 0.5, y + step * (i + 1), col, unlit || i === skipLetter);
         }
+        g.shadowBlur = 0;
       }
       g.restore();
       return;
     }
-    if (d.kind === 'roof' || d.kind === 'board') {
+    if (d.kind === 'roof' || d.kind === 'board' || d.kind === 'jumbo') {
       g.save();
       if (!outlineOnly) {
-        g.fillStyle = 'rgba(4,5,10,0.86)';
+        g.fillStyle = unlit ? 'rgba(10,11,14,0.72)' : 'rgba(4,5,10,0.86)';
         g.fillRect(x, y, w, h);
       }
-      neonStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, d.kind === 'jumbo' ? 2.6 : 1.9, 0.98);
+      tubeStroke(g, function (c) { c.rect(x + 0.5, y + 0.5, w - 1, h - 1); }, col, d.kind === 'jumbo' ? 2.6 : 1.9, 0.98, unlit);
       if ((d.kind === 'roof' || d.kind === 'jumbo') && w > 40 && !outlineOnly) {
         var dots = [CYAN, PINK, YEL, LIME];
         var n = Math.max(4, Math.floor(w / 8));
         for (var di = 0; di < n; di++) {
-          g.fillStyle = dots[di % 4];
-          g.globalAlpha = 0.95;
+          g.fillStyle = unlit ? UNLIT : dots[di % 4];
+          g.globalAlpha = unlit ? 0.7 : 0.95;
           g.fillRect(x + 4 + di * (w - 8) / n, y - 4, 5, 3);
         }
         g.globalAlpha = 1;
@@ -1412,18 +1508,18 @@
       if (two) {
         var parts = d.text.split(' ');
         var tsz = Math.min(d.kind === 'jumbo' ? 20 : 16, h * 0.4);
-        fillNeonWord(g, parts[0], x + w * 0.5, y + h * 0.32, tsz, col, w - 8);
-        fillNeonWord(g, parts[1], x + w * 0.5, y + h * 0.72, tsz, col, w - 8);
+        fillNeonWord(g, parts[0], x + w * 0.5, y + h * 0.32, tsz, col, w - 8, unlit, skipLetter);
+        fillNeonWord(g, parts[1], x + w * 0.5, y + h * 0.72, tsz, col, w - 8, unlit, skipLetter < 0 ? -1 : skipLetter - parts[0].length);
       } else {
         var cap = d.kind === 'jumbo' ? 22 : (d.kind === 'roof' ? 20 : 16);
-        fillNeonWord(g, d.text, x + w * 0.5, y + h * 0.52, Math.min(cap, h * 0.74), col, w - 8);
+        fillNeonWord(g, d.text, x + w * 0.5, y + h * 0.52, Math.min(cap, h * 0.74), col, w - 8, unlit, skipLetter);
       }
       g.restore();
       return;
     }
     if (d.kind === 'icon') {
-      if (d.icon === 'skull') drawSkullIcon(g, x, y, Math.min(w, h), col);
-      else drawToastIcon(g, x, y, Math.min(w, h), col);
+      if (d.icon === 'skull') drawSkullIcon(g, x, y, Math.min(w, h), col, unlit);
+      else drawToastIcon(g, x, y, Math.min(w, h), col, unlit);
     }
   }
 
@@ -1962,11 +2058,6 @@
       }
     }
     g.globalAlpha = 1;
-    var sf = city.signFlickers || [];
-    for (i = 0; i < sf.length; i++) {
-      drawSignFlicker(g, sf[i], t);
-    }
-    g.globalAlpha = 1;
   }
 
   /* Deterministic, cheap neon flicker. amp 1 = steady on, 0 = blackout,
@@ -1997,40 +2088,33 @@
     return 1;
   }
 
-  function coverSign(g, sg, pad) {
-    g.fillStyle = 'rgba(4,5,10,0.94)';
-    g.fillRect(sg.x - pad, sg.y - pad, sg.w + pad * 2, sg.h + pad * 2);
-  }
-
-  function coverLetter(g, sg) {
-    var raw = String(sg.text || '').replace(/ /g, '');
-    var n = Math.max(1, raw.length);
-    var li = (sg.letter || 0) % n;
-    g.fillStyle = 'rgba(4,5,10,0.94)';
-    if (sg.kind === 'blade') {
-      var step = sg.h / (n + 1);
-      g.fillRect(sg.x - 1, sg.y + step * (li + 1) - step * 0.48, sg.w + 2, step * 0.96);
-    } else if (sg.kind === 'icon') {
-      coverSign(g, sg, 2);
-    } else {
-      var slot = (sg.w - 8) / n;
-      g.fillRect(sg.x + 4 + li * slot, sg.y + 2, Math.max(8, slot * 0.92), sg.h - 4);
-    }
-  }
-
-  function drawSignFlicker(g, sg, t) {
-    var amp = signFlickerAmp(sg, t);
-    if (amp === 1) return;
-    if (amp === 0) {
-      coverSign(g, sg, 2);
-      return;
-    }
+  function drawFlickerSignState(g, sg, amp) {
+    var outline = !!sg.outline;
     if (amp === 'letter') {
-      coverLetter(g, sg);
+      drawDecorItem(g, sg, outline, false, sg.letter);
       return;
     }
-    g.fillStyle = 'rgba(4,5,10,' + (0.85 * (1 - amp)).toFixed(3) + ')';
-    g.fillRect(sg.x - 1, sg.y - 1, sg.w + 2, sg.h + 2);
+    if (amp === 1) {
+      drawDecorItem(g, sg, outline, false, -1);
+      return;
+    }
+    /* 0 or a dim stutter: unlit dark-gray tubes, no opaque cover */
+    drawDecorItem(g, sg, outline, true, -1);
+  }
+
+  function drawLiveFlickerSigns(g, t, moving, p0x, p0y, p1x, p1y, p2x, p2y) {
+    var sf = city.signFlickers || [];
+    if (!sf.length) return;
+    for (var i = 0; i < sf.length; i++) {
+      var sg = sf[i];
+      var parx = p2x, pary = p2y;
+      if (sg.layer === 0) { parx = p0x; pary = p0y; }
+      else if (sg.layer === 1) { parx = p1x; pary = p1y; }
+      g.save();
+      g.translate(parx, pary);
+      drawFlickerSignState(g, sg, moving ? signFlickerAmp(sg, t) : 1);
+      g.restore();
+    }
   }
 
   function drawSteam(g) {
@@ -2434,6 +2518,9 @@
     cx.drawImage(cFar, p0x, p0y, vw, vh);
     cx.drawImage(cMid, p1x, p1y, vw, vh);
     cx.drawImage(cNear, p2x, p2y, vw, vh);
+
+    /* flicker signs are live (not baked) so they can go unlit without covering the facade */
+    drawLiveFlickerSigns(cx, t, moving, p0x, p0y, p1x, p1y, p2x, p2y);
 
     if (moving) {
       cx.save();
