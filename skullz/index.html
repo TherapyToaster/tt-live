@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.22.1"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.22.2"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -246,8 +246,9 @@ let FOVD=80,PL=Math.tan(80*Math.PI/360);const RES_HOOKS=[];
 function planeFor(){return Math.tan(FOVD*Math.PI/360)*(W/320)}
 function setFov(d){FOVD=Math.max(60,Math.min(100,d));PL=planeFor();for(const f of RES_HOOKS)f('fov')}
 function resHi(){return typeof fxHigh==='function'&&fxHigh()}
-function setRes(w,h){if(h==null)h=H;const hi=h>=(BASE_H+HI_H)/2,minW=hi?480:320,maxW=hi?672:448;
- w=Math.max(minW,Math.min(maxW,(Math.round(w)>>1)<<1));h=hi?HI_H:BASE_H;if(w===W&&h===H)return false;W=w;H=h;cv.width=W;cv.height=H;ctx.imageSmoothingEnabled=false;
+const UHI_H=360; // v0.22.2: desktop high tier (+20% rows)
+function setRes(w,h){if(h==null)h=H;const uh=h>=UHI_H,hi=h>=(BASE_H+HI_H)/2,minW=uh?576:hi?480:320,maxW=uh?806:hi?672:448;
+ w=Math.max(minW,Math.min(maxW,(Math.round(w)>>1)<<1));h=uh?UHI_H:hi?HI_H:BASE_H;if(w===W&&h===H)return false;W=w;H=h;cv.width=W;cv.height=H;ctx.imageSmoothingEnabled=false;
  img=ctx.createImageData(W,H);buf=new Uint32Array(img.data.buffer);zbuf=new Float32Array(W);PL=planeFor();for(const f of RES_HOOKS)f('res');return true}
 function fitRes(){const h=resHi()?HI_H:BASE_H,a=innerWidth/Math.max(1,innerHeight);return setRes(a>=1.6?Math.round(h*a):(h===HI_H?480:320),h)}
 let seed=1776;const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
@@ -1598,7 +1599,8 @@ function shade(c,f){return(0xff000000|((((c>>>16)&255)*f>>8)<<16)|((((c>>>8)&255
 // v0.22.0 pitch: HZ is the horizon row for THIS frame (H/2 + a whole-pixel y-shear from P.look).
 // Every world pass (walls, floor/ceiling, sky, sprites, particles, pops, decals, markers) projects against HZ;
 // the camera height term stays H/2, so depth never changes with pitch. HUD/gun/overlays keep using H.
-let HZ=0;const LOOK_SHEAR=.58,LOOK_CAP=.30;
+let HZ=0,SPRZ=null; // SPRZ: v0.22.2 sprite grounding (set by 99-v0222-place.js)
+const LOOK_SHEAR=.58,LOOK_CAP=.30;
 function lookShear(){if(!P)return 0;const m=H*LOOK_CAP;return Math.round(Math.max(-m,Math.min(m,Math.tan(P.look||0)*H*LOOK_SHEAR)))}
 function horizon(){return HZ||H/2}
 function proj3(x,y,dX,dY,pX,pY,inv){const ox=x-P.x,oy=y-P.y;return[inv*(dY*ox-dX*oy),inv*(-pY*ox+pX*oy)]}
@@ -1644,13 +1646,14 @@ function render(t,rdt){
   else if(e.hp<=0){T=(typeof sprDead==='function'&&sprDead(e))||SPR.corpse;s=.6}else{if(typeof sprFrame==='function')T=sprFrame(e,t);else T=e.tex?e.tex[pulse]:SPR[e.D.spr];z+=e.D.bob?e.D.bob+Math.sin(e.ph)*.06:0;if(e._atlasOn&&((e.spdNow||0)>.2||e.moving))z+=Math.abs(Math.sin(t*.012))*.07;s*=1+Math.sin(e.ph*.7)*.035} // idle 'breathing' + atlas walk-bob
   if(e.t=='boss'&&e.freed&&e.B.finale&&P.freedT<=1.2)continue;
   if(e._lx!=null){const dx=e.x-e._lx,dy=e.y-e._ly;if(dx*dx+dy*dy>1e-6)e.fa=Math.atan2(dy,dx)}e._lx=e.x;e._ly=e.y;
+  e._gz=(SPRZ&&!(e.t=='boss'&&e.freed))?SPRZ(e,T,s):0;z+=e._gz;
   sp.push({x:e.x,y:e.y,s,z,T,hit:e.hit>0&&!e.freed,flip:e._flip});}
  for(const p of pickups){const K2=PICKUPS[p.t];if(!K2)continue;let T=SPR[p.t],s=K2.s,z=(K2.float?.15+Math.sin(t*.004+p.x)*.05:0)+(p.pop||0),glow=p.glow||0;
   if(p.t=='skz'||p.t=='bone'){const v=p.v>=25?25:p.v>=5?5:1,fr=(((t/90)+p.x*7+p.y*3)|0)&7;T=SPR['skz'+v+'f'+fr]||SPR['skz'+v+((fr%6==0)?'s':'')];s=v==25?.4:v==5?.34:.3;z=.04+Math.abs(Math.sin(t*.006+p.x*3))*.07;glow=1}
   else if(typeof ANIM!=='undefined'&&ANIM[p.t]&&ANIM[p.t].idle){T=ANIM[p.t].idle[(((t/160)+p.x)|0)%ANIM[p.t].idle.length]}
   else if(p.t=='wpn'){T=SPR['w_'+WEAPONS[p.w].id];glow=((t/200)|0)%2}
   sp.push({x:p.x,y:p.y,s,z,T,glow})}
- for(const q of props){if(q.gone)continue;const D=q.D;let T=D.anim?SPR[D.anim[(((t/170)+q.ph*3)|0)%2]]:D.spike?SPR[q.up?'spikeU':'spikeD']:SPR[q.opened&&D.open?D.open:D.spr];sp.push({x:q.x,y:q.y,s:D.s,z:0,T,hit:q.hit>0,glow:D.anim&&D.ember?1:0})}
+ for(const q of props){if(q.gone)continue;const D=q.D;let T=D.anim?SPR[D.anim[(((t/170)+q.ph*3)|0)%2]]:D.spike?SPR[q.up?'spikeU':'spikeD']:SPR[q.opened&&D.open?D.open:D.spr];sp.push({x:q.x,y:q.y,s:D.s,z:SPRZ?SPRZ(q,T,D.s):0,T,hit:q.hit>0,glow:D.anim&&D.ember?1:0})}
  for(const p of pprojs)sp.push({x:p.x,y:p.y,s:.22,z:p.z!=null?p.z:.35,T:SPR.ptoast,glow:1});
  for(const p of projs)sp.push({x:p.x,y:p.y,s:p.s||.25,z:p.z!=null?p.z:.3,T:p.T,glow:1});
  for(const q of fx)sp.push(Object.assign({},q));
@@ -12390,8 +12393,9 @@ if(typeof fitRes==='function'){
   fitRes=function(){
     syncHud();
     const box=playBox();
-    const h=resHi()?HI_H:BASE_H,a=box.w/Math.max(1,box.h);
-    return setRes(a>=1.6?Math.round(h*a):(h===HI_H?480:320),h);
+    const desk=!(typeof isTouch!=='undefined'&&isTouch)&&!(window.TT&&TT.lowRes);
+    const h=resHi()?(desk?UHI_H:HI_H):BASE_H,a=box.w/Math.max(1,box.h);
+    return setRes(a>=1.6?Math.round(h*a):(h===UHI_H?576:h===HI_H?480:320),h);
   };
 }
 
@@ -14343,7 +14347,7 @@ body.touch.playing #hud{
   const CLOSE=1.15;
   const TV_V='207';
   const BASE=(typeof window!=='undefined'&&window.TV_BASE)||'tv/';
-  const NEAR=8, LOAD_R=14, CAP_MOB=3, CAP_DESK=4;
+  const NEAR=8, LOAD_R=14, CAP_MOB=3, CAP_DESK=5; // v0.22.2: +1 mobile, +1 desktop (on-screen first)
   const CLIPS=[
     {id:1,name:'COTY-1',w:480,h:480,portrait:false},
     {id:2,name:'COTY-2',w:354,h:480,portrait:true},
@@ -14697,7 +14701,7 @@ body.touch.playing #hud{
     floorTag=f+'/'+((run.special)||'')+'/'+id;
     convertWall(id);
     convertCrts(id);
-    placeBillboard(id);
+    // v0.22.2: no freestanding billboard TV (it read as a floating frame); the clip lives on a wall screen only
     // bake idle static immediately
     for(const s of sites)s.needBake=true;
   }
@@ -14725,7 +14729,7 @@ body.touch.playing #hud{
     site.dist=d;site.front=front;site.inFov=inFov;
     site.near=d<NEAR;site.canLoad=d<LOAD_R;
     site.visible=inFov&&d<18;
-    return (site.visible||site.near)?(1000-d):(site.canLoad?200-d:-d);
+    return site.visible?(2000-d):site.near?(1000-d):(site.canLoad?200-d:-d);
   }
 
   function tick(t){
@@ -15088,10 +15092,8 @@ body.touch.playing #hud{
     const m=run&&run.mode;
     return !m||m==='standard'||m==='daily'||m==='endless';
   }
-  function nLevels(f,B){
-    if(B)return 2;
-    return (f<=2)?2:3;
-  }
+  // v0.22.2: every level is ONE flat floor (no in-level stairs / elevators / climb bands)
+  function nLevels(f,B){return 1}
   function namesFor(n,f){
     if(n===2)return (f&1)?['MAIN','UPPER']:['MAIN','BASEMENT'];
     return ['MAIN','UPPER','BASEMENT'];
@@ -15407,8 +15409,9 @@ body.touch.playing #hud{
   function genImproved(f,force,B){
     const nLv=nLevels(f,B);
     const nms=namesFor(nLv,f);
-    const cw=Math.min(20,11+Math.min(7,f));
-    const ch=Math.min(15,8+Math.min(5,(f+2)>>1));
+    // single flat band: a bit bigger than one old band so the floor keeps its size
+    const cw=Math.min(28,15+Math.min(13,f));
+    const ch=Math.min(17,10+Math.min(7,(f+2)>>1));
     const lw=cw*2+1, lh=ch*2+1;
     const w=lw*nLv+GUT*(nLv-1), h=lh;
     const g=new Uint8Array(w*h).fill(1);
@@ -15420,7 +15423,7 @@ body.touch.playing #hud{
       bands.push({lv:L,x0,x1:x0+lw-1,lw,lh,name:nms[L]||('LEVEL '+(L+1))});
       carveBand(g,w,lw,lh,x0,f, L===0?force:[], marks,kinds,rk, L===0);
     }
-    const links=placeLinks(g,w,lw,lh,bands,nLv);
+    const links=nLv>1?placeLinks(g,w,lw,lh,bands,nLv):{portals:[],elevs:[],res:new Set()};
     stitchOrphans(g,w,lw,lh,bands);
     // outer border
     for(let x=0;x<w;x++){g[x]=1;g[(h-1)*w+x]=1}
@@ -15704,6 +15707,7 @@ body.touch.playing #hud{
 
   // ---- buildFloor late wrap: tag levels, boss gallery, reserved overlap, HUD ----
   function expandBossGallery(){
+    return; // v0.22.2: no stitched upper gallery band on boss floors (flat, single-grid arena)
     if(!boss||!dungeon()||BANDS.length)return;
     // append a small UPPER band to the east of the arena
     const lw=Math.min(15,MW-2), gut=GUT, nw=MW+gut+lw, h=MH;
@@ -15884,7 +15888,7 @@ body.touch.playing #hud{
           ctx.restore();
         }
         // current level pip on HUD-ish corner (canvas), non-invasive
-        if(state==='play'&&BANDS.length&&P&&!showMap){
+        if(state==='play'&&BANDS.length>1&&P&&!showMap){
           const b=bandByLv(P.lv||0);
           ctx.fillStyle='#00f0ff';ctx.font='7px monospace';
           ctx.textAlign='right';
@@ -15906,7 +15910,7 @@ body.touch.playing #hud{
       ctx.fillStyle='rgba(0,0,0,.86)';ctx.fillRect(ox-6,oy-16,lw*s+12,h*s+24);
       ctx.fillStyle='#FFD400';ctx.font='8px monospace';
       const tname=(typeof theme!=='undefined'&&theme&&theme.n)||'';
-      ctx.fillText('AUTOMAP // '+tname+' // FLOOR '+(run&&run.floor)+' // '+(b.name||'MAIN')+' '+(b.lv+1)+'/'+BANDS.length, ox, oy-5);
+      ctx.fillText('AUTOMAP // '+tname+' // FLOOR '+(run&&run.floor)+(BANDS.length>1?' // '+(b.name||'MAIN')+' '+(b.lv+1)+'/'+BANDS.length:''), ox, oy-5);
       for(let y=0;y<h;y++)for(let x=x0;x<=x1;x++){
         const i=y*MW+x;
         if(!seen[i]&&!(P&&P.sight))continue;
@@ -15950,7 +15954,7 @@ body.touch.playing #hud{
     const _fm=floorMsg;
     floorMsg=function(){
       _fm.apply(this,arguments);
-      if(BANDS.length&&P&&typeof $==='function'&&$('fl')){
+      if(BANDS.length>1&&P&&typeof $==='function'&&$('fl')){
         const b=bandByLv(P.lv||0);
         try{const el=$('fl');if(el)el.textContent=(el.textContent||'')+' · '+(b&&b.name||'MAIN')}catch(e){}
       }
@@ -16251,17 +16255,16 @@ body.touch.playing #hud{
     const acid=tid==='acid';
     const n=(k,w)=>{let c=0;const max=w;while(c<max){const s=take();if(!s)break;addP(k,s.x,s.y);c++}return c};
     // furniture
-    if(office){n('desk',isTouch?3:5);n('chair',isTouch?3:5);n('monitor',isTouch?2:4)}
-    else {n('desk',1);n('chair',1);n('monitor',1)}
+    if(office){n('desk',isTouch?2:3);n('chair',isTouch?3:5);n(PROPS.deskmon?'deskmon':'desk',isTouch?2:3)}
+    else {n('desk',1);n('chair',1)}
     n('vend2', 1+(Math.random()<.5?1:0));
     n('lamp', isTouch?2:4);
-    n('pipe', factory||acid? (isTouch?2:3):1);
+    // v0.22.2: no loose pipe segments
     if(factory){n('fan',isTouch?2:3);n('bbutter',isTouch?2:3)}
     else n('bbutter',1);
     if(typeof addProp==='function')n('barrel', factory?2:1);
-    if(gallery||office)n('sign',2);
+    // v0.22.2: no freestanding OPEN signs or floating glass panes (they read as floating panels)
     // glass props in addition to glass walls
-    n('glassp', isTouch?1:2);
     // critters
     const ck=isTouch?Math.min(CRITTER_CAP,4+((run&&run.floor||1)>>2)):CRITTER_CAP;
     for(let i=0;i<ck;i++){
@@ -17788,7 +17791,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.22.1';
+  const VER='0.22.2';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17811,8 +17814,8 @@ body.attract #title h1.tth{
 
   function entZ(e){
     if(!e)return 0;
-    if(e.hoverZ!=null)return e.hoverZ;
-    return e.D&&e.D.bob?e.D.bob:0;
+    if(e.hoverZ!=null)return e.hoverZ+(e._gz||0);
+    return (e.D&&e.D.bob?e.D.bob:0)+(e._gz||0);
   }
   window.entAimZ=entZ;
   // Hit test in screen space, using exactly the renderer's sprite rectangle (50-render):
@@ -17860,9 +17863,9 @@ body.attract #title h1.tth{
   // ---- hover / perch enemies so looking up matters ----
   if(typeof ENEMIES==='object'){
     if(!ENEMIES.hover)ENEMIES.hover={n:'LOOSE SIGNAL',spr:'glitchling',ai:'hover',hp:36,spd:1.4,dmg:8,r:.3,s:.5,bob:0,bones:2,score:16,proj:'shard',pspd:6,cd:1.8,range:11,keep:4.2,z0:.72,gib:['#00f0ff','#ff00c8','#fff'],bark:['UP HERE','LOOSE SIGNAL','OVER YOU']};
-    if(!ENEMIES.perch)ENEMIES.perch={n:'PERCHED SKULL',spr:'antenna',ai:'perch',hp:42,spd:.3,dmg:10,r:.3,s:.55,bob:0,bones:3,score:18,proj:'shard',pspd:7.5,cd:2.1,range:13,keep:8,z0:.82,gib:['#00f0ff','#cbbcd9','#fff'],bark:['SIGNAL ABOVE','PERCHED','LOOK UP']};
+    if(!ENEMIES.perch)ENEMIES.perch={n:'PERCHED SKULL',spr:'antenna',ai:'perch',hp:42,spd:0,dmg:10,r:.3,s:.46,bob:0,bones:3,score:18,proj:'shard',pspd:7.5,cd:2.1,range:13,keep:8,z0:.82,gib:['#00f0ff','#cbbcd9','#fff'],bark:['SIGNAL ABOVE','PERCHED','LOOK UP']};
   }
-  function hoverTick(e){const D=e.D||{};const z0=e.z0!=null?e.z0:(D.z0||.72);e.z0=z0;e.hoverZ=z0+Math.sin((e.ph||0)*.65)*(D.ai==='perch'?.03:.08)}
+  function hoverTick(e){const D=e.D||{};const z0=e.z0!=null?e.z0:(D.z0||.72);e.z0=z0;e.hoverZ=D.ai==='perch'?z0:z0+Math.sin((e.ph||0)*.65)*.08}
   function shoot(e,dx,dy,d,dm,z){const D=e.D||{};const spd=D.pspd||6;
     projs.push({x:e.x,y:e.y,vx:dx/d*spd,vy:dy/d*spd,dmg:(D.dmg||9)*dm*(e.elite?1.3:1),T:SPR[D.proj||'shard'],z:z});
     e.cd=Math.max(.8,(D.cd||1.8)-(run?run.floor*.03:0))+Math.random();if(SFX&&SFX.toast)SFX.toast()}
@@ -17888,9 +17891,9 @@ body.attract #title h1.tth{
     let s=((typeof seed==='number'?seed:1)*7+((run&&run.floor)||1)*9973)|0;
     const r=()=>{s=(Math.imul(s,1103515245)+12345)|0;return ((s>>>16)&0x7fff)/0x7fff};
     const take=()=>cells.splice((r()*cells.length)|0,1)[0];
-    const nH=boss?1:1+(r()<.55?1:0);
+    const nH=0; // v0.22.2: no free-floating hover enemies
     for(let i=0;i<nH;i++){const c=take();if(!c)break;const e=spawnEnemy('hover',c[0],c[1]);if(e){e.z0=ENEMIES.hover.z0;e.hoverZ=e.z0}}
-    if(!boss){const c=take();if(c){const e=spawnEnemy('perch',c[0],c[1]);if(e){e.z0=ENEMIES.perch.z0;e.hoverZ=e.z0}}}
+    if(!boss){const c=take();if(c&&typeof addProp==='function'&&PROPS.perchPost){const q=addProp('perchPost',c[0],c[1],{});const e=spawnEnemy('perch',c[0],c[1]);if(e){e.z0=PROPS.perchPost.top-.06;e.hoverZ=e.z0;e.post=q}}}
   }
   if(typeof buildFloor==='function'){
     const _bf=buildFloor;
@@ -17913,7 +17916,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.22.1',SAVE='skullz_run_v0220';
+  const VER='0.22.2',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -18332,6 +18335,242 @@ body.attract #title h1.tth{
     try{if(typeof window._v0220stamp==='function')window._v0220stamp()}catch(e){}
     TT.floorsVer=VER;
   }
+})();
+
+// v0.22.2 — every GIF piece hung on a wall (paintings, gallery frames, NO SIGNAL screens) animates in-world.
+// Art textures remember where each piece was drawn (artDraw -> canvas -> rawU32 -> onWall), so a GIF piece's
+// rectangle can be refreshed from its muted loop video. Playback is shared with the v0.20.7 TV system:
+// on-screen sites first, then nearest; cap 4 mobile / 5 desktop. Bakes ~20 fps per playing clip.
+(function(){
+  const VER='0.22.2';
+  // ---- remember art rectangles through the texture pipeline ----
+  if(typeof artDraw==='function'&&!artDraw._v0222){
+    const _ad=artDraw;
+    artDraw=function(g,i,f,x,y,w,h){const r=_ad.apply(this,arguments);try{const c=g&&g.canvas;if(c&&c.width<=512&&ART_META[i]&&ART_META[i].vid){const L=(c._art=c._art||[]);if(L.length>=9)L.shift();L.push({i,x:x|0,y:y|0,w:Math.round(w),h:Math.round(h)})}}catch(e){}return r};
+    artDraw._v0222=1;
+  }
+  if(typeof rawU32==='function'){
+    const _r=rawU32;
+    rawU32=function(c){const u=_r.apply(this,arguments);try{if(c&&c._art)u._art=c._art.slice()}catch(e){}return u};
+  }
+  if(typeof onWall==='function'){
+    const _ow=onWall;
+    onWall=function(tile,blk,key){const out=_ow.apply(this,arguments);try{out.forEach((u,k)=>{const F=blk[k]||blk[0];if(F&&F._art&&!u._art)u._art=F._art})}catch(e){}return out};
+  }
+  const isGif=i=>{const M=typeof ART_META!=='undefined'&&ART_META[i];return !!(M&&M.vid)};
+  function gifRect(T){if(!T||!T._art)return null;const g=T._art.filter(r=>isGif(r.i)&&r.x>=0&&r.y>=0&&r.x+r.w<=(T.ts||T.tw||128)&&r.y+r.h<=(T.th||T.ts||128));return g.length===1?g[0]:null}
+
+  // ---- sites ----
+  const cv=document.createElement('canvas');const cg=cv.getContext('2d',{willReadFrequently:true});
+  function bakeArt(site,playing){
+    const S=site.spec,T0=site.base0;if(!S||!T0)return;
+    const r=site.rect,tw=T0.tw||T0.ts||128;
+    if(!playing){if(S.Ts!==site.orig){S.Ts=site.orig;S.ms=site.ms0}return}
+    const slot=TT.tv.ensure(site.clip,site.src),el=slot&&slot.el;
+    if(!el||!slot.ready||!el.videoWidth)return;
+    if(cv.width!==r.w||cv.height!==r.h){cv.width=r.w;cv.height=r.h}
+    cg.fillStyle='#050508';cg.fillRect(0,0,r.w,r.h);
+    const k=Math.min(r.w/el.videoWidth,r.h/el.videoHeight),aw=Math.max(1,Math.round(el.videoWidth*k)),ah=Math.max(1,Math.round(el.videoHeight*k));
+    cg.imageSmoothingEnabled=true;cg.imageSmoothingQuality='high';
+    try{cg.drawImage(el,(r.w-aw)>>1,(r.h-ah)>>1,aw,ah)}catch(e){return}
+    let px;try{px=new Uint32Array(cg.getImageData(0,0,r.w,r.h).data.buffer)}catch(e){return}
+    const u=site.buf||(site.buf=new Uint32Array(T0.length));u.set(T0);u.ts=T0.ts;if(T0.tw)u.tw=T0.tw;if(T0.th)u.th=T0.th;
+    for(let y=0;y<r.h;y++){const o=(r.y+y)*tw+r.x,p=y*r.w;for(let x=0;x<r.w;x++)u[o+x]=(px[p+x]|0xff000000)>>>0}
+    // swap the array identity so wall caches notice the new frame
+    const out=new Uint32Array(u);out.ts=u.ts;if(u.tw)out.tw=u.tw;if(u.th)out.th=u.th;out._art=T0._art;
+    S.Ts=[out];S.ms=1e9;
+  }
+  function dress(){
+    if(typeof WSPEC==='undefined'||!TT.tv||!TT.tv.addSite||!TT.tv._sites)return 0;
+    const have=new Set(TT.tv._sites.map(s=>s.spec).filter(Boolean));
+    let n=0;
+    for(const[c,S]of WSPEC){
+      if(!S||S.gif||S.video||S.lift||have.has(S)||!S.Ts||!S.Ts.length)continue;
+      const T=S.Ts[0],r=gifRect(T);if(!r)continue;
+      const M=ART_META[r.i];
+      const site={kind:'gif',clip:'gif:'+M.id,src:M.vid,cell:c,x:c%MW+.5,y:((c/MW)|0)+.5,spec:S,piece:r.i,rect:r,base0:T,orig:S.Ts,ms0:S.ms,bake:bakeArt,artGif:1};
+      // nudge the site point to the face so FOV tests use the visible side
+      if(S.face!=null&&S.face>=0){site.x=(site.x+(S.face%MW+.5))/2;site.y=(site.y+(((S.face/MW)|0)+.5))/2}
+      TT.tv.addSite(site);n++;
+    }
+    TT.gifArtSites=(TT.gifArtSites||0)+n;return n;
+  }
+  TT.gifArt={dress,ver:VER,get sites(){return (TT.tv&&TT.tv._sites||[]).filter(s=>s.artGif).map(s=>({clip:s.clip,cell:s.cell,visible:s.visible,near:s.near,wantPlay:s.wantPlay}))}};
+  if(typeof buildFloor==='function'){
+    const _bf=buildFloor;
+    buildFloor=function(){TT.gifArtSites=0;const r=_bf.apply(this,arguments);try{dress()}catch(e){console.error('v0222 gif',e)}later=[.4,1.4,3.2];acc=0;return r};
+  }
+  let later=[],acc=0;
+  if(typeof update==='function'){
+    const _up=update;
+    update=function(dt){const r=_up.apply(this,arguments);try{if(later.length){acc+=dt;if(acc>=later[0]){later.shift();dress()}}}catch(e){}return r};
+  }
+})();
+
+// v0.22.2 — placement rules: nothing floats, nothing sits in a wall, wall art only on real wall faces.
+//  * Sprites stand on the floor: each texture's lowest opaque row is anchored to the floor (props, walkers, corpses, bosses).
+//  * Hanging lamps hang from a real ceiling (top of the cord touches it); no ceiling -> no lamp.
+//  * Wall art (WSPEC) must sit on a solid cell and face an open N4 neighbour; never on breakable/secret/locked walls.
+//  * No billboard art, freestanding panels, loose pipes; desks get a monitor ON the desk; the perched skull sits on a post.
+//  * Props / pickups / enemies inside walls are moved to the nearest open cell (or dropped).
+(function(){
+  const VER='0.22.2';
+  const N4=[[1,0],[-1,0],[0,1],[0,-1]];
+  const BAN=new Set(['tvboard','glassp','sign','elevdoor','stair','pipe','monitor']);
+  const BB=new WeakMap();
+  function bounds(T){
+    if(!T||!T.length)return null;let b=BB.get(T);if(b)return b;
+    const tw=T.tw||T.ts||Math.round(Math.sqrt(T.length)),th=T.th||T.ts||tw;let top=-1,bot=-1;
+    for(let y=0;y<th&&top<0;y++)for(let x=0;x<tw;x++)if(T[y*tw+x]>>>24){top=y;break}
+    for(let y=th-1;y>=0&&bot<0;y--)for(let x=0;x<tw;x++)if(T[y*tw+x]>>>24){bot=y;break}
+    b={tw,th,top,bot};BB.set(T,b);return b;
+  }
+  function cellAt(x,y){return (y|0)*MW+(x|0)}
+  function solidXY(x,y){x|=0;y|=0;return x<0||y<0||x>=MW||y>=MH||map[y*MW+x]>0}
+  function ceilAt(c){
+    if(typeof CUR!=='object'||!CUR||!CUR.ceil)return false;
+    if(CUR.mode===2)return false;
+    if(CUR.mode===1&&CUR.SM&&CUR.SM[c])return false;
+    if(typeof boss==='object'&&boss&&boss.B)return false; // arenas: keep the sky/ceiling art clean of fixtures
+    return true;
+  }
+  function flyer(o){const D=o.D||{};return !!(D.bob||D.fly||D.ai==='hover')}
+  // z offset for a sprite so its feet touch the floor (or its top touches the ceiling for hanging lamps)
+  function spriteZ(o,T,s){
+    const b=bounds(T);if(!b||b.bot<0)return 0;
+    const D=o.D||{};
+    if(o.prop||o.k){
+      if(D.lamp&&!o.fallen&&!o.gone)return 1-s*(b.th-b.top)/b.th; // cord top flush with the ceiling
+    }else if(flyer(o)&&o.t!=='boss')return 0;
+    if(o.hp<=0&&!o.prop)return -(b.th-1-b.bot)/b.th*s; // corpse
+    return -(b.th-1-b.bot)/b.th*s;
+  }
+  SPRZ=spriteZ;
+  TT.spriteZ=spriteZ;TT.spriteBounds=bounds;
+
+  // ---------- art ----------
+  function T64(){const t=new Uint32Array(64*64);t.ts=64;return t}
+  const rgb=(r,g,b)=>(0xff000000|(b<<16)|(g<<8)|r)>>>0;
+  function mkPost(){
+    const t=T64(),c1=rgb(92,96,108),c2=rgb(70,73,84),c3=rgb(120,126,138),Y=rgb(255,212,0),K=rgb(20,20,24);
+    for(let y=6;y<64;y++)for(let x=23;x<41;x++)t[y*64+x]=x<26?c3:x>37?c2:c1;
+    for(let y=58;y<64;y++)for(let x=19;x<45;x++)t[y*64+x]=c2;           // foot
+    for(let y=0;y<6;y++)for(let x=18;x<46;x++)t[y*64+x]=(((x+y)>>2)&1)?Y:K; // hazard cap the skull sits on
+    for(let y=14;y<56;y+=10)for(let x=24;x<40;x++)t[y*64+x]=c2;          // seams
+    return t;
+  }
+  function mkDeskMon(){
+    const D=SPR.desk,M=SPR.monitor;if(!D||!M)return null;
+    const bd=bounds(D),bm=bounds(M);const t=new Uint32Array(D.length);t.set(D);t.ts=D.ts||64;
+    const tw=t.ts,mw=M.ts||64;
+    // monitor scaled to ~55%, its stand foot on the desk top
+    const sc=.55,mH=(bm.bot-bm.top+1),dstH=Math.round(mH*sc),y1=bd.top+2,y0=y1-dstH;
+    let ml=mw,mr=0;for(let y=bm.top;y<=bm.bot;y++)for(let x=0;x<mw;x++)if(M[y*mw+x]>>>24){if(x<ml)ml=x;if(x>mr)mr=x}
+    const srcW=mr-ml+1,dstW=Math.round(srcW*sc),x0=Math.round(tw/2-dstW/2)+3;
+    for(let y=0;y<dstH;y++)for(let x=0;x<dstW;x++){const sx=ml+((x/sc)|0),sy=bm.top+((y/sc)|0);const c=M[sy*mw+sx];if(c>>>24){const yy=y0+y;if(yy>=0&&yy<tw)t[yy*tw+x0+x]=c}}
+    return t;
+  }
+  function installArt(){
+    if(typeof SPR!=='object'||typeof PROPS!=='object')return;
+    if(!SPR.perchPost)SPR.perchPost=mkPost();
+    PROPS.perchPost={spr:'perchPost',s:.44,solid:1,r:.24,perchPost:1,top:.44};
+    if(!SPR.deskmon){const t=mkDeskMon();if(t)SPR.deskmon=t}
+    if(SPR.deskmon&&PROPS.desk)PROPS.deskmon=Object.assign({},PROPS.desk,{spr:'deskmon'});
+    if(PROPS.lamp)PROPS.lamp.hang=1;
+  }
+  installArt();
+
+  // ---------- validation ----------
+  const STATS={wspecDropped:0,propsDropped:0,propsMoved:0,entsMoved:0,pickMoved:0,lampsDropped:0};
+  function nearestOpen(x,y,maxR){
+    const cx=x|0,cy=y|0;let best=null,bd=1e9;
+    for(let r=1;r<=maxR;r++){for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+      const nx=cx+dx,ny=cy+dy;if(nx<1||ny<1||nx>=MW-1||ny>=MH-1||map[ny*MW+nx])continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[nx+.5,ny+.5]}}
+      if(best)return best}
+    return null;
+  }
+  function dropProp(q){q.gone=1;if(typeof lights!=='undefined'){for(let i=lights.length-1;i>=0;i--)if(lights[i].src===q)lights.splice(i,1)}STATS.propsDropped++}
+  function breakable(c){
+    return (typeof secretSet!=='undefined'&&secretSet&&secretSet.has&&secretSet.has(c))||(typeof wallHPAt==='function'&&wallHPAt(c))||(typeof lockedAt==='function'&&lockedAt(c))||!!(TT.wallKind&&TT.wallKind[c]);
+  }
+  const ARTK=['art','gal','video','gif','screen','acid','tv','piece','nft','pieces','collage'];
+  const isArt=S=>S&&ARTK.some(k=>S[k]!=null&&S[k]!==false&&S[k]!==0);
+  function liftCell(c){const L=window.LIFT;return !!(L&&L.cabs&&L.cabs.some(k=>k.D===c||k.C===c||(k.walls||[]).includes(c)))}
+  function validWSPEC(){
+    if(typeof WSPEC==='undefined'||!WSPEC)return;
+    for(const[c,S]of [...WSPEC]){
+      if(!S||S.lift||liftCell(c))continue;
+      const isDoor=(c===exitAt||c===cursedAt||c===insiderAt);
+      if(isDoor)continue;
+      if(S.exitDoor){WSPEC.delete(c);STATS.wspecDropped++;continue} // stale exit spec (door moved)
+      const x=c%MW,y=(c/MW)|0;
+      if(!map[c]){if(typeof OPENING!=='undefined'&&OPENING.has(c))continue;WSPEC.delete(c);STATS.wspecDropped++;continue}
+      let ok=false;for(const[dx,dy]of N4){const j=(y+dy)*MW+x+dx;if(j===S.face&&!solidXY(x+dx,y+dy)){ok=true;break}}
+      if(!ok||(isArt(S)&&breakable(c))){WSPEC.delete(c);STATS.wspecDropped++}
+    }
+  }
+  function validProps(){
+    if(typeof props==='undefined')return;
+    for(const q of props){
+      if(!q||q.gone)continue;const D=q.D||{};const k=q.k||D.spr;
+      if(BAN.has(k)||D.billboard){dropProp(q);continue}
+      if(D.lamp&&!ceilAt(cellAt(q.x,q.y))){dropProp(q);STATS.lampsDropped++;continue}
+      if(solidXY(q.x,q.y)){const n=nearestOpen(q.x,q.y,2);if(n&&!D.solid){q.x=n[0];q.y=n[1];STATS.propsMoved++}else dropProp(q)}
+    }
+    if(typeof pickups!=='undefined')for(const p of pickups){if(solidXY(p.x,p.y)){const n=nearestOpen(p.x,p.y,3);if(n){p.x=n[0];p.y=n[1];STATS.pickMoved++}}}
+    if(typeof ents!=='undefined')for(const e of ents){if(e.hp>0&&solidXY(e.x,e.y)){const n=nearestOpen(e.x,e.y,3);if(n){e.x=n[0];e.y=n[1];if(e.hx!=null){e.hx=n[0];e.hy=n[1]}STATS.entsMoved++}}
+      if(e.D&&e.D.ai==='hover'&&e.hp>0){e.hp=0;e.gone=1}}
+    if(typeof ents!=='undefined'){for(let i=ents.length-1;i>=0;i--)if(ents[i]&&ents[i].gone&&ents[i].D&&ents[i].D.ai==='hover')ents.splice(i,1)}
+  }
+  function reachFix(){
+    if(typeof ents==='undefined'||!P)return;
+    const n=MW*MH,d=new Int32Array(n).fill(-1),s0=cellAt(P.x,P.y);if(s0<0||s0>=n)return;
+    const open=i=>!map[i]||(typeof secretSet!=='undefined'&&secretSet&&secretSet.has&&secretSet.has(i));
+    const q=[s0];d[s0]=0;
+    for(let h=0;h<q.length;h++){const c=q[h],x=c%MW,y=(c/MW)|0;for(const[dx,dy]of N4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const j=ny*MW+nx;if(d[j]>=0||!open(j))continue;d[j]=0;q.push(j)}}
+    const fix=o=>{const c=cellAt(o.x,o.y);if(d[c]>=0)return;let best=null,bd=1e9;for(const j of q){if(map[j])continue;const dd=Math.hypot(j%MW+.5-o.x,((j/MW)|0)+.5-o.y);if(dd<bd&&dd>1.5){bd=dd;best=j}}
+      if(best!=null){o.x=best%MW+.5;o.y=((best/MW)|0)+.5;if(o.hx!=null){o.hx=o.x;o.hy=o.y}STATS.entsMoved++}};
+    for(const e of ents)if(e.hp>0&&e.t!=='boss'&&!e.post)fix(e);
+  }
+  function validate(){try{validProps();validWSPEC();reachFix()}catch(e){console.error('v0222 validate',e)}}
+  TT.placeValidate=validate;TT.placeStats=STATS;
+
+  if(typeof buildFloor==='function'){
+    const _bf=buildFloor;
+    buildFloor=function(){installArt();const r=_bf.apply(this,arguments);validate();pend=[.3,1.2,3];tAcc=0;return r};
+  }
+  let pend=[],tAcc=0;
+  // critters keep a body-width off the walls; late passes catch art that other modules mount after the build
+  if(typeof update==='function'){
+    const _up=update;
+    update=function(dt){
+      const r=_up.apply(this,arguments);
+      try{
+        if(pend.length){tAcc+=dt;if(tAcc>=pend[0]){pend.shift();validate()}}
+        if(typeof props!=='undefined'&&typeof map!=='undefined')for(const q of props){
+          if(q.gone||!q.wander)continue;const m=.2;
+          if(solidXY(q.x-m,q.y)){q.x=(q.x|0)+m+.001;q.vx=Math.abs(q.vx||0)}
+          if(solidXY(q.x+m,q.y)){q.x=(q.x|0)+1-m-.001;q.vx=-Math.abs(q.vx||0)}
+          if(solidXY(q.x,q.y-m)){q.y=(q.y|0)+m+.001;q.vy=Math.abs(q.vy||0)}
+          if(solidXY(q.x,q.y+m)){q.y=(q.y|0)+1-m-.001;q.vy=-Math.abs(q.vy||0)}
+        }
+      }catch(e){}
+      return r;
+    };
+  }
+  // ---- desktop 360-row tier governor: if frames run slow at 360 rows, drop to 300 for this floor ----
+  const GOV={acc:0,n:0,slow:0};
+  if(typeof update==='function'){
+    const _u2=update;
+    update=function(dt){const r=_u2.apply(this,arguments);
+      try{if(state==='play'&&H===UHI_H&&!TT.lowRes){GOV.acc+=dt;GOV.n++;if(GOV.n>=90){const avg=GOV.acc/GOV.n;GOV.acc=0;GOV.n=0;GOV.slow=avg>1/52?GOV.slow+1:0;if(GOV.slow>=2){TT.lowRes=true;TT.govDropped=(TT.govDropped||0)+1;fitRes()}}}}catch(e){}
+      return r};
+  }
+  if(typeof buildFloor==='function'){
+    const _b2=buildFloor;
+    buildFloor=function(){const r=_b2.apply(this,arguments);try{if(TT.lowRes&&TT.govDropped){TT.lowRes=false;GOV.acc=0;GOV.n=0;GOV.slow=0;fitRes()}}catch(e){}return r};
+  }
+  window._v0222place=VER;
 })();
 </script>
 </body></html>
