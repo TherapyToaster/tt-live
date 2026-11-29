@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.21.5"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.21.6"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -207,7 +207,7 @@ body.lefty #bReload{right:auto;left:calc(var(--sl) + 22px + 88px*var(--bs,1))}
 <div id="dboard"></div><p id="tcrew"></p><p id="tstats"></p>
 <details><summary>UNLOCKS</summary><p id="unl"></p></details>
 <p id="cotys"></p>
-<p class="desk">WASD MOVE · MOUSE LOOK · CLICK FIRE · RMB/C PARRY · 1-8 WEAPONS · E/SPACE USE · TAB/M MAP · B BSOD · SHIFT RUN</p>
+<p class="desk">WASD MOVE · MOUSE LOOK · I/K AIM UP/DOWN · CLICK/F FIRE · RMB/C PARRY · 1-8 WEAPONS · E/SPACE USE · TAB/M MAP · B BSOD · SHIFT RUN</p>
 <p>THE GLITCH CORRUPTED THE SKULLZ AND GOT INTO EVERY COTY. AS MR. TOASTY, CRAWL DOWN 15 FLOORS, LOOT CHESTS, FIND WEAPONS, GRAB SMALL SKULLZ FOR TOAST ARMOR, FREE ALL FOUR COTYS, BREAK THE GLITCH.</p>
 <p>be a nice human. some walls are just notes to self. some doors are cursed. everyone has secrets.</p></div>
 <div class="ov" id="up"><h1 id="uph"></h1><div class="drip"></div><div id="ups"></div><p id="ust"></p></div>
@@ -1067,30 +1067,35 @@ let colB=new Int32Array(W),colC=new Int32Array(W);
 RES_HOOKS.push(k=>{SKYK=SW*(Math.atan(PL)/Math.PI)/W;if(k=='res'){const hChanged=SH!==(H/2);SH=H/2;colB=new Int32Array(W);colC=new Int32Array(W);if(hChanged){for(const id in SKYC)delete SKYC[id];if(CUR){CUR.ro=new Int16Array(SH);if(CUR.L&&CUR.L.sky&&CUR.mode)CUR.sky=buildSky(CUR.L.sky)}}}});
 function drawSky(t,rdt){const K=CUR.sky,S=K.S,fx=K.fx;let off=(P.a/6.28318)*SW;off=((off%SW)+SW)%SW;const drift=t*K.csp,ro=CUR.ro;
  const base=K.frames?K.frames[((t/110)|0)%K.frames.length]:K.base,cl=K.cloud;
+ const yOff=((typeof horizon==='function'?horizon():H/2)|0)-SH;
  for(let x=0;x<W;x++){colB[x]=(off+x*SKYK)|0;colC[x]=(off*1.15+drift+x*SKYK)|0}
  let gl=(fx.glitch||0)*(boss&&boss.B.finale?1+(boss.phase||0)*.6:1)+(stats?stats.glitch*.2:0);
  if(CUR.glT>0)CUR.glT-=rdt;else{ro.fill(0);if(gl&&Math.random()<gl*.05){CUR.glT=.08+Math.random()*.18;const y0=(Math.random()*SH)|0,hh=2+((Math.random()*14*gl)|0),d=((Math.random()-.5)*120)|0;for(let y=y0;y<Math.min(SH,y0+hh);y++)ro[y]=d}}
- for(let y=0;y<SH;y++){const rb=y*SW,r0=ro[y];let i=y*W;
+ if(yOff>0){const rb=0;for(let sy=0;sy<yOff&&sy<H;sy++){let i=sy*W;if(cl){for(let x=0;x<W;x++,i++){const cc=cl[rb+(colC[x]&1023)];if(cc>=0xff000000){buf[i]=cc;continue}const b=base[rb+((colB[x])&1023)];buf[i]=cc?(((b>>>1)&0x7f7f7f7f)+((cc>>>1)&0x7f7f7f7f)|0xff000000)>>>0:b}}else for(let x=0;x<W;x++,i++)buf[i]=base[rb+(colB[x]&1023)]}}
+ for(let y=0;y<SH;y++){const sy=y+yOff;if(sy<0||sy>=H)continue;const rb=y*SW,r0=ro[y];let i=sy*W;
   if(cl){for(let x=0;x<W;x++,i++){const cc=cl[rb+(colC[x]&1023)];if(cc>=0xff000000){buf[i]=cc;continue}const b=base[rb+((colB[x]+r0)&1023)];buf[i]=cc?(((b>>>1)&0x7f7f7f7f)+((cc>>>1)&0x7f7f7f7f)|0xff000000)>>>0:b}}
   else for(let x=0;x<W;x++,i++)buf[i]=base[rb+((colB[x]+r0)&1023)]}
  // twinkling stars
- for(const s of K.stars){const sx=((s[0]-off)%SW+SW)%SW/SKYK;if(sx>=W)continue;const tw=Math.sin(t*.003+s[2]*9);if(tw<.2)continue;const x=sx|0,i=s[1]*W+x;if(cl&&cl[s[1]*SW+((colC[x])&1023)])continue;buf[i]=tw>.85?0xffffffff:K.starc;if(s[3]&&tw>.7&&x+1<W){buf[i+1]=K.starc;if(s[1]>0)buf[i-W]=K.starc}}
- if(fx.shoot){const p=(t%5200)/700;if(p<1){const sx=(((t/5200)|0)*137)%W,sy=8+(((t/5200)|0)*53)%30;for(let k=0;k<14;k++){const x=(sx+p*90-k*1.6)|0,y=(sy+p*30-k*.55)|0;if(x>=0&&x<W&&y>=0&&y<SH)buf[y*W+x]=k<3?0xffffffff:0xffd0f0ff}}}
+ for(const s of K.stars){const sx=((s[0]-off)%SW+SW)%SW/SKYK;if(sx>=W)continue;const tw=Math.sin(t*.003+s[2]*9);if(tw<.2)continue;const x=sx|0,sy=s[1]+yOff;if(sy<0||sy>=H)continue;const i=sy*W+x;if(cl&&cl[s[1]*SW+((colC[x])&1023)])continue;buf[i]=tw>.85?0xffffffff:K.starc;if(s[3]&&tw>.7&&x+1<W){buf[i+1]=K.starc;if(sy>0)buf[i-W]=K.starc}}
+ if(fx.shoot){const p=(t%5200)/700;if(p<1){const sx=(((t/5200)|0)*137)%W,sy=8+(((t/5200)|0)*53)%30;for(let k=0;k<14;k++){const x=(sx+p*90-k*1.6)|0,y=(sy+p*30-k*.55)|0;const y2=y+yOff;if(x>=0&&x<W&&y2>=0&&y2<H)buf[y2*W+x]=k<3?0xffffffff:0xffd0f0ff}}}
  if(fx.embers)for(let i=0;i<40*fx.embers;i++){const x=((i*61+(t*.01*(i%3)))%W)|0,y=(SH-1-((t*.018*(1+i%4)+i*23)%SH))|0;if(((t/90+i)|0)%5)buf[y*W+x]=i&1?0xff005aff:0xff00d4ff}
- if(fx.static)for(let i=0;i<60*fx.static;i++){const v=(Math.random()*200)|0;buf[((Math.random()*SH)|0)*W+((Math.random()*W)|0)]=(0xff000000|(v<<16)|(v<<8)|v)>>>0}
- if(fx.lightning){if(CUR.flashT>0){CUR.flashT-=rdt;for(let i=0;i<SH*W;i++){const c=buf[i];buf[i]=(((c>>>1)&0x7f7f7f7f)+0x7f7f7f7f|0xff000000)>>>0}const b=CUR.bolt;for(let k=0;k<b.length-1;k++){const[x0,y0]=b[k],[x1,y1]=b[k+1];for(let q=0;q<=8;q++){const x=(x0+(x1-x0)*q/8)|0,y=(y0+(y1-y0)*q/8)|0;if(x>=0&&x<W-1&&y>=0&&y<SH){buf[y*W+x]=0xffffffff;buf[y*W+x+1]=fx.lightning==2?0xffd84fff:0xffd0ffd0}}}}
+ if(fx.static)for(let i=0;i<60*fx.static;i++){const v=(Math.random()*200)|0;{const sy=((Math.random()*SH)|0)+yOff;if(sy>=0&&sy<H)buf[sy*W+((Math.random()*W)|0)]=(0xff000000|(v<<16)|(v<<8)|v)>>>0}}
+ if(fx.lightning){if(CUR.flashT>0){CUR.flashT-=rdt;for(let i=0;i<SH*W;i++){const c=buf[i];buf[i]=(((c>>>1)&0x7f7f7f7f)+0x7f7f7f7f|0xff000000)>>>0}const b=CUR.bolt;for(let k=0;k<b.length-1;k++){const[x0,y0]=b[k],[x1,y1]=b[k+1];for(let q=0;q<=8;q++){const x=(x0+(x1-x0)*q/8)|0,y=(y0+(y1-y0)*q/8)|0;const y2=y+yOff;if(x>=0&&x<W-1&&y2>=0&&y2<H){buf[y2*W+x]=0xffffffff;buf[y2*W+x+1]=fx.lightning==2?0xffd84fff:0xffd0ffd0}}}}
   else if(Math.random()<rdt*.28){CUR.flashT=.09+Math.random()*.08;let x=Math.random()*W,y=0;CUR.bolt=[[x,y]];while(y<SH){x+=(Math.random()-.5)*26;y+=8+Math.random()*10;CUR.bolt.push([x,y])}if(fl.t<=0)flash(fx.lightning==2?'#ffc0f0':'#d8ffd0',.12);try{noise(.5,.05,300)}catch(e){}}}}
 const BAY16=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 function fogLv(fg,bias,x,y){const raw=fg*bias*(FLV-1)/256,lo=Math.max(0,Math.min(FLV-2,raw|0)),bay=BAY16[(y&3)*4+(x&3)]/16;return((raw-lo)>bay?lo+1:lo)*4096}
 function floorTi(fx,fy){let u=(fx*64)|0,v=(fy*64)|0;const h=(Math.imul(fx|0,374761393)+Math.imul(fy|0,668265263));if(h&1)u=63-(u&63);else u&=63;if(h&2)v=63-(v&63);else v&=63;return(v<<6)|u}
 function castWorld(t,rdt,dX,dY,pX,pY,flick){const C=CUR;if(!C){buf.set(bg);return}const mode=C.mode;if(mode)drawSky(t,rdt);
  const F=C.floor,fq=(t/F.ms)|0,FT=F.fr[F.seq?F.seq[fq%F.seq.length]:fq%F.fr.length],CT=C.ceil?C.ceil.fr[0]:null,SM=C.SM,mw=MW,mh=MH;
- const r0x=dX-pX,r0y=dY-pY,r1x=dX+pX,r1y=dY+pY,h2=H/2,fb=(C.L.fb||.9)*flick,cb=(C.L.cb||.75)*flick;
+ const r0x=dX-pX,r0y=dY-pY,r1x=dX+pX,r1y=dY+pY,h2=(typeof horizon==='function'?horizon():H/2),fb=(C.L.fb||.9)*flick,cb=(C.L.cb||.75)*flick;
  for(let y=h2;y<H;y++){const rd=h2/(y-h2+.5),fg=FL.fog?Math.max(0,256*(1-rd/FL.fog)):Math.max(50,Math.min(256,280-rd*20));
-  const sx=rd*(r1x-r0x)/W,sy=rd*(r1y-r0y)/W;let fx=P.x+rd*r0x,fy=P.y+rd*r0y;const yi=y*W,yc=(H-1-y)*W;
-  if(mode==2||!CT){for(let x=0;x<W;x++,fx+=sx,fy+=sy)buf[yi+x]=FT[fogLv(fg,fb,x,y)+floorTi(fx,fy)];if(!CT&&!mode)buf.fill(0xff000000,yc,yc+W);continue}
-  if(mode==1){for(let x=0;x<W;x++,fx+=sx,fy+=sy){const ti=floorTi(fx,fy);buf[yi+x]=FT[fogLv(fg,fb,x,y)+ti];const cx=fx|0,cy=fy|0;if(!(cx>=0&&cy>=0&&cx<mw&&cy<mh&&SM[cy*mw+cx]))buf[yc+x]=CT[fogLv(fg,cb,x,H-1-y)+ti]}}
-  else for(let x=0;x<W;x++,fx+=sx,fy+=sy){const ti=floorTi(fx,fy);buf[yi+x]=FT[fogLv(fg,fb,x,y)+ti];buf[yc+x]=CT[fogLv(fg,cb,x,H-1-y)+ti]}}}
+  const sx=rd*(r1x-r0x)/W,sy=rd*(r1y-r0y)/W;let fx=P.x+rd*r0x,fy=P.y+rd*r0y;const yi=y*W,cyRow=(2*h2-1-y)|0,yc=cyRow*W;
+  if(mode==2||!CT){for(let x=0;x<W;x++,fx+=sx,fy+=sy)buf[yi+x]=FT[fogLv(fg,fb,x,y)+floorTi(fx,fy)];if(!CT&&!mode&&cyRow>=0&&cyRow<H)buf.fill(0xff000000,yc,yc+W);continue}
+  if(mode==1){for(let x=0;x<W;x++,fx+=sx,fy+=sy){const ti=floorTi(fx,fy);buf[yi+x]=FT[fogLv(fg,fb,x,y)+ti];const cx=fx|0,cy=fy|0;if(cyRow>=0&&cyRow<H&&!(cx>=0&&cy>=0&&cx<mw&&cy<mh&&SM[cy*mw+cx]))buf[yc+x]=CT[fogLv(fg,cb,x,H-1-y)+ti]}}
+  else for(let x=0;x<W;x++,fx+=sx,fy+=sy){const ti=floorTi(fx,fy);buf[yi+x]=FT[fogLv(fg,fb,x,y)+ti];if(cyRow>=0&&cyRow<H)buf[yc+x]=CT[fogLv(fg,cb,x,H-1-y)+ti]}}
+  // v0.21.6: looking up, the ceiling mirror stops at 2*horizon-H; fill leftover top so it is not a stale slice of the last frame.
+  if(mode!=2){const yTop=Math.max(0,(2*h2-H)|0);if(yTop>0){if(CT){const src=Math.min(H-1,yTop)*W;for(let y=0;y<yTop;y++)buf.copyWithin(y*W,src,src+W)}else buf.fill(0xff000000,0,yTop*W)}}
+}
 // rain (in front of everything on open-sky floors) — 50% blended streaks + floor splashes
 function skyOverlay(t){const C=CUR;if(!C||C.mode!=2||!C.sky)return;const rc=C.sky.fx.rain;if(!rc)return;const off=(P.a/6.28318)*W*5.4;
  for(let i=0;i<90;i++){const sp=.12+(i%4)*.05,x0=((i*97.3-off+t*.02)%W+W)%W,y0=((i*37.7+t*sp)%(H+20))-10;for(let k=0;k<7;k++){const x=(x0-k*.5)|0,y=(y0+k)|0;if(x<0||x>=W||y<0||y>=H)continue;const j=y*W+x,c=buf[j];buf[j]=(((c>>>1)&0x7f7f7f7f)+((rc>>>1)&0x7f7f7f7f)|0xff000000)>>>0}}
@@ -1329,7 +1334,7 @@ function newRun(mode='standard'){
   if(mode=='daily'){const d=today();run.day=d;run.practice=!!(M.daily[d]&&M.daily[d].counted);if(!run.practice){M.daily[d]=Object.assign({best:0,tries:0},M.daily[d]||{},{counted:1});saveMeta(M)}runSeed=strHash('SKULLZ-DAILY-'+d)}else runSeed=fixedSeed||((Math.random()*1e9)|0)+1;
   run.seed=runSeed;{let s3=(runSeed%2147483646)+1;const r3=()=>(s3=s3*16807%2147483647)/2147483647;run.bossOrder=shuffle(BOSS_POOL.slice(),r3)}
   const mh=100+(mode=='daily'?0:crewBonus());
-  P={x:1.5,y:1.5,a:0,hp:mh,maxhp:mh,bul:AMMO_START.bul,sh:AMMO_START.sh,cell:0,rk:0,ap:0,at:0,mag:0,w:0,owned:[4,0],cd:0,flash:0,god:false,dmg:1,rof:1,spd:1,pel:0,leech:0,armor:1,crit:0,pierce:0,sight:false,amul:1,
+  P={x:1.5,y:1.5,a:0,look:0,hp:mh,maxhp:mh,bul:AMMO_START.bul,sh:AMMO_START.sh,cell:0,rk:0,ap:0,at:0,mag:0,w:0,owned:[4,0],cd:0,flash:0,god:false,dmg:1,rof:1,spd:1,pel:0,leech:0,armor:1,crit:0,pierce:0,sight:false,amul:1,
      bones:0,bonus:0,regen:0,zap:0,sgdmg:1,revive:0,extraCard:0,ups:{},syn:[],kick:0,shake:0,hurtT:0,calm:0};
   sortOwned();
   if(mode=='daily'){P.w=(runSeed&1)?0:4;}
@@ -1416,21 +1421,24 @@ function kill(e,o={}){const D=e.D,depth=o.depth||0;stats.kills++;run.kills++;if(
     if(synOn('crispy'))blast(e.x,e.y,synOn('burnt')?3:1.6,synOn('burnt')?50:25,depth)}}
 function autoSwitch(){const c=P.owned.filter(i=>{const W=WEAPONS[i];return W.amm&&P[W.amm]>0}).sort((a,b)=>WEAPONS[b].slot-WEAPONS[a].slot);const nw=c.length?c[0]:P.owned.find(i=>!WEAPONS[i].amm);if(nw!=null&&nw!=P.w){P.w=nw;msg('OUT OF AMMO — SWITCHED TO '+WEAPONS[P.w].n)}}
 function hittables(){return props.length?ents.concat(props.filter(q=>q.D.hp&&q.hp>0)):ents}
+// v0.21.6 stubs; 99-v0216-aim.js replaces these so hits follow pitched aim
+function shotPitch(){return (P&&P.look)||0}
+function pitchMiss(e,dist){return false}
 function fire(){const w=WEAPONS[P.w];if(P.lockT>0){SFX.empty();P.cd=.25;msg('LOCKED OUT');return}if(w.amm&&P[w.amm]<=0){SFX.empty();P.cd=.3;autoSwitch();return}
  if(w.amm)P[w.amm]--;P.cd=w.cd*P.rof;P.flash=w.flash.t;P.kick=w.kick;SFX[w.sfx]();if(w.beam)P.beam=.14;
  if(w.flash.r){const c=w.flash.c=='#00f0ff'?[80,220,255]:w.flash.c=='#ff00c8'?[255,60,200]:[255,190,80];lightPulse(P.x+Math.cos(P.a)*.6,P.y+Math.sin(P.a)*.6,c[0],c[1],c[2],3.2,150,.07)}
  const crit0=P.crit+(w.crit||0);
- if(w.kind=='melee'){P.swing=.18;let hitAny=false;for(const e of hittables()){if(e.hp<=0||(e.t=='boss'&&e.freed))continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>w.reach+(e.r||.3))continue;let da=Math.atan2(dy,dx)-P.a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>w.arc)continue;if(!los(P.x,P.y,e.x,e.y))continue;
+ if(w.kind=='melee'){P.swing=.18;let hitAny=false;for(const e of hittables()){if(e.hp<=0||(e.t=='boss'&&e.freed))continue;const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);if(d>w.reach+(e.r||.3))continue;let da=Math.atan2(dy,dx)-P.a;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)>w.arc)continue;if(!los(P.x,P.y,e.x,e.y))continue;if(pitchMiss(e,d))continue;
    const cr=rnd()<crit0;hitAny=true;gib(e.x,e.y,['#FFD400','#fff7a0','#fff'],cr?8:4,.45,1.5);damage(e,w.dmg*P.dmg*(cr?3:1),{crit:cr});if(cr)SFX.crit()}if(hitAny){SFX.hit();hitStop(.03)}return}
- if(w.kind=='rocket'){pprojs.push({x:P.x+Math.cos(P.a)*.3,y:P.y+Math.sin(P.a)*.3,vx:Math.cos(P.a)*w.pspd,vy:Math.sin(P.a)*w.pspd,dmg:w.dmg*P.dmg,r:w.splash*(synOn('burnt')?1.4:1),t:3});return}
- if(w.kind=='chain'){const dx=Math.cos(P.a),dy=Math.sin(P.a),wd=ray(P.x,P.y,dx,dy).d;let best=null,bt=wd;for(const e of hittables()){if(e.hp<=0||(e.t=='boss'&&e.freed))continue;const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=bt)continue;if(Math.abs(ex*dy-ey*dx)<(e.r||.32)+.15){best=e;bt=t}}
+ if(w.kind=='rocket'){const pspd=w.pspd,lk=shotPitch();pprojs.push({x:P.x+Math.cos(P.a)*.3,y:P.y+Math.sin(P.a)*.3,vx:Math.cos(P.a)*pspd,vy:Math.sin(P.a)*pspd,z:.45,vz:Math.tan(lk)*pspd,dmg:w.dmg*P.dmg,r:w.splash*(synOn('burnt')?1.4:1),t:3});return}
+ if(w.kind=='chain'){const dx=Math.cos(P.a),dy=Math.sin(P.a),wd=ray(P.x,P.y,dx,dy).d;let best=null,bt=wd;for(const e of hittables()){if(e.hp<=0||(e.t=='boss'&&e.freed))continue;const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=bt)continue;if(Math.abs(ex*dy-ey*dx)<(e.r||.32)+.15&&!pitchMiss(e,t)){best=e;bt=t}}
    let from={x:P.x+dx*.5,y:P.y+dy*.5},cur=best,dmg=w.dmg*P.dmg;const hitL=[];
    if(!cur){arc(from,{x:P.x+dx*Math.min(wd,6),y:P.y+dy*Math.min(wd,6)});return}
    for(let j=0;j<w.jumps&&cur;j++){arc(from,cur);hitL.push(cur);const cr=rnd()<crit0;damage(cur,dmg*(cr?3:1),{crit:cr});from=cur;dmg*=.75;let nb=null,nd=4;for(const e of ents){if(e.hp<=0||hitL.includes(e)||(e.t=='boss'&&e.freed))continue;const q=Math.hypot(e.x-from.x,e.y-from.y);if(q<nd&&los(from.x,from.y,e.x,e.y)){nd=q;nb=e}}cur=nb}
    SFX.hit();return}
  const pel=w.pel+(w.id=='shotgun'?P.pel:0),base=w.dmg*P.dmg*(w.id=='shotgun'?P.sgdmg:1);let hitAny=false;const HT=hittables();
  for(let p=0;p<pel;p++){const a=P.a+(rnd()-.5)*2*w.spr,dx=Math.cos(a),dy=Math.sin(a),wd=ray(P.x,P.y,dx,dy).d;const hits=[];
-  for(const e of HT){if(e.hp<=0)continue;const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=wd)continue;if(Math.abs(ex*dy-ey*dx)<(e.r||.32))hits.push([t,e])}
+  for(const e of HT){if(e.hp<=0)continue;const ex=e.x-P.x,ey=e.y-P.y,t=ex*dx+ey*dy;if(t<=0||t>=wd)continue;if(Math.abs(ex*dy-ey*dx)<(e.r||.32)&&!pitchMiss(e,t))hits.push([t,e])}
   hits.sort((a,b)=>a[0]-b[0]);
   if(!hits.length&&wd<20&&p<3){const hx=P.x+dx*(wd-.05),hy=P.y+dy*(wd-.05);gib(hx,hy,['#FFD400','#fff','#888'],2,.45,1)} // wall sparks
   for(const[,e]of(w.pierceAll?hits:hits.slice(0,1+P.pierce))){const cr=rnd()<crit0;hitAny=true;gib(e.x,e.y,['#fff',e.elite?e.elite.col:e.prop?'#8a5020':'#ff00c8'],cr?6:2,.45,1.5);
@@ -1569,8 +1577,8 @@ function updateWorld(dt){
  // solid props block enemies too
  for(const e of ents)if(e.hp>0&&e.t!='boss')propCollide(e,e.r*.8);
  // player toast rockets
- pprojs=pprojs.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt;if(rnd()<.6)parts.push({x:p.x,y:p.y,z:.4,vx:0,vy:0,vz:.3,c:hexABGR(rnd()<.5?'#ff5a00':'#888'),l:.4,sz:1,fl:1});
-  let hit=solid(p.x,p.y)||p.t<=0;if(!hit)for(const e of hittables())if(e.hp>0&&!(e.t=='boss'&&e.freed)&&Math.hypot(e.x-p.x,e.y-p.y)<(e.r||.3)+.15){hit=true;break}
+ pprojs=pprojs.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.z!=null)p.z+=(p.vz||0)*dt;p.t-=dt;if(rnd()<.6)parts.push({x:p.x,y:p.y,z:p.z!=null?p.z:.4,vx:0,vy:0,vz:.3,c:hexABGR(rnd()<.5?'#ff5a00':'#888'),l:.4,sz:1,fl:1});
+  let hit=solid(p.x,p.y)||p.t<=0||(p.z!=null&&(p.z<-.2||p.z>2.4));if(!hit)for(const e of hittables())if(e.hp>0&&!(e.t=='boss'&&e.freed)&&Math.hypot(e.x-p.x,e.y-p.y)<(e.r||.3)+.15&&!pitchMiss(e,Math.hypot(e.x-P.x,e.y-P.y))){hit=true;break}
   if(hit){if(solid(p.x,p.y)){p.x-=p.vx*dt;p.y-=p.vy*dt}blast(p.x,p.y,p.r,p.dmg,0);pop(p.x,p.y,'TOASTED','#ff5a00');return false}return true});
  // ambient: dust motes near you, theme sounds, the "hollow wall" hint next to secret walls
  if(rnd()<dt*6){const a=rnd()*6.28,r=1+rnd()*4;const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(!solid(x,y))parts.push({x,y,z:.2+rnd()*.7,vx:(rnd()-.5)*.15,vy:(rnd()-.5)*.15,vz:(rnd()-.5)*.1,c:hexABGR(theme.motes||'#fff7a0'),l:2+rnd()*2,sz:1,fl:1,dim:1})}
@@ -1587,6 +1595,9 @@ const BAY4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 function fogDither(f,x,y){return Math.max(0,Math.min(256,f+((BAY4[(y&3)*4+(x&3)]-8)<<1)))}
 function shade(c,f){return(0xff000000|((((c>>>16)&255)*f>>8)<<16)|((((c>>>8)&255)*f>>8)<<8)|(((c&255)*f)>>8))>>>0}
 function proj3(x,y,dX,dY,pX,pY,inv){const ox=x-P.x,oy=y-P.y;return[inv*(dY*ox-dX*oy),inv*(-pY*ox+pX*oy)]}
+// v0.21.6 y-shear pitch: horizon shifts with P.look (radians). Climb/cab offsets stay in 0209's post-shift.
+function lookShear(){if(!P)return 0;const t=Math.tan(P.look||0),m=H*0.40;return Math.max(-m,Math.min(m,t*(H*0.58)))}
+function horizon(){return (H/2)+lookShear()}
 // v0.4 lighting: braziers, CRTs, vendor lamps, muzzle flashes and explosions light walls, floor and sprites (colored, flickering)
 let AL=[];
 function activeLights(t){AL=[];for(const L of lights){const dx=L.x-P.x,dy=L.y-P.y;if(dx*dx+dy*dy>196)continue;let I=L.I;
@@ -1595,14 +1606,14 @@ function activeLights(t){AL=[];for(const L of lights){const dx=L.x-P.x,dy=L.y-P.
 const LT=[0,0,0];function lightAt(x,y){let r=0,g=0,b=0;for(const L of AL){const dx=x-L.x,dy=y-L.y,d2=dx*dx+dy*dy;if(d2>=L.R2)continue;const k=(1-Math.sqrt(d2)/L.R)*L.k;r+=k*L.r;g+=k*L.g;b+=k*L.b}LT[0]=r;LT[1]=g;LT[2]=b;return r+g+b>3}
 function lit(c,f,lr,lg,lb){const r=Math.min(255,((c&255)*(f+lr))>>8),g=Math.min(255,(((c>>>8)&255)*(f+lg))>>8),b=Math.min(255,(((c>>>16)&255)*(f+lb))>>8);return(0xff000000|(b<<16)|(g<<8)|r)>>>0}
 function floorLights(dX,dY,pX,pY){if(!AL.length)return;const r0x=dX-pX,r0y=dY-pY,r1x=dX+pX,r1y=dY+pY;
-  for(let y=(H/2+8)|0;y<H;y++){const rd=(H/2)/(y-H/2);if(rd>13)continue;const sx=rd*(r1x-r0x)/W,sy=rd*(r1y-r0y)/W;let fx=P.x+rd*r0x,fy=P.y+rd*r0y;const near=AL.filter(L=>Math.abs(L.x-(P.x+rd*dX))<L.R+rd*1.4&&Math.abs(L.y-(P.y+rd*dY))<L.R+rd*1.4);if(!near.length)continue;
+  const h2=horizon();for(let y=(h2+8)|0;y<H;y++){const rd=h2/(y-h2);if(rd>13)continue;const sx=rd*(r1x-r0x)/W,sy=rd*(r1y-r0y)/W;let fx=P.x+rd*r0x,fy=P.y+rd*r0y;const near=AL.filter(L=>Math.abs(L.x-(P.x+rd*dX))<L.R+rd*1.4&&Math.abs(L.y-(P.y+rd*dY))<L.R+rd*1.4);if(!near.length)continue;
    for(let x=0;x<W;x++,fx+=sx,fy+=sy){let r=0,g=0,b=0;for(const L of near){const dx=fx-L.x,dy=fy-L.y,d2=dx*dx+dy*dy;if(d2>=L.R2)continue;const q=1-Math.sqrt(d2)/L.R,k=q*q*L.k*.55;r+=k*L.r;g+=k*L.g;b+=k*L.b}
     if(r+g+b<2)continue;const i=y*W+x,c=buf[i];buf[i]=(0xff000000|(Math.min(255,((c>>>16)&255)+b)<<16)|(Math.min(255,((c>>>8)&255)+g)<<8)|Math.min(255,(c&255)+r))>>>0}}}
 let ZN=new Float32Array(0),ZNY=new Int16Array(0);
 function wallCol(x,tile,ci,pd,side,rx,ry,sx,sy,op,t,flick){let wx=side?P.x+pd*rx:P.y+pd*ry;wx-=Math.floor(wx);
   let S=WSPEC.size?WSPEC.get(ci):null;if(S&&S.face!==(side?ci-sy*MW:ci-sx))S=null;
   const T=TEX[tile-1],ts=(T&&T.ts)||TS;let tx=(wx*ts)|0;if((!side&&rx<0)||(side&&ry>0))tx=ts-1-tx;
-  const lh=H/pd,st=H/2-lh/2+op*lh,y0=Math.max(0,st|0),y1=Math.min(H,(H/2+lh/2)|0),stp=ts/lh;let f=FL.fog?Math.max(0,Math.min(256,256*(1-pd/FL.fog))):Math.max(50,Math.min(256,280-pd*20));if(side)f=(f*.78)|0;f=(f*flick)|0;const hasL=AL.length&&lightAt(P.x+pd*rx,P.y+pd*ry),lr=LT[0],lg=LT[1],lb=LT[2];
+  const h2=horizon(),lh=H/pd,st=h2-lh/2+op*lh,y0=Math.max(0,st|0),y1=Math.min(H,(h2+lh/2)|0),stp=ts/lh;let f=FL.fog?Math.max(0,Math.min(256,256*(1-pd/FL.fog))):Math.max(50,Math.min(256,280-pd*20));if(side)f=(f*.78)|0;f=(f*flick)|0;const hasL=AL.length&&lightAt(P.x+pd*rx,P.y+pd*ry),lr=LT[0],lg=LT[1],lb=LT[2];
   if((tile==8||tile==10)&&Math.random()<.03)tx=(tx+((Math.random()*20)|0))&(ts-1);
   if(secretSet.has(ci))f=(f*(.93+.07*Math.sin(t*.0047+ci)+(Math.sin(t*.0131+ci*3)>.985?.12:0)))|0; // v0.7 secret tell: faint warm flicker
   if(S){let u=(wx*128)|0;if((!side&&rx<0)||(side&&ry>0))u=127-u;const B=S.Ts.length>1?S.Ts[(((t/S.ms)|0)+(S.ph||0))%S.Ts.length]:S.Ts[0],stp2=128/lh;let v=(y0-st)*stp2;
@@ -1621,12 +1632,12 @@ function render(t,rdt){
   if(rx<0){sx=-1;sdx=(P.x-mx)*ddx}else{sx=1;sdx=(mx+1-P.x)*ddx}if(ry<0){sy=-1;sdy=(P.y-my)*ddy}else{sy=1;sdy=(my+1-P.y)*ddy}
   while(true){seen[my*MW+mx]=1;if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}tile=map[my*MW+mx];if(tile>0){const c=my*MW+mx;seen[c]=1;if(nI<0&&OPENING.size&&OPENING.has(c)){nI=c;nS=side;nP=side?sdy-ddy:sdx-ddx;nT=tile;continue}break}}
   const pd=side?sdy-ddy:sdx-ddx;zbuf[x]=pd;wallCol(x,tile,my*MW+mx,pd,side,rx,ry,sx,sy,0,t,flick);
-  if(nI>=0){const op=OPENING.get(nI)||0,lh=H/nP;ZN[x]=nP;ZNY[x]=Math.max(0,Math.min(H,(H/2-lh/2+op*lh)|0));wallCol(x,nT,nI,nP,nS,rx,ry,sx,sy,op,t,flick)}else ZN[x]=1e9}
+  if(nI>=0){const op=OPENING.get(nI)||0,lh=H/nP,h2=horizon();ZN[x]=nP;ZNY[x]=Math.max(0,Math.min(H,(h2-lh/2+op*lh)|0));wallCol(x,nT,nI,nP,nS,rx,ry,sx,sy,op,t,flick)}else ZN[x]=1e9}
  const fog=FL.fog?(d=>Math.max(0,256*(1-d/FL.fog))):(d=>Math.max(60,Math.min(256,290-d*20)));
  // sprites
- const sp=[],pulse=(t/120|0)&1;for(const e of ents){let T,s=e.s,z=0;
-  if(e.t=='boss'){const ph=e.B.phases[e.phase||0];T=bossTex(e,t)||(e.freed?(e.B.finale?SPR.glitch2:SPR.gold):e.shielded?SPR.blankeyS:e.mask?SPR[e.mask=='comedy'?'nitC':'nitT']:SPR[ph.spr]);z=e.freed?.1+Math.sin(t*.004)*.05:Math.sin(e.ph*.5)*.04}
-  else if(e.hp<=0){T=(typeof sprDead==='function'&&sprDead(e))||SPR.corpse;s=.6}else{if(typeof sprFrame==='function')T=sprFrame(e,t);else T=e.tex?e.tex[pulse]:SPR[e.D.spr];z=e.D.bob?e.D.bob+Math.sin(e.ph)*.06:0;if(e._atlasOn&&((e.spdNow||0)>.2||e.moving))z+=Math.abs(Math.sin(t*.012))*.07;s*=1+Math.sin(e.ph*.7)*.035} // idle 'breathing' + atlas walk-bob
+ const sp=[],pulse=(t/120|0)&1;for(const e of ents){let T,s=e.s,z=(e.hoverZ||0);
+  if(e.t=='boss'){const ph=e.B.phases[e.phase||0];T=bossTex(e,t)||(e.freed?(e.B.finale?SPR.glitch2:SPR.gold):e.shielded?SPR.blankeyS:e.mask?SPR[e.mask=='comedy'?'nitC':'nitT']:SPR[ph.spr]);z+=(e.freed?.1+Math.sin(t*.004)*.05:Math.sin(e.ph*.5)*.04)}
+  else if(e.hp<=0){T=(typeof sprDead==='function'&&sprDead(e))||SPR.corpse;s=.6}else{if(typeof sprFrame==='function')T=sprFrame(e,t);else T=e.tex?e.tex[pulse]:SPR[e.D.spr];z+=(e.D.bob?e.D.bob+Math.sin(e.ph)*.06:0);if(e._atlasOn&&((e.spdNow||0)>.2||e.moving))z+=Math.abs(Math.sin(t*.012))*.07;s*=1+Math.sin(e.ph*.7)*.035} // idle 'breathing' + atlas walk-bob
   if(e.t=='boss'&&e.freed&&e.B.finale&&P.freedT<=1.2)continue;
   if(e._lx!=null){const dx=e.x-e._lx,dy=e.y-e._ly;if(dx*dx+dy*dy>1e-6)e.fa=Math.atan2(dy,dx)}e._lx=e.x;e._ly=e.y;
   sp.push({x:e.x,y:e.y,s,z,T,hit:e.hit>0&&!e.freed,flip:e._flip});}
@@ -1636,14 +1647,14 @@ function render(t,rdt){
   else if(p.t=='wpn'){T=SPR['w_'+WEAPONS[p.w].id];glow=((t/200)|0)%2}
   sp.push({x:p.x,y:p.y,s,z,T,glow})}
  for(const q of props){if(q.gone)continue;const D=q.D;let T=D.anim?SPR[D.anim[(((t/170)+q.ph*3)|0)%2]]:D.spike?SPR[q.up?'spikeU':'spikeD']:SPR[q.opened&&D.open?D.open:D.spr];sp.push({x:q.x,y:q.y,s:D.s,z:0,T,hit:q.hit>0,glow:D.anim&&D.ember?1:0})}
- for(const p of pprojs)sp.push({x:p.x,y:p.y,s:.22,z:.35,T:SPR.ptoast,glow:1});
- for(const p of projs)sp.push({x:p.x,y:p.y,s:p.s||.25,z:.3,T:p.T,glow:1});
+ for(const p of pprojs)sp.push({x:p.x,y:p.y,s:.22,z:p.z!=null?p.z:.35,T:SPR.ptoast,glow:1});
+ for(const p of projs)sp.push({x:p.x,y:p.y,s:p.s||.25,z:p.z!=null?p.z:.3,T:p.T,glow:1});
  for(const q of fx)sp.push(Object.assign({},q));
  const inv=1/(pX*dY-dX*pY);for(const s of sp){[s.tx,s.ty]=proj3(s.x,s.y,dX,dY,pX,pY,inv)}sp.sort((a,b)=>b.ty-a.ty);
- for(const s of sp){if(s.ty<.15)continue;const scx=(W/2)*(1+s.tx/s.ty),lh=H/s.ty,sh=lh*s.s,sw=lh*(s.sw||s.s),bot=H/2+lh/2-s.z*lh,top=bot-sh,x0=scx-sw/2;const f=s.glow?256:fog(s.ty),tw=s.T.tw||s.T.ts||0,th=s.T.th||s.T.ts||tw;if(f<=0)continue;const sl=!s.glow&&AL.length&&lightAt(s.x,s.y),slr=LT[0],slg=LT[1],slb=LT[2];
+ for(const s of sp){if(s.ty<.15)continue;const scx=(W/2)*(1+s.tx/s.ty),lh=H/s.ty,sh=lh*s.s,sw=lh*(s.sw||s.s),bot=horizon()+lh/2-s.z*lh,top=bot-sh,x0=scx-sw/2;const f=s.glow?256:fog(s.ty),tw=s.T.tw||s.T.ts||0,th=s.T.th||s.T.ts||tw;if(f<=0)continue;const sl=!s.glow&&AL.length&&lightAt(s.x,s.y),slr=LT[0],slg=LT[1],slb=LT[2];
   for(let x=Math.max(0,x0|0);x<Math.min(W,(x0+sw)|0);x++){if(s.ty>=zbuf[x])continue;let tx=tw?Math.min(tw-1,((x-x0)*tw/sw)|0):(((x-x0)*TS/sw)|0)&63;if(s.flip)tx=(tw||TS)-1-tx;const yb=s.ty>ZN[x]?Math.min(bot,ZNY[x]):bot;for(let y=Math.max(0,top|0);y<Math.min(H,yb|0);y++){const c=tw?s.T[Math.min(th-1,((y-top)*th/sh)|0)*tw+tx]:s.T[(((y-top)*TS/sh)|0&63)*TS+tx];if(c){const ff=s.glow?256:fogDither(f,x,y);buf[y*W+x]=s.hit?0xffffffff:sl?lit(c,ff,slr,slg,slb):shade(c,ff)}}}}
  // particles (gibs, bone shards, sparks) — z-buffered pixel squares
- for(const q of parts){const[tx,ty]=proj3(q.x,q.y,dX,dY,pX,pY,inv);if(ty<.2)continue;const sx=((W/2)*(1+tx/ty))|0;if(sx<0||sx>=W||ty>=zbuf[sx])continue;const lh=H/ty,sy=(H/2+lh/2-q.z*lh)|0,sz=Math.max(1,Math.min(4,(q.sz*2.2/ty)|0)),c=q.dim?shade(q.c,Math.min(150,q.l*90)|0):q.l<.25?shade(q.c,180):q.c;
+ for(const q of parts){const[tx,ty]=proj3(q.x,q.y,dX,dY,pX,pY,inv);if(ty<.2)continue;const sx=((W/2)*(1+tx/ty))|0;if(sx<0||sx>=W||ty>=zbuf[sx])continue;const lh=H/ty,sy=(horizon()+lh/2-q.z*lh)|0,sz=Math.max(1,Math.min(4,(q.sz*2.2/ty)|0)),c=q.dim?shade(q.c,Math.min(150,q.l*90)|0):q.l<.25?shade(q.c,180):q.c;
   for(let y=sy;y<sy+sz;y++)if(y>=0&&y<H)for(let x=sx;x<sx+sz&&x<W;x++)if(ty<zbuf[x]&&!(ty>ZN[x]&&y>=ZNY[x]))buf[y*W+x]=c}
  skyOverlay(t);
  // datamosh bands
@@ -1654,7 +1665,7 @@ function render(t,rdt){
  if(typeof gfxWorldPass==='function')gfxWorldPass(t,rdt);if(ox||oy){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H)}ctx.putImageData(img,ox,oy);
  // world text pops
  ctx.font='7px monospace';ctx.textAlign='center';for(const q of pops){const[tx,ty]=proj3(q.x,q.y,dX,dY,pX,pY,inv);if(ty<.3)continue;const sx=(W/2)*(1+tx/ty);if(sx<0||sx>=W||ty>=zbuf[sx|0]+.3)continue;const lh=H/ty;
-  ctx.globalAlpha=Math.min(1,q.l*2);ctx.fillStyle='#000';ctx.fillText(q.s,sx+1+ox,H/2+lh/2-q.z*lh+1+oy);ctx.fillStyle=q.c;ctx.fillText(q.s,sx+ox,H/2+lh/2-q.z*lh+oy)}ctx.globalAlpha=1;ctx.textAlign='left';
+  ctx.globalAlpha=Math.min(1,q.l*2);ctx.fillStyle='#000';ctx.fillText(q.s,sx+1+ox,horizon()+lh/2-q.z*lh+1+oy);ctx.fillStyle=q.c;ctx.fillText(q.s,sx+ox,horizon()+lh/2-q.z*lh+oy)}ctx.globalAlpha=1;ctx.textAlign='left';
  // rail beam
  if(P.beam>0){ctx.globalAlpha=P.beam/.14;ctx.strokeStyle=WEAPONS[P.w].beam||'#00f0ff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W/2+6,H-40);ctx.lineTo(W/2,H/2);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1}
  drawWeapon(rdt);
@@ -1715,7 +1726,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[k]=1;if(k=='tab'||k
 addEventListener('keyup',e=>{K[e.key.toLowerCase()]=0});
 cv.addEventListener('mousedown',e=>{if(state!='play')return;if(document.pointerLockElement!==cv){try{const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(_){}}mouseDown=true;au()});
 addEventListener('mouseup',()=>mouseDown=false);
-addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&state=='play')P.a+=e.movementX*.0025});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&state=='play'){P.a+=e.movementX*.0025;const sens=(typeof sets==='function'?(+sets().sens||1):1),inv=(typeof sets==='function'&&sets().invertY)?-1:1;const d=-(e.movementY||0)*.0025*sens*inv;if(typeof applyLook==='function')applyLook(d);else if(P)P.look=Math.max(-.62,Math.min(.62,(P.look||0)+d))}});
 addEventListener('wheel',e=>{if(state=='play')cycleWeapon(e.deltaY>0?1:-1)});
 if(isTouch)document.body.classList.add('touch');
 // v0.6.1: touch controls moved to 74-v061-touch.js
@@ -2016,7 +2027,7 @@ addEventListener('keydown',e=>{if(state=='title'){const k=e.key.toLowerCase();if
 (()=>{const T=$('title');const h=e=>{if(state!='title')return;if(e.target.closest('button,a,summary,details,input'))return;ATTRACT.skip()};T.addEventListener('pointerdown',h)})();
 
 // ---------- v0.6.1: screen fit, FOV, settings, phone controls (twin-stick FPS layout), pause, tutorial ----------
-const SET_DEF={fov:80,sens:1,assist:1,auto:1,left:0,size:1,haptic:1,fs:1,stick:'twin',turn:1,setv:2};
+const SET_DEF={fov:80,sens:1,assist:1,auto:1,left:0,size:1,haptic:1,fs:1,stick:'twin',turn:1,invertY:0,setv:2};
 let SETC=null;function sets(){if(!SETC){const m=meta();if(m.set&&!(m.set.setv>=2)){m.set.stick='twin';m.set.setv=2;saveMeta(m)} // v0.7.4: everyone moves to twin-stick + visible aim stick once (one-stick still in ⚙)
  SETC=Object.assign({},SET_DEF,m.set||{})}return SETC}
 function saveSet(o){const m=meta();m.set=Object.assign({},SET_DEF,m.set||{},o);saveMeta(m);SETC=null;applySet()}
@@ -2111,14 +2122,14 @@ const TOUCH=(()=>{const lk=$('alock'),z=$('tzone'),joy=$('joy'),kn=$('knob'),ajo
  function oneStick(dt,tg){const S=sets();if(S.stick=='twin'||jid===null){if(S.stick!='twin'&&jid===null)touch.mx=0;return 0}const ax=Math.abs(sx0);if(ax<ONE.dead){touch.mx=0;return 0}
   const u=Math.min(1,(ax-ONE.dead)/(1-ONE.dead)),c=.22*u+.78*u*u*u,slow=tg&&Math.abs(tg.da)<tg.rad*2.2?.5:1,rate=Math.sign(sx0)*c*ONE.rate*(+S.turn||1)*slow;
   P.a+=rate*dt;touch.mx=Math.sign(sx0)*u*ONE.strafe;return rate}
- // v0.7.4 AIM stick: X = turn rate (deadzone, gentle-to-fast curve, x TURN SPEED), eased while an enemy is on the crosshair.
- // No pitch in this engine, so Y is ignored. Firing: auto-fire on target (⚙ AUTO-FIRE, on by default) + tap/hold the AIM stick centre.
- const AIM={dead:.08,rate:3.6};
+ // v0.21.6 AIM stick: X = turn rate, Y = look pitch (vertical drag on this stick only). Firing unchanged.
+ const AIM={dead:.08,rate:3.6,prate:1.55};
  // v0.7.6 AIM stick = trigger too. TAP: down+up within 220ms and the thumb moved < 12% of the stick radius -> one shot (queued up
  // to 250ms if the gun is still cooling down, so fire rate is kept). HOLD: still (< 12%) for > 220ms -> keeps firing while held,
  // and once a hold is firing it KEEPS firing if you then drag (fire-and-aim) until you lift. A drag that starts before 220ms = pure aim.
  const TAP={ms:220,move:.12,hold:220,queue:250};
- function aimStick(dt,tg){if(aid===null)return 0;const ax=Math.abs(asx);if(ax<AIM.dead)return 0;const u=Math.min(1,(ax-AIM.dead)/(1-AIM.dead)),c=.2*u+.8*u*u*u,
+ function aimStick(dt,tg){if(aid===null)return 0;const ay=Math.abs(asy);if(ay>=AIM.dead&&P){const u=Math.min(1,(ay-AIM.dead)/(1-AIM.dead)),c=.2*u+.8*u*u*u,inv=sets().invertY?-1:1,pr=Math.sign(asy)*c*AIM.prate*(+sets().sens||1)*inv;if(typeof applyLook==='function')applyLook(pr*dt);else P.look=Math.max(-.62,Math.min(.62,(P.look||0)+pr*dt))}
+ const ax=Math.abs(asx);if(ax<AIM.dead)return 0;const u=Math.min(1,(ax-AIM.dead)/(1-AIM.dead)),c=.2*u+.8*u*u*u,
   slow=tg&&Math.abs(tg.da)<tg.rad*2.2?.45:1,rate=Math.sign(asx)*c*AIM.rate*(+sets().turn||1)*slow;P.a+=rate*dt;return rate}
  function tick(dt){if(!isTouch||state!='play')return;const S=sets();autoSwap();const tg=target(),w=WEAPONS[P.w];oneStick(dt,tg);aimStick(dt,tg);
   // soft magnet while steering: pull toward the locked enemy; pushing the aim stick (or one-stick turn) AWAY from it overrides
@@ -2159,6 +2170,7 @@ function drawSettings(){const S=sets(),on=v=>v?'ON':'OFF',rows=[];
  rows.push(['MOVE STICK',`<button data-k="stick">${S.stick=='twin'?'TWIN-STICK (MOVE + STRAFE)':'ONE-STICK (WALK + TURN)'}</button>`]);
  rows.push(['TURN SPEED (STICKS)',`<input type="range" min="0.4" max="2" step="0.1" value="${S.turn}" data-k="turn"> <span id="turnv">${(+S.turn).toFixed(1)}</span>`]);
  rows.push(['LOOK SENSITIVITY',`<input type="range" min="0.3" max="2.5" step="0.1" value="${S.sens}" data-k="sens"> <span id="sensv">${(+S.sens).toFixed(1)}</span>`]);
+ rows.push(['INVERT Y LOOK',`<button data-k="invertY">${on(S.invertY)}</button>`]);
  rows.push(['AIM ASSIST',`<button data-k="assist">${on(S.assist)}</button>`]);rows.push(['AUTO-FIRE ON TARGET',`<button data-k="auto">${on(S.auto)}</button>`]);
  rows.push(['LEFT-HANDED (SWAP SIDES)',`<button data-k="left">${on(S.left)}</button>`]);rows.push(['BUTTON SIZE',`<button data-k="size">${S.size<1?'SMALL':S.size>1?'LARGE':'MEDIUM'}</button>`]);
  rows.push(['VIBRATION',`<button data-k="haptic">${on(S.haptic)}</button>`]);rows.push(['FULLSCREEN ON START',`<button data-k="fs">${on(S.fs)}</button>`]);
@@ -2172,7 +2184,7 @@ let tutOn=false;
  _s(mode);TOUCH.reset();if(isTouch&&!load('skullz_tut6',0)){tutText();tutOn=true;state='tut';$('ttut').className='on'}rotHint()}}
 function tutText(){const one=sets().stick!='twin',q=s=>$('ttut').querySelector(s);if(!q('.tl'))return;
  q('.tl').innerHTML=one?'LEFT STICK = MOVE<br>UP / DOWN = WALK<br>LEFT / RIGHT = TURN':'LEFT STICK = MOVE';
- q('.tr').innerHTML='RIGHT STICK = AIM —<br>TAP OR HOLD CENTER<br>TO FIRE<br>'+(sets().auto?'(AUTO-FIRES NEAR ENEMIES)':'(AUTO-FIRE IS OFF ⚙)');
+ q('.tr').innerHTML='RIGHT STICK = AIM —<br>DRAG UP / DOWN TO LOOK<br>TAP OR HOLD CENTER<br>TO FIRE<br>'+(sets().auto?'(AUTO-FIRES NEAR ENEMIES)':'(AUTO-FIRE IS OFF ⚙)');
  q('.tf').innerHTML='SWAP WEAPON<br>BUTTON SWITCHES GUNS<br>(HOLD IT = WHEEL)<br><br>WALK INTO DOORS<br>TO OPEN';
  q('.tm').innerHTML='MAP · PAUSE ▲'}
 $('ttut').addEventListener('touchstart',e=>{e.preventDefault();if(!tutOn)return;tutOn=false;save('skullz_tut6',1);$('ttut').className='';state='play';TOUCH.reset()},{passive:false});
@@ -14255,7 +14267,7 @@ body.touch.playing #hud{
     const el=$('ttut');if(!el)return;
     el.innerHTML='<div class="tutcard"><h2>HOW TO PLAY</h2><ul>'
       +'<li><b>LEFT STICK</b> — MOVE</li>'
-      +'<li><b>RIGHT STICK</b> — AIM</li>'
+      +'<li><b>RIGHT STICK</b> — AIM<small>DRAG UP / DOWN TO LOOK UP AND DOWN</small></li>'
       +'<li><b>TAP OR HOLD FIRE</b> — SHOOT<small>THE KNOB IN THE AIM STICK</small></li>'
       +'<li><b>SWAP WEAPON</b> — CHANGE GUNS<small>HOLD IT FOR THE WHEEL</small></li>'
       +'<li>WALK INTO DOORS TO OPEN THEM</li>'
@@ -17758,6 +17770,253 @@ body.attract #title h1.tth{
   }
 
   stampVer();
+})();
+
+// v0.21.6 — vertical aiming via y-sheared horizon. Shots hit-test along pitch.
+// CLOSE=1.15, F fires, no crosshair, v0.20.5 gun pose, v0.20.6 touch layout.
+// Seamless multi-floor streaming is deferred to v0.21.7 (nextFloor still uses the upgrade card + rebuild).
+(function(){
+  const VER='0.21.6';
+  const CLOSE=1.15;
+  const LOOK_MAX=0.62;
+  const LOOK_RATE=1.65; // rad/s for I/K and PageUp/PageDown
+
+  function $(id){return document.getElementById(id)}
+  function stampVer(){
+    if(typeof TT!=='object')return;
+    try{
+      Object.defineProperty(TT,'ver',{get:function(){return VER},set:function(){},configurable:true,enumerable:true});
+      Object.defineProperty(TT,'liveVer',{get:function(){return VER},set:function(){},configurable:true,enumerable:true});
+    }catch(e){ TT.ver=VER; TT.liveVer=VER; }
+    TT.wepClose=CLOSE; TT.xh=false; TT.aimVer=VER;
+  }
+  stampVer();
+
+  function invY(){return (typeof sets==='function'&&sets().invertY)?-1:1}
+  function lookSens(){return typeof sets==='function'?(+sets().sens||1):1}
+  function assistOn(){return typeof sets!=='function'||!!sets().assist}
+
+  function applyLook(d){
+    if(!P)return;
+    P.look=Math.max(-LOOK_MAX,Math.min(LOOK_MAX,(P.look||0)+d));
+    P._lookT=.18;
+  }
+  // export for mouse / touch
+  window.applyLook=applyLook;
+
+  function entAimZ(e){
+    if(!e)return 0;
+    if(e.hoverZ!=null)return e.hoverZ;
+    if(e.z!=null&&e.t!=='boss')return e.z;
+    const bob=e.D&&e.D.bob?e.D.bob:0;
+    return bob*0.5;
+  }
+
+  // Screen-space vertical test: aim is the center of the view (H/2). Light pad,
+  // especially when close and on touch, so short / hovering targets aren't fussy.
+  function pitchMiss(e,dist){
+    if(!e||!P)return false;
+    const d=Math.max(.2,dist||Math.hypot((e.x||0)-P.x,(e.y||0)-P.y));
+    const hy=typeof horizon==='function'?horizon():(H/2);
+    const lh=H/d;
+    const z=entAimZ(e);
+    const s=e.s||(e.D&&e.D.s)||.6;
+    const bot=hy+lh/2-z*lh;
+    const top=bot-s*lh;
+    const touchish=(typeof isTouch!=='undefined'&&isTouch);
+    let pad=touchish?16:10;
+    if(d<3.4)pad+=(3.4-d)*(touchish?14:9);
+    if(assistOn())pad+=touchish?8:4;
+    // Melee / very close: be generous so grounded enemies still connect
+    if(d<1.35)pad+=22;
+    const aim=H/2;
+    return (aim<top-pad)||(aim>bot+pad);
+  }
+  window.pitchMiss=pitchMiss;
+  window.shotPitch=function(){return (P&&P.look)||0};
+  window.entAimZ=entAimZ;
+
+  function midLookFor(e,dist){
+    const d=Math.max(.35,dist||1);
+    const z=entAimZ(e)+((e.s||.6)*0.5);
+    // Sprite mid at screen Y = horizon + H/(2d) - z*(H/d). We want that at H/2.
+    // horizon = H/2 + shear, shear ≈ tan(look)*H*0.58
+    // H/2 = H/2 + shear + H/(2d) - z*H/d
+    // 0 = shear + H*(.5-z)/d
+    // shear = H*(z-.5)/d
+    const want=H*(z-.5)/d;
+    const denom=H*0.58;
+    const look=Math.atan(want/denom);
+    return Math.max(-LOOK_MAX,Math.min(LOOK_MAX,look));
+  }
+
+  function vertAssist(dt){
+    if(!P||typeof state==='undefined'||state!=='play')return;
+    if(!assistOn())return;
+    if((P._lookT||0)>0)return; // player is steering pitch
+    if(typeof ents==='undefined'||!ents||!ents.length)return;
+    const ca=Math.cos(P.a),sa=Math.sin(P.a);
+    let best=null,bd=9;
+    for(const e of ents){
+      if(!e||e.hp<=0||(e.t==='boss'&&e.freed))continue;
+      const dx=e.x-P.x,dy=e.y-P.y,d=Math.hypot(dx,dy);
+      if(d>.35&&d<bd){
+        const along=dx*ca+dy*sa;
+        if(along<.3)continue;
+        const lat=Math.abs(dx*sa-dy*ca);
+        if(lat<(e.r||.35)+.55 && (!los||los(P.x,P.y,e.x,e.y))){best=e;bd=d}
+      }
+    }
+    if(!best)return;
+    // Only nudge when the target is close (mobile short/hover frustration)
+    if(bd>4.5)return;
+    const want=midLookFor(best,bd);
+    const cur=P.look||0;
+    const err=want-cur;
+    if(Math.abs(err)<.03)return;
+    const k=(typeof isTouch!=='undefined'&&isTouch)?3.2:2.0;
+    P.look=cur+err*Math.min(1,dt*k);
+    P.look=Math.max(-LOOK_MAX,Math.min(LOOK_MAX,P.look));
+  }
+
+  // Keyboard I / K and PageUp / PageDown. F still fires. Arrows stay move/turn.
+  function keyLook(dt){
+    if(!P||typeof state==='undefined'||state!=='play')return;
+    if(typeof K!=='object')return;
+    let v=0;
+    if(K.i||K.pageup)v+=1;
+    if(K.k||K.pagedown)v-=1;
+    if(!v)return;
+    applyLook(v*LOOK_RATE*dt);
+  }
+
+  if(typeof update==='function'){
+    const _up=update;
+    update=function(dt){
+      try{
+        if(P){P._lookT=Math.max(0,(P._lookT||0)-dt);keyLook(dt);vertAssist(dt)}
+      }catch(e){}
+      return _up.apply(this,arguments);
+    };
+  }
+
+  // Slight gun tilt with pitch; pose, CLOSE, and gloves stay as in v0.20.5.
+  if(typeof drawWeapon==='function'){
+    const _dw=drawWeapon;
+    drawWeapon=function(rdt){
+      const lk=(P&&P.look)||0;
+      if(!lk||typeof ctx==='undefined')return _dw(rdt);
+      ctx.save();
+      const px=W/2,py=H+6;
+      ctx.translate(px,py);
+      ctx.rotate(-lk*0.32);
+      ctx.translate(-px,-py);
+      try{_dw(rdt)}finally{ctx.restore()}
+    };
+  }
+
+  // ---- hover / perch enemies so looking up actually matters ----
+  if(typeof ENEMIES==='object'){
+    if(!ENEMIES.hover){
+      ENEMIES.hover={n:'LOOSE SIGNAL',spr:'glitchling',ai:'hover',hp:36,spd:1.55,dmg:9,r:.3,s:.52,bob:.06,bones:2,score:16,proj:'shard',pspd:6.2,cd:1.7,range:12,keep:4.2,z0:.78,gib:['#00f0ff','#ff00c8','#fff'],bark:['UP HERE','LOOSE SIGNAL','OVER YOU']};
+    }
+    if(!ENEMIES.perch){
+      ENEMIES.perch={n:'PERCHED SKULL',spr:'antenna',ai:'perch',hp:42,spd:.4,dmg:11,r:.3,s:.58,bob:.04,bones:3,score:18,proj:'shard',pspd:8,cd:2.0,range:14,keep:8,z0:.92,gib:['#00f0ff','#cbbcd9','#fff'],bark:['SIGNAL ABOVE','PERCHED','LOOK UP']};
+    }
+  }
+
+  function hoverZTick(e,dt){
+    const z0=(e.z0!=null?e.z0:(e.D&&e.D.z0)||.75);
+    e.z0=z0;
+    const wob=Math.sin((e.ph||0)*.65)*(e.D&&e.D.ai==='perch'?.05:.18);
+    e.hoverZ=z0+wob;
+  }
+
+  if(typeof AI==='object'){
+    AI.hover=function(e,dt,d,dx,dy,sees,dm){
+      hoverZTick(e,dt);
+      const keep=(e.D&&e.D.keep)||4.2;
+      if(d>keep){
+        const v=e.spd*dt*.9;
+        if(typeof tryMove==='function')tryMove(e,e.x+(dx/d)*v,e.y+(dy/d)*v,.25);
+      }else{
+        const a=(e.ph||0)*.45;
+        if(typeof tryMove==='function')tryMove(e,e.x+Math.cos(a)*e.spd*dt*.55,e.y+Math.sin(a)*e.spd*dt*.55,.25);
+      }
+      if(sees&&e.cd<=0&&d<((e.D&&e.D.range)||12)){
+        const spd=(e.D&&e.D.pspd)||6.2;
+        const p={x:e.x,y:e.y,vx:dx/d*spd,vy:dy/d*spd,dmg:((e.D&&e.D.dmg)||9)*dm*(e.elite?1.3:1),T:(typeof SPR==='object'&&SPR[(e.D&&e.D.proj)||'shard'])||undefined,z:e.hoverZ||.7};
+        if(typeof projs!=='undefined')projs.push(p);
+        e.cd=Math.max(.7,((e.D&&e.D.cd)||1.7)-(typeof run==='object'&&run?run.floor*.04:0))+(typeof rnd==='function'?rnd():Math.random());
+        if(typeof SFX==='object'&&SFX.toast)SFX.toast();
+      }
+    };
+    AI.perch=function(e,dt,d,dx,dy,sees,dm){
+      hoverZTick(e,dt);
+      // stay put; a tiny drift so they don't look frozen
+      if(typeof tryMove==='function')tryMove(e,e.x+Math.cos((e.ph||0)*.2)*dt*.05,e.y+Math.sin((e.ph||0)*.2)*dt*.05,.2);
+      if(sees&&e.cd<=0&&d<((e.D&&e.D.range)||14)){
+        const spd=(e.D&&e.D.pspd)||8;
+        const p={x:e.x,y:e.y,vx:dx/d*spd,vy:dy/d*spd,dmg:((e.D&&e.D.dmg)||11)*dm*(e.elite?1.3:1),T:(typeof SPR==='object'&&SPR[(e.D&&e.D.proj)||'shard'])||undefined,z:e.hoverZ||.9};
+        if(typeof projs!=='undefined')projs.push(p);
+        e.cd=Math.max(.8,((e.D&&e.D.cd)||2)-(typeof run==='object'&&run?run.floor*.03:0))+(typeof rnd==='function'?rnd():Math.random());
+        if(typeof SFX==='object'&&SFX.toast)SFX.toast();
+      }
+    };
+  }
+
+  function openCells(){
+    const out=[];
+    if(typeof map==='undefined'||typeof MW!=='number')return out;
+    const plv=(P&&P.lv)||0;
+    const band=typeof bandOf==='function'?function(i){return bandOf(i)}:function(){return plv};
+    for(let i=0;i<map.length;i++){
+      if(map[i])continue;
+      if(band(i)!==plv)continue;
+      const x=i%MW+.5,y=((i/MW)|0)+.5;
+      if(P&&Math.hypot(x-P.x,y-P.y)<5.5)continue;
+      if(typeof exitAt==='number'&&i===exitAt)continue;
+      out.push([x,y]);
+    }
+    return out;
+  }
+
+  function placeVerticalThreats(){
+    if(typeof spawnEnemy!=='function'||typeof ents==='undefined')return;
+    const cells=openCells();
+    if(cells.length<4)return;
+    // seeded-ish shuffle from existing floor seed when available
+    let s=((typeof seed==='number'?seed:1)+((typeof run==='object'&&run?run.floor:1)*9973))|0;
+    const rnds=()=>{s=s*1103515245+12345;return ((s>>>16)&0x7fff)/0x7fff};
+    const pick=()=>{if(!cells.length)return null;const i=(rnds()*cells.length)|0;return cells.splice(i,1)[0]};
+    const nHover=typeof boss!=='undefined'&&boss?1:1+(rnds()<.55?1:0);
+    const nPerch=1;
+    for(let i=0;i<nHover;i++){
+      const c=pick();if(!c)break;
+      const e=spawnEnemy('hover',c[0],c[1]);
+      if(e){e.z0=ENEMIES.hover.z0;e.hoverZ=e.z0;e.awake=false}
+    }
+    const c=pick();
+    if(c){
+      const e=spawnEnemy('perch',c[0],c[1]);
+      if(e){e.z0=ENEMIES.perch.z0;e.hoverZ=e.z0;e.awake=false}
+    }
+  }
+
+  if(typeof buildFloor==='function'){
+    const _bf=buildFloor;
+    buildFloor=function(){
+      const r=_bf.apply(this,arguments);
+      try{placeVerticalThreats()}catch(e){console.error('v0216 place',e)}
+      return r;
+    };
+  }
+
+  // Debug helper for playtests / TT.warp
+  if(typeof TT==='object'){
+    TT.setPitch=function(v){if(P)P.look=Math.max(-LOOK_MAX,Math.min(LOOK_MAX,+v||0));return P&&P.look};
+    TT.aimInfo=function(){return P?{look:P.look||0,hy:typeof horizon==='function'?horizon():H/2,H:H,invertY:typeof sets==='function'&&!!sets().invertY}:null};
+  }
 })();
 </script>
 </body></html>
