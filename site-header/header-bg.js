@@ -1,4 +1,8 @@
-/* TT site header: OOK glitch background v6.26
+/* TT site header: OOK glitch background v6.27
+   v6.27: /town skybox turned off. /town uses the same default OOK
+   header as other pages again (pre-v6.25). The v6.24 /skullz banner
+   and compact nav are unchanged. Skybox code is left in place but
+   not activated. A quieter, better-blended pass will come separately.
    v6.26: /town skybox follow-up — no building silhouettes. The living
    sky is mainly floating neon billboards (Toaster Town, ARTCADE,
    Skullz, Crumb Radio, Therapy Toaster, Mr. Toasty, Twitter) and
@@ -268,7 +272,7 @@
     if(EXCLUDE_PATH.test(path)||hasCid(EXCLUDE_CID))return 'overlay';
     if(path==='/'||HOME_PATH.test(path)||hasCid(HOME_CID))return 'home-overlay';
     if(NFT_PATH.test(path)||hasCid(NFT_CID))return 'nft-banner';
-    if(TOWN_PATH.test(path)||hasCid(TOWN_CID))return 'town-sky';
+    /* v6.27: /town skybox off — same default header as other pages. */
     return 'default';
   }
 
