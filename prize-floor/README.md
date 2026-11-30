@@ -1,7 +1,10 @@
-# Toasty's Prize Floor: v0.7.2 (six wings, twenty-nine machines, wall TVs, 155 NFT frames)
+# Toasty's Prize Floor: v0.7.3 (six wings, twenty-nine machines, wall TVs, 158 NFT frames)
 
 Live copy: https://therapytoaster.github.io/tt-live/prize-floor/ (also on Toasty's ARTcade).
 Play uses in-game Tokens and Stubs only. There is no real money and no crypto.
+
+## v0.7.3: 3 more framed works (2026-11-30b add-on)
+Three new GIFs from Coty's midday holdings were added to the lobby south wall. *ROBOT COMPANION VIII* was held back (knife held to the throat with blood running, plus a real Windows blue-screen on the monitor head). Credits use the named artist when known (SoLjinN, CustomHorror) and the collection otherwise (Bilen). Coty confirmed artist permission. Previous major backup is still `v0.6/`.
 
 ## v0.7.2: 11 more framed works (2026-11-30 add-on)
 Eleven new GIFs from Coty's latest holdings were added to the lobby walls (south and east). Two from the same pack were held back under the same brand rules as v0.7.1: *Suffering.* (sexual/suggestive, plus a real Windows UI) and *intextual ➊⓿* (political word cloud). Coty confirmed artist permission for the set. Credits stay on each piece's collection and artist. Previous major backup is still `v0.6/`.
