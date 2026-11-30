@@ -1,4 +1,4 @@
-# Toaster Pit v0.8.0
+# Toaster Pit v0.8.1
 
 A Mr. Toasty slot-machine roguelike. You're in the basement for a therapy session, and you owe crumbs to the Breadlord. Pull the cursed 3×5 Toaster Slot, buy charms from the vending fridge, and pay each deadline — or get burnt.
 
@@ -9,6 +9,10 @@ Rebuild after editing `src/` or `vendor/`:
     python3 build.py
 
 CloverPit is a gameplay-loop reference only. Every name, symbol, charm, and line is original. This is not real-money gambling.
+
+## v0.8.1 — 13 new wall pieces
+
+Coty added 13 new NFT GIFs (Nov 30 pack) and confirmed he has every artist's permission. They went through the same pipeline (`tools/add_pack.py` → WebP sprite sheets, 192px cells) as ids g157–g169, about 1.1 MB in total. All 13 passed the content check. The first hang now fills five frames with the new pieces (around Coty's own four), and the rest of the new pieces lead the rotation. In MENU → WALL ART CREDITS their collections are tagged NEW. Artist lookups now also use token metadata and the ENS name of the contract owner on Ethereum (`tools/lookup_artists.py`), which named 4 of the new pieces' artists and 5 older ones (lineofakc.eth, futurecraft.eth, killstrike.eth, grims.eth). The credit card heading reads "NOW ON THE WALL / COTY LAKE". In rotation: 164 of 169 (the same 5 held back).
 
 ## v0.8.0 — animated NFT wall
 
