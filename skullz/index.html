@@ -1,5 +1,25 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.24.4"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.24.5"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,"><style id="bootcss">html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html.boot #title button,html.boot #title .btn,html.boot #title .lo,html.boot #title .modes,html.boot #title details,html.boot #tstart,html.boot #load{visibility:hidden!important}
+#bootmsg{display:none}html.boot #bootmsg{display:block;position:fixed;left:0;right:0;top:44%;z-index:5;margin:0 auto;pointer-events:none;text-align:center;color:#FFD400;font:12px/1.8 'Press Start 2P',monospace;letter-spacing:2px}
+#bootmsg small{display:block;color:#9fe;opacity:.8;font-size:8px;letter-spacing:1px}
+#bootmsg .bar{display:block;width:min(260px,70vw);height:8px;margin:10px auto;border:2px solid #FFD400;overflow:hidden;position:relative}
+#bootmsg .bar i{position:absolute;left:0;top:0;bottom:0;width:35%;background:#ff00c8;animation:bootbar 1.1s linear infinite;will-change:transform}
+@keyframes bootbar{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+#title button,#title .btn,.ov button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}</style>
+<script>/* v0.24.5 boot gate: the 2.4 MB page paints the title long before the game script has loaded and finished building its
+art (the main thread is blocked for several seconds on a phone). Until the game is really ready the menu buttons are hidden, and
+any tap made before that moment (even one the browser queued during the freeze and delivers late) is dropped, so a tap can never
+land on a half-loaded menu, fire seconds later, or hit a button that moved. */
+(function(){var d=document.documentElement;d.classList.add('boot');window.SKZ_READY_AT=1e15;
+var dd=false;function g(e){var now=performance.now(),t=e.type,st=e.timeStamp<window.SKZ_READY_AT;
+if(!st&&e.timeStamp>0&&now-e.timeStamp>600&&t!=='keydown'){var el=e.target;if(el&&el.closest&&el.closest('.ov'))st=true}/* a menu tap the browser queued behind a long freeze */
+if(t==='pointerdown'||t==='touchstart')dd=st;else if(t==='click'){if(dd)st=true;dd=false}
+if(st){e.stopImmediatePropagation();if(e.cancelable&&t!=='touchstart')e.preventDefault();if(t==='click')window.SKZ_DROPPED=(window.SKZ_DROPPED||0)+1}}
+['click','pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','keydown'].forEach(function(t){addEventListener(t,g,{capture:true,passive:false})});
+window.SKZ_REVEAL=function(why){if(!d.classList.contains('boot'))return;d.classList.remove('boot');window.SKZ_READY_AT=performance.now();window.SKZ_BOOT={ms:Math.round(performance.now()),why:why}};
+setTimeout(function(){window.SKZ_REVEAL('failsafe')},45000)})();</script>
+<title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#FFD400;font-family:'Press Start 2P',monospace;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -215,7 +235,7 @@ body.lefty #bReload{right:auto;left:calc(var(--sl) + 22px + 88px*var(--bs,1))}
 <h1 class="tth"><canvas id="tlogo" width="240" height="160" role="img" aria-label="Mr. Toasty's No Signal Skullz"></canvas><span class="sr">MR. TOASTY'S NO SIGNAL SKULLZ</span><small>A 404 DUNGEON CRAWLER · STARRING MR. TOASTY</small></h1>
 <p id="tstart">PRESS START</p><p id="greet"></p><div id="tcap" aria-live="off"></div><canvas id="tsil" width="160" height="34" aria-hidden="true"></canvas><div class="drip"></div><p id="quip"></p>
 <div class="modes"><button class="btn" data-start="standard">START RUN<small>15 FLOORS · BEAT THE GLITCH</small></button><button class="btn" id="bdaily" data-start="daily">DAILY</button><button class="btn" id="bendless" data-start="endless">ENDLESS</button><button class="btn" id="berrands" data-start="errands">MONDAY ERRANDS<small>SUBURB · 4 SILLY STOPS</small></button><button class="btn" id="bsalvage" data-start="salvage">SALVAGE SHIFT<small>DEPOT · MEET QUOTA</small></button><button class="btn" id="btoaster" data-start="toaster">CYBERTOASTER<small>SUBURB · SHORT COMMUTE</small></button><button class="btn" id="bstatic" data-start="static">WHITE STATIC<small>FOREST · BARN · SEWER</small></button></div>
-<p id="load">LOADING SIGNAL…</p>
+<p id="load">LOADING SIGNAL…</p><p id="bootmsg" aria-live="polite">LOADING…<span class="bar"><i></i></span><small>FIRST LOAD ON A PHONE CAN TAKE A FEW SECONDS</small></p>
 <div class="lo"><button id="lset">⚙ SETTINGS</button><button id="lgal">🖼 GALLERY</button><button id="lbest">☠ BESTIARY</button><button id="lsnd">🔊 SOUND: ON</button><button id="lw"></button><button id="lp"></button><button id="lsh"></button><button id="lsg"></button></div>
 <div id="dboard"></div><p id="tcrew"></p><p id="tstats"></p>
 <details><summary>UNLOCKS</summary><p id="unl"></p></details>
@@ -9869,7 +9889,9 @@ function tickCard(dt){
 // ----- title music + skull FX -----
 let TM=null,tfxR=0,skullImgs=[];
 // v0.22.3a: title music is opt-in (the ♪ MUSIC button on the title). A tap anywhere no longer starts a song.
-let TMOPT=(()=>{try{return localStorage.getItem('skullz_titlemus')==='1'}catch(e){return false}})();
+// v0.24.5: never remembered across loads. A saved ON used to make the FIRST tap anywhere (e.g. CYBERTOASTER) start better.ogg.
+// Title music now only ever starts from a tap on ♪ TITLE MUSIC in this session.
+let TMOPT=false;try{localStorage.removeItem('skullz_titlemus')}catch(e){}
 function titleMusWanted(){return state==='title'&&!SOUND_OFF&&!(typeof MUTE!=='undefined'&&false)&&MUS&&MUS.gest}
 function titleMus(){
   const want=TMOPT&&state==='title'&&!SOUND_OFF&&MUS&&MUS.gest&&!CARDMODE;
@@ -10039,7 +10061,7 @@ function hookCardInput(){
   addEventListener('keydown',e=>{if(BCARD.on){e.preventDefault();hideBossCard()}},true);
 }
 function hookGesture(){
-  const once=e=>{if(e&&e.isTrusted===false)return;au();if(MUS)MUS.gest=true;titleMus()};
+  const once=e=>{if(e&&e.isTrusted===false)return;au();if(MUS)MUS.gest=true};/* v0.24.5: a gesture alone never starts music */
   for(const ev of['pointerdown','keydown','touchstart'])addEventListener(ev,once,{capture:true,passive:true});
   if(typeof titleUI==='function'){/* music starts after first gesture via once */}
   // when returning to title, resume music
@@ -17842,7 +17864,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.24.4';
+  const VER='0.24.5';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17967,7 +17989,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.24.4',SAVE='skullz_run_v0220';
+  const VER='0.24.5',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -19159,7 +19181,7 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // becomes a real voxel-extruded mesh of its own sprite, so it still reads as Coty's character. No blood: deaths crumble.
 (function(){
   'use strict';
-  const GLM={VER:'0.24.4'};window.GLM=GLM;
+  const GLM={VER:'0.24.5'};window.GLM=GLM;
   let T3=null,MAT=null,GEO=null;
   function setup(S){T3=S.THREE;GLM.S=S;GLM.mob=typeof isMob==='function'&&isMob();MAT=new Map();GEO=new Map()}
   GLM.setup=setup;
@@ -19473,7 +19495,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // renderer keeps running. Kill switch: localStorage skullz_gl=0 or ?gl=0. CLOSE stays 1.15, no crosshair, no shake.
 (function(){
   'use strict';
-  const GLR={VER:'0.24.4',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
+  const GLR={VER:'0.24.5',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
   const MOBDEV=(()=>{try{return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)}catch(e){return false}})();GLR.mobdev=MOBDEV;
   let want=!MOBDEV;try{const ls=localStorage.getItem('skullz_gl');if(MOBDEV?ls==='1':ls!=='0')want=true;else if(ls==='0')want=false;if(/[?&]gl=0/.test(location.search))want=false;if(/[?&]gl=1/.test(location.search)){want=true;GLR.forced=true}if(!GLR.forced&&sessionStorage.getItem('skullz_gl_off'))want=false}catch(e){} // v0.24.4: phones/tablets default to the software renderer (3D opt-in: ?gl=1 or MORE OPTIONS toggle); desktop unchanged (3D default)
   const isMob=()=>document.body&&document.body.classList.contains('touch')||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
@@ -19742,11 +19764,11 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
   'use strict';
   const CSS=`
 #title .modes{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(620px,94vw);margin:6px auto 4px}
-#title .modes>.btn{margin:0!important;min-height:44px;padding:8px 6px!important;font-size:clamp(9px,2.2vw,12px)!important;line-height:1.3}
+#title .modes>.btn{margin:0!important;min-height:50px;overflow:hidden;padding:8px 6px!important;font-size:clamp(9px,2.2vw,12px)!important;line-height:1.3}
 #title .modes>.btn small{display:block;font-size:clamp(6px,1.4vw,8px)!important;opacity:.85;margin-top:3px}
 #title .modes>[data-start=standard],#title .modes>#tcontinue{grid-column:1/-1;min-height:54px;font-size:clamp(12px,3.4vw,18px)!important}
-#title .lo{display:flex!important;flex-wrap:wrap;justify-content:center;gap:6px;width:min(620px,94vw);margin:6px auto 10px}
-#title .lo>button{min-height:36px;padding:6px 10px!important;font-size:clamp(7px,1.9vw,10px)!important;margin:0!important}
+#title .lo{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:min(620px,94vw);margin:6px auto 10px}
+#title .lo>button{min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px!important;font-size:clamp(7px,1.9vw,10px)!important;margin:0!important}
 #title #tstart,#title #greet,#title #tcap,#title #tsil,#title .drip,#title #quip{display:none!important}
 #title h1.tth{margin-bottom:4px!important}
 #title .lo>.more{display:none!important}#title .lo.open>.more{display:block!important}
@@ -19802,6 +19824,25 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
   // v0.24.4: fastTap disabled — plain native click (the v0.23 behaviour that worked on Coty's phone)
   if(/[?&]fasttap=1/.test(location.search))for(const id of ['title','cred','set','gal','best','pause','dead','victory','freed','shop'])try{const el=document.getElementById(id);if(el)fastTap(el)}catch(e){}
   window.SKULLZ_CRED={open:openCred,close:closeCred};
+})();
+
+// v0.24.5 — reveal the title menu only when the game is truly ready (see the boot gate in shell.html):
+// the atlas callback has run (title built, CONTINUE inserted), then the page has painted a few smooth frames in a row
+// (no more boot long tasks). Taps stamped before this moment are dropped by the gate.
+(function(){
+  const t0=performance.now();let good=0,last=0,readyT=0;
+  function ready(){try{const l=document.getElementById('load');return typeof state!=='undefined'&&/PRESS/.test(l&&l.textContent||'')}catch(e){return false}}
+  function done(why){try{window.SKZ_REVEAL&&window.SKZ_REVEAL(why)}catch(e){}if(typeof TT==='object')TT.boot=window.SKZ_BOOT}
+  function tick(){const n=performance.now(),gap=last?n-last:999;last=n;
+    if(!document.documentElement.classList.contains('boot'))return;
+    if(ready()){if(!readyT)readyT=n;if(gap<120)good++;else good=0;
+      if((good>=5&&n-readyT>600)||n-readyT>12000){done(good>=5?'smooth':'cap');return}}
+    if(n-t0>40000){done('timeout');return}
+    requestAnimationFrame(tick)}
+  requestAnimationFrame(tick);
+  // rAF never runs in a hidden tab / offscreen frame: a slow timer finishes the job there
+  const iv=setInterval(()=>{if(!document.documentElement.classList.contains('boot')){clearInterval(iv);return}
+    if(document.hidden&&ready()){done('hidden');clearInterval(iv)}},1000);
 })();
 </script>
 </body></html>
