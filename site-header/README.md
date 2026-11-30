@@ -1,8 +1,8 @@
-# Site header: OOK glitch background (v6.23)
+# Site header: OOK glitch background (v6.24)
 
 v6 = v3 (7a86faa) behavior plus overlay-only glitch on pages that have their own header art, plus a new Home wallpaper. The v4/v5 NFT-banner-on-every-tab change is gone.
 
-- **/skullz:** v6.23 uses `nft-banner-skullz-2400/1200` (Coty's skulls / chart / gold-gun portrait), shown whole (contain) over a dark blurred fill of the same picture, plus the same nft-banner glitch/veil under the tabs.
+- **/skullz:** v6.23 uses `nft-banner-skullz-2400/1200` (Coty's skulls / chart / gold-gun portrait). v6.24 moves the 10 nav tabs into one compact yellow-on-black pill row *below* a full-width 3:1 banner (header grows to fit); mobile logo + MENU sit in a bar under the banner. Scoped to `html.tt-site-ook-nft-skullz`.
 - **/mr-toastys-nft-wall:** unchanged from v3 (neon shutter `nft-banner-2400/1200` + glitch under the tabs).
 - **Default pages** (Shop, Ashley, About, Food Reviews, ...): unchanged from v3 (dark OOK field + glitch).
 - **Pages with their own header art** (/arcade neon sign, /mr-toastys-merch if it returns, or any page whose header wrap already has a background image / canvas / video): ONLY a calm transparent glitch canvas over their own header (`html.tt-site-ook-ovl`). Their background is not replaced, hidden or recolored.

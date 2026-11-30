@@ -1,4 +1,10 @@
-/* TT site header: OOK glitch background v6.23
+/* TT site header: OOK glitch background v6.24
+   v6.24: /skullz only — move the 10 nav tabs into one compact pill row
+   below the banner so the skulls / chart / gold-gun portrait is not
+   covered. The header grows to fit a full-width 3:1 banner on top and
+   the tab bar under it (yellow #FFD400 on black). Mobile: logo + MENU
+   sit in a bar under the banner so the gun is not under the button.
+   Scoped to html.tt-site-ook-nft-skullz. Every other page is unchanged.
    v6.23: /skullz (the Mr. Toasty's NFTs tab) uses a new banner photo
    (site-header/nft-banner-skullz-2400/1200) — Coty's skulls / chart /
    gold-gun portrait. The picture is shown whole (contain) over a dark
@@ -332,14 +338,15 @@
       'html.'+CLS+'.'+CLS_NFT+' .header-announcement-bar-wrapper .header-background{'+
         'background:transparent!important;background-color:transparent!important;background-image:none!important;'+
       '}'+
-      /* v6.23 /skullz only: whole new banner, contain, so subjects are not cropped.
-         Dark blurred fill is painted on the canvas; CSS contain is the fallback. */+
       'html.'+CLS+'.'+CLS_NFT+'.'+CLS_SKULLZ+' .header-announcement-bar-wrapper{'+
+        'display:flex!important;flex-direction:column!important;justify-content:flex-end!important;'+
+        'min-height:calc(100vw / 3 + var(--tt-skullz-nav-h,88px))!important;'+
+        'padding:0!important;box-sizing:border-box!important;overflow:visible!important;'+
         'background-image:url("'+BANNER_SKULLZ_2400_JPG+'")!important;'+
         'background-image:-webkit-image-set(url("'+BANNER_SKULLZ_2400_WEBP+'") 1x)!important;'+
         'background-image:image-set(url("'+BANNER_SKULLZ_2400_WEBP+'") type("image/webp"),url("'+BANNER_SKULLZ_2400_JPG+'") type("image/jpeg"))!important;'+
-        'background-size:contain!important;'+
-        'background-position:50% 50%!important;'+
+        'background-size:100% auto!important;'+
+        'background-position:50% 0!important;'+
         'background-repeat:no-repeat!important;'+
         'background-color:#000!important;'+
       '}'+
@@ -347,6 +354,12 @@
         'background-image:url("'+BANNER_SKULLZ_1200_JPG+'")!important;'+
         'background-image:image-set(url("'+BANNER_SKULLZ_1200_WEBP+'") type("image/webp"),url("'+BANNER_SKULLZ_1200_JPG+'") type("image/jpeg"))!important;'+
       '}}'+
+      'html.'+CLS_SKULLZ+' #'+OV_ID+'{background:transparent!important;}'+
+      'html.'+CLS_SKULLZ+' #header{overflow:visible!important;}'+
+      'html.'+CLS_SKULLZ+' #header .header-announcement-bar-wrapper>.header-inner{'+
+        'position:relative!important;z-index:2!important;flex:0 0 auto!important;width:100%!important;'+
+        'margin:0!important;box-sizing:border-box!important;'+
+      '}'+
       /* Home: glitch over the graffiti wallpaper, under the tabs. Do not paint an opaque header fill. */+
       'html.'+CLS_OVER+' .header-announcement-bar-wrapper{position:relative;}'+
       'html.'+CLS_OVER+' .header-announcement-bar-wrapper .header-background{'+
@@ -422,6 +435,12 @@
     var dw=iw*s,dh=ih*s;
     g.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
   }
+  function drawFitTop(g,img,w,h){
+    if(!img||!img.naturalWidth){g.fillStyle='#000';g.fillRect(0,0,w,h);return;}
+    var iw=img.naturalWidth,ih=img.naturalHeight,s=w/iw,dh=ih*s;
+    g.drawImage(img,0,0,w,dh);
+    return dh;
+  }
 
   function paintBase(){
     if(!bc||!base)return;
@@ -436,18 +455,16 @@
     if(nft){
       bc.fillStyle='#000';bc.fillRect(0,0,width,height);
       if(isSkullz()){
-        /* Whole picture, no crop. Blurred cover fill hides the letterbox. */
-        try{bc.filter='blur(22px) brightness(.55)';}catch(e){}
-        drawCover(bc,bannerImg,width,height);
-        try{bc.filter='none';}catch(e){}
-        bc.fillStyle='rgba(0,0,0,.20)';bc.fillRect(0,0,width,height);
-        drawContain(bc,bannerImg,width,height);
+        var ih=drawFitTop(bc,bannerImg,width,height)||height;
+        var g=bc.createRadialGradient(width*.5,ih*.45,ih*.2,width*.5,ih*.45,Math.max(width,ih)*.75);
+        g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.22)');bc.fillStyle=g;bc.fillRect(0,0,width,ih);
+        bc.fillStyle='rgba(0,0,0,.10)';for(y=0;y<ih;y+=3)bc.fillRect(0,y,width,1);
       }else{
         drawCover(bc,bannerImg,width,height);
+        var g=bc.createRadialGradient(width*.5,height*.45,height*.2,width*.5,height*.45,Math.max(width,height)*.75);
+        g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');bc.fillStyle=g;bc.fillRect(0,0,width,height);
+        bc.fillStyle='rgba(0,0,0,.14)';for(y=0;y<height;y+=3)bc.fillRect(0,y,width,1);
       }
-      var g=bc.createRadialGradient(width*.5,height*.45,height*.2,width*.5,height*.45,Math.max(width,height)*.75);
-      g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');bc.fillStyle=g;bc.fillRect(0,0,width,height);
-      bc.fillStyle='rgba(0,0,0,.14)';for(y=0;y<height;y+=3)bc.fillRect(0,y,width,1);
       return;
     }
     bc.fillStyle='#05070d';bc.fillRect(0,0,width,height);
@@ -491,8 +508,74 @@
     var tw=D.getElementById(TOPWALL_ID);if(tw){tw.classList.remove('tt-wall-sized');tw.style.removeProperty('--tt-wall-h');}
     placeT.forEach(clearTimeout);placeT=[];
   }
+  function placeSkullzNav(){
+    var root=D.documentElement;
+    if(!root)return;
+    if(!isSkullz()){root.style.removeProperty('--tt-skullz-header-h');return;}
+    var hd=D.getElementById('header');
+    if(!hd)return;
+    var hh=Math.ceil(hd.getBoundingClientRect().height);
+    if(hh>0)root.style.setProperty('--tt-skullz-header-h',hh+'px');
+  }
+  function injectSkullzNavCss(){
+    var id='tt-skullz-nav-css';
+    var s=D.getElementById(id);
+    if(!isSkullz()){
+      if(s&&s.parentNode)s.parentNode.removeChild(s);
+      return;
+    }
+    if(!s){
+      s=D.createElement('style');s.id=id;
+    }
+    (D.head||D.documentElement).appendChild(s);
+    var H='html.'+CLS_SKULLZ;
+    s.textContent=""
+    +H+" #tt-site-ook-ov{background:transparent!important;}"
+    +H+" #header{height:auto!important;max-height:none!important;}"
+    +H+" #header .header-inner{height:auto!important;max-height:none!important;position:relative!important;}"
+    +H+" #header .header-announcement-bar-wrapper{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;min-height:calc(33.333vw + var(--tt-skullz-nav-h,88px))!important;height:auto!important;max-height:none!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;background-size:100% auto!important;background-position:50% 0!important;background-repeat:no-repeat!important;background-color:#000!important;}"
+    +H+" #header .header-announcement-bar-wrapper::before{content:\"\";display:block;width:100%;padding-top:33.333%;flex:0 0 auto;pointer-events:none;}"
+    +"@media screen and (min-width:768px){"
+    +H+" .header-announcement-bar-wrapper{--tt-skullz-nav-h:88px;}"
+    +H+" .header-display-desktop{display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;align-items:stretch!important;}"
+    +H+" .header-display-desktop .header-title-nav-wrapper{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;flex:0 0 auto!important;background:#000!important;border-top:2px solid #FFD400!important;box-shadow:0 -10px 22px rgba(0,0,0,.55);padding:8px 10px 10px!important;box-sizing:border-box!important;}"
+    +H+" .header-display-desktop .header-title{display:none!important;}"
+    +H+" .header-display-desktop .header-nav{flex:1 1 auto!important;width:100%!important;padding:0!important;position:relative!important;}"
+    +H+" .header-display-desktop .header-nav-list{display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:center!important;gap:5px!important;width:100%!important;grid-template-columns:none!important;}"
+    +H+" .header-display-desktop .header-nav-item{flex:1 1 0!important;min-width:0!important;margin:0!important;width:auto!important;height:auto!important;}"
+    +H+" body.tt-nav-A .header-display-desktop .header-nav-item>a,"
+    +H+" body.tt-nav-B .header-display-desktop .header-nav-item>a,"
+    +H+" body.tt-nav-C .header-display-desktop .header-nav-item>a,"
+    +H+" body.tt-nav-D .header-display-desktop .header-nav-item>a,"
+    +H+" body.tt-nav-A .header-display-desktop .header-nav-item .header-nav-folder-title,"
+    +H+" body.tt-nav-B .header-display-desktop .header-nav-item .header-nav-folder-title,"
+    +H+" body.tt-nav-C .header-display-desktop .header-nav-item .header-nav-folder-title,"
+    +H+" body.tt-nav-D .header-display-desktop .header-nav-item .header-nav-folder-title,"
+    +H+" .header-display-desktop .header-nav-item>a,"
+    +H+" .header-display-desktop .header-nav-item .header-nav-folder-title{"
+    +"display:flex!important;align-items:center!important;justify-content:center!important;"
+    +"width:100%!important;min-height:48px!important;height:auto!important;box-sizing:border-box!important;"
+    +"padding:6px 4px!important;font-size:11px!important;line-height:1.15!important;letter-spacing:.02em!important;"
+    +"white-space:normal!important;text-align:center!important;border-radius:999px!important;"
+    +"background:#05070d!important;color:#FFD400!important;-webkit-text-fill-color:#FFD400!important;"
+    +"border:2px solid #FFD400!important;}"
+    +H+" .header-display-desktop .header-actions{position:absolute!important;right:8px!important;top:8px!important;}"
+    +H+" .header-display-desktop .header-nav-folder-content{top:calc(100% + 6px)!important;z-index:140!important;}"
+    +"}"
+    +"@media screen and (min-width:768px) and (max-width:1100px){"
+    +H+" body.tt-nav-D .header-display-desktop .header-nav-item>a,"
+    +H+" body.tt-nav-D .header-display-desktop .header-nav-item .header-nav-folder-title,"
+    +H+" .header-display-desktop .header-nav-item>a,"
+    +H+" .header-display-desktop .header-nav-item .header-nav-folder-title{font-size:10px!important;padding:6px 2px!important;}"
+    +"}"
+    +"@media screen and (max-width:767px){"
+    +H+" .header-announcement-bar-wrapper{--tt-skullz-nav-h:56px;}"
+    +H+" .header-display-mobile{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;box-sizing:border-box!important;background:#000!important;border-top:2px solid #FFD400!important;padding:4px 8px!important;min-height:56px!important;}"
+    +"}";
+  }
   function size(force){
     if(cv&&wrap&&wrap.id===TOPWALL_ID)placeWall();
+    placeSkullzNav();
     if(!cv||!wrap||!ctx)return;
     var cw=wrap.clientWidth||innerWidth,ch=wrap.clientHeight||0;
     if(ch<8)ch=Math.max(8,(wrap.getBoundingClientRect().height||0));
@@ -642,6 +725,8 @@
     mode=m;
     if(!onPage()||!D.body){unmount();return;}
     ensureStyle();
+    injectSkullzNavCss();
+    placeSkullzNav();
     wrap=D.querySelector('#header .header-announcement-bar-wrapper')||D.querySelector('.header-announcement-bar-wrapper');
     if(!wrap)return;
     /* v6: default pages with their own header art get overlay-only (nothing replaced). */
@@ -758,8 +843,11 @@
     neuterAshley();
     mode=pageMode();
     ensureStyle();
+    injectSkullzNavCss();
     hook();
     onNav();
+    setTimeout(function(){injectSkullzNavCss();placeSkullzNav();if(cv)size(true);},0);
+    setTimeout(function(){injectSkullzNavCss();placeSkullzNav();if(cv)size(true);},400);
   }
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);
   else boot();
