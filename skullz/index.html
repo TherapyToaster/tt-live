@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.22.6"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.23.0"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -1656,6 +1656,7 @@ function render(t,rdt){
   while(true){seen[my*MW+mx]=1;if(sdx<sdy){sdx+=ddx;mx+=sx;side=0}else{sdy+=ddy;my+=sy;side=1}tile=map[my*MW+mx];if(tile>0){const c=my*MW+mx;seen[c]=1;if(nI<0&&OPENING.size&&OPENING.has(c)){nI=c;nS=side;nP=side?sdy-ddy:sdx-ddx;nT=tile;continue}break}}
   const pd=side?sdy-ddy:sdx-ddx;zbuf[x]=pd;wallCol(x,tile,my*MW+mx,pd,side,rx,ry,sx,sy,0,t,flick);
   if(nI>=0){const op=OPENING.get(nI)||0,lh=H/nP;ZN[x]=nP;ZNY[x]=Math.max(0,Math.min(H,(HZ-lh/2+op*lh-(WALLH-1)*lh)|0));wallCol(x,nT,nI,nP,nS,rx,ry,sx,sy,op,t,flick)}else ZN[x]=1e9}
+ if(typeof postWalls==='function')postWalls(dX,dY,pX,pY,t); // v0.23.0 AO / reflection / floor tone
  const fog=FL.fog?(d=>Math.max(0,256*(1-d/FL.fog))):(d=>Math.max(60,Math.min(256,290-d*20)));
  // sprites
  const sp=[],pulse=(t/120|0)&1;for(const e of ents){let T,s=e.s,z=(e.hoverZ||0);
@@ -1680,6 +1681,7 @@ function render(t,rdt){
  // particles (gibs, bone shards, sparks) — z-buffered pixel squares
  for(const q of parts){const[tx,ty]=proj3(q.x,q.y,dX,dY,pX,pY,inv);if(ty<.2)continue;const sx=((W/2)*(1+tx/ty))|0;if(sx<0||sx>=W||ty>=zbuf[sx])continue;const lh=H/ty,sy=(HZ+lh/2-q.z*lh)|0,sz=Math.max(1,Math.min(4,(q.sz*2.2/ty)|0)),c=q.dim?shade(q.c,Math.min(150,q.l*90)|0):q.l<.25?shade(q.c,180):q.c;
   for(let y=sy;y<sy+sz;y++)if(y>=0&&y<H)for(let x=sx;x<sx+sz&&x<W;x++)if(ty<zbuf[x]&&!(ty>ZN[x]&&y>=ZNY[x]))buf[y*W+x]=c}
+ if(typeof postParts==='function')postParts(dX,dY,pX,pY,inv); // v0.23.0 projectile halos + glowing sparks
  skyOverlay(t);
  // datamosh bands
  const g=stats.glitch*(shadesOn?.25:1);if(itia)itiaFilter(t);if(Math.random()<(shadesOn?.01:.05)+g*.5){const n=1+((Math.random()*3*(1+g))|0);for(let i=0;i<n;i++){const y0=(Math.random()*H)|0,hh=1+((Math.random()*6)|0),dx=((Math.random()-.5)*30*(.3+g))|0;for(let y=y0;y<Math.min(H,y0+hh);y++){const r=buf.slice(y*W,y*W+W);for(let x=0;x<W;x++){let c=r[(x-dx+W)%W];if(i&1)c=(c&0xff00ff00)|((c&0xff)<<16)|((c>>>16)&0xff);buf[y*W+x]=c}}}}
@@ -9268,7 +9270,7 @@ function installSkullSkins(){
     const _sp=spawnEnemy;
     spawnEnemy=function(type,x,y,o){
       const e=_sp(type,x,y,o);
-      if(e&&isStatic()&&type==='skull'&&SPR.wsskin0&&Math.random()<.45){
+      if(e&&isStatic()&&type==='skull'&&SPR.wsskin0&&Math.random()<.45&&!(window.TT&&TT.vox&&TT.vox.CFG.on&&TT.vox.CFG.enemies)){
         const k='wsskin'+((Math.random()*4)|0);
         if(SPR[k]){e.spr=k;e.D=Object.assign({},e.D,{spr:k})}
       }
@@ -9740,7 +9742,7 @@ function installSkullSkins161(){
       const kinds={skull:1,clone:1,minion:1,fakecrew:1};
       if(e&&kinds[type]&&SPR.wsskin0){
         const h=(((Math.imul(((x*64)|0)^((y*64)|0)^((run&&run.seed)||1),2654435761))>>>0)%100);
-        if(h<38){
+        if(h<38&&!(window.TT&&TT.vox&&TT.vox.CFG.on&&TT.vox.CFG.enemies)){ // v0.23.0: 3D foes keep their own body (an art square would be a walking card)
           const k='wsskin'+(h%pick.length);
           if(SPR[k]){e.spr=k;e.D=Object.assign({},e.D,{spr:k})}
         }
@@ -17172,7 +17174,7 @@ body.touch.playing #hud{
 (function(){
   const VER='0.21.3';
   const CLOSE=1.15;
-  const GIF_V='214';
+  const GIF_V='230';
   const BASE=(typeof window!=='undefined'&&window.GIF_BASE)||'gif/';
   const N_WALL=3, N_BOSS=2;
   let PIECES=[], BY_ID={}, GIF_ATLAS=null, META_ON=0, credBuilt=0;
@@ -17328,6 +17330,9 @@ body.touch.playing #hud{
     const start=((((floor|0)-1)*Math.max(1,n))%q.length+q.length)%q.length;
     const out=[];
     for(let i=0;i<n;i++)out.push(q[(start+i)%q.length]);
+    // v0.23.0: the 2026-11-30 add-on gets the lead wall slot on every floor, rotating, so a run shows all of them
+    const NEWQ=PIECES.filter(function(p){return p.added});
+    if(NEWQ.length&&n>0){const lead=NEWQ[((((floor|0)-1)+(sr%NEWQ.length))%NEWQ.length+NEWQ.length)%NEWQ.length];const at=out.indexOf(lead);if(at>=0)out.splice(at,1);else out.pop();out.unshift(lead)}
     return out;
   }
 
@@ -17824,7 +17829,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.22.6';
+  const VER='0.23.0';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17949,7 +17954,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.22.6',SAVE='skullz_run_v0220';
+  const VER='0.23.0',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -18840,125 +18845,298 @@ body.attract #title h1.tth{
   if(window.TT){TT.arcade={games:GAMES,open:i=>openGame(GAMES[i]),close:closeGame,place,url};TT.v0224=VER}
 })();
 
-// v0.22.5 — SOLID: every camera-facing billboard (props, pickups, cabinets; enemies from v0.22.6) is drawn as a real
-// voxel volume extruded from its pixel art. It has depth, a fixed world orientation (yaw), side + top faces, and
-// never turns to face the camera. Box mode (crates, cabinets, desks, ammo) = constant depth slab; lathe mode
-// (barrels, coins, food, critters, enemies) = per-pixel depth from the row silhouette, so it reads round.
-// Renderer: per screen column, the ray is intersected with the model's per-texel-column runs (2D slab tests in the
-// object's local frame), hits sorted front-to-back and filled with a per-column coverage stamp. Far/tiny -> billboard.
+// v0.22.5 SOLID → v0.23.0 SOLID+: every camera-facing billboard (props, pickups, cabinets, enemies, bosses) is a real
+// voxel volume built from its pixel art, with a fixed world orientation, depth, side and top faces.
+// v0.23.0: finer voxels (adaptive tier: 128/96/72 texels), half-texel depth steps, a per-texel surface normal from the
+// depth field (smooth rounded shading instead of flat chunky faces), camera key light + sky fill + rim light, emissive
+// pixels (eyes, neon, LEDs) stay lit, real back colors (the art's own BACK frame when it has one, otherwise a
+// feature-free body-color back), dark baked backgrounds keyed out, warm hit flash instead of a white silhouette.
 (function(){
   'use strict';
-  const VER='0.22.6';
-  const CFG={on:true,enemies:true,lodPx:9,near:.42,maxObj:48,msBudget:4,turn:3.2};
+  const VER='0.23.0';
+  const CFG={on:true,enemies:true,lodPx:9,near:.42,maxObj:48,msBudget:4,turn:3.2,tier:2};
   try{const v=localStorage.getItem('skullz_vox');if(v==='0')CFG.on=false}catch(e){}
   const NEAR=.12;
   const MC=new WeakMap();
   const dims=T=>{const tw=T.tw||T.ts||Math.round(Math.sqrt(T.length)),th=T.th||T.ts||tw;return[tw,th]};
+  const MAXTS=[72,96,128];
   // ---------- model build (cached per texture + mode) ----------
-  function build(T,tw,th,box,hdT,k){
+  function build(T,tw,th,box,hdT,k,BK){
     const runs=[],cs=new Int32Array(tw+1);let hmax=0,n=0;
-    const H=new Float32Array(tw*th);
-    if(box){for(let i=0;i<tw*th;i++)if(T[i])H[i]=hdT}
+    const Hh=new Float32Array(tw*th);
+    if(box){for(let i=0;i<tw*th;i++)if(T[i])Hh[i]=hdT}
     else for(let y=0;y<th;y++){let x=0;while(x<tw){while(x<tw&&!T[y*tw+x])x++;if(x>=tw)break;let a=x;while(x<tw&&T[y*tw+x])x++;const b=x,m=(a+b)/2,w=(b-a)/2;
-        for(let i=a;i<b;i++){const q=(i+.5-m)/w,p=Math.sqrt(Math.max(0,1-q*q));H[y*tw+i]=Math.max(1,Math.min(hdT,Math.round(k*w*p+.35)))}}}
-    for(let i=0;i<tw;i++){cs[i]=runs.length/3;let y=0;while(y<th){const h=H[y*tw+i];if(!h){y++;continue}let y1=y+1;while(y1<th&&H[y1*tw+i]===h)y1++;runs.push(y,y1,h);if(h>hmax)hmax=h;n++;y=y1}}
-    cs[tw]=runs.length/3;return{R:new Float32Array(runs),cs,hmax,n,tw,th}}
-  // big art (enemy atlases are up to 256px) is resampled to <=MAXT texels: same look at game res, a fraction of the slab tests
-  const MAXT=72,RS=new WeakMap();
-  function small(T){let r=RS.get(T);if(r)return r;const[tw,th]=dims(T),f=Math.max(tw,th)/MAXT;if(f<=1){r={T,tw,th}}else{const nw=Math.max(1,Math.round(tw/f)),nh=Math.max(1,Math.round(th/f)),D=new Uint32Array(nw*nh);
+        for(let i=a;i<b;i++){const q=(i+.5-m)/w,p=Math.sqrt(Math.max(0,1-q*q));Hh[y*tw+i]=Math.max(1.25,Math.min(hdT,Math.round((k*w*p+.35)*2)/2))}}}
+    for(let i=0;i<tw;i++){cs[i]=runs.length/3;let y=0;while(y<th){const h=Hh[y*tw+i];if(!h){y++;continue}let y1=y+1;while(y1<th&&Hh[y1*tw+i]===h)y1++;runs.push(y,y1,h);if(h>hmax)hmax=h;n++;y=y1}}
+    cs[tw]=runs.length/3;
+    // per-texel unit normal of the surface |v| = h(u,y): (-h_u, 1, +h_y)/len  (u, depth, up). Smoothed 3-tap so it reads round, not stepped.
+    const NU=new Float32Array(tw*th),NV=new Float32Array(tw*th),NZ=new Float32Array(tw*th);
+    const hA=(x,y)=>x<0||y<0||x>=tw||y>=th?0:Hh[y*tw+x];
+    for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const i=y*tw+x;if(!Hh[i])continue;let gu,gy;
+      if(box){gu=0;gy=0}else{gu=((hA(x+1,y)-hA(x-1,y))*2+(hA(x+1,y-1)-hA(x-1,y-1))+(hA(x+1,y+1)-hA(x-1,y+1)))/8;gy=((hA(x,y+1)-hA(x,y-1))*2+(hA(x-1,y+1)-hA(x-1,y-1))+(hA(x+1,y+1)-hA(x+1,y-1)))/8;
+        gu=Math.max(-2.5,Math.min(2.5,gu*1.4));gy=Math.max(-2.5,Math.min(2.5,gy*1.4))}
+      const l=1/Math.sqrt(gu*gu+1+gy*gy);NU[i]=-gu*l;NV[i]=l;NZ[i]=gy*l}
+    // back colors: the art's own back frame if it has one, else each row's body color with features (eyes, mouths) blurred away
+    let B=null;
+    if(BK){B=new Uint32Array(tw*th);for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const c=BK[y*tw+(tw-1-x)];B[y*tw+x]=c||T[y*tw+x]}}
+    else if(!box){B=new Uint32Array(tw*th);const pr=new Float64Array(tw+1),pg=new Float64Array(tw+1),pb=new Float64Array(tw+1),pn=new Float64Array(tw+1);
+      for(let y=0;y<th;y++){for(let x=0;x<tw;x++){const c=T[y*tw+x];let r=0,g=0,b=0,c1=0;if(c){r=c&255;g=(c>>>8)&255;b=(c>>>16)&255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx>28&&!(mx>225&&mx-mn>90))c1=1}
+          pr[x+1]=pr[x]+r*c1;pg[x+1]=pg[x]+g*c1;pb[x+1]=pb[x]+b*c1;pn[x+1]=pn[x]+c1}
+        let x=0;while(x<tw){while(x<tw&&!T[y*tw+x])x++;if(x>=tw)break;let a=x;while(x<tw&&T[y*tw+x])x++;const bb=x,rad=Math.max(2,((bb-a)*.35)|0);
+          for(let i=a;i<bb;i++){const l=Math.max(a,i-rad),r=Math.min(bb,i+rad+1),nn=pn[r]-pn[l];if(nn<1){B[y*tw+i]=T[y*tw+i];continue}
+            const R=(pr[r]-pr[l])/nn*.86,G=(pg[r]-pg[l])/nn*.86,Bl=(pb[r]-pb[l])/nn*.9;B[y*tw+i]=(0xff000000|((Bl|0)<<16)|((G|0)<<8)|(R|0))>>>0}}}}
+    if(B&&!BK){const rad=Math.max(1,(th*.04)|0),O=new Uint32Array(B);for(let x=0;x<tw;x++)for(let y=0;y<th;y++){if(!T[y*tw+x])continue;let r=0,g=0,b=0,n=0;
+        for(let k=-rad;k<=rad;k++){const yy=y+k;if(yy<0||yy>=th)continue;const c=B[yy*tw+x];if(!c||!T[yy*tw+x])continue;r+=c&255;g+=(c>>>8)&255;b+=(c>>>16)&255;n++}
+        if(n)O[y*tw+x]=(0xff000000|(((b/n)|0)<<16)|(((g/n)|0)<<8)|((r/n)|0))>>>0}B=O}
+    return{R:new Float32Array(runs),cs,hmax,n,tw,th,NU,NV,NZ,B,box}}
+  // big art is resampled to the tier's texel budget; enemy art also gets its baked dark background keyed out
+  const RS=[new WeakMap(),new WeakMap(),new WeakMap()],RSE=[new WeakMap(),new WeakMap(),new WeakMap()];
+  function keyBG(D,w,h){let bo=0,dk=0;const dark=c=>{const r=c&255,g=(c>>>8)&255,b=(c>>>16)&255;return Math.max(r,g,b)<30};
+    for(let x=0;x<w;x++)for(const y of[0,h-1]){const c=D[y*w+x];if(c){bo++;if(dark(c))dk++}}for(let y=0;y<h;y++)for(const x of[0,w-1]){const c=D[y*w+x];if(c){bo++;if(dark(c))dk++}}
+    if(bo<(w+h)*.8||dk<bo*.6)return;const q=[];const seen=new Uint8Array(w*h);
+    const push=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const i=y*w+x;if(seen[i])return;seen[i]=1;const c=D[i];if(c&&dark(c)){D[i]=0;q.push(i)}};
+    for(let x=0;x<w;x++){push(x,0);push(x,h-1)}for(let y=0;y<h;y++){push(0,y);push(w-1,y)}
+    while(q.length){const i=q.pop(),x=i%w,y=(i/w)|0;push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1)}}
+  function small(T,en){const tier=CFG.tier,C=(en?RSE:RS)[tier];let r=C.get(T);if(r)return r;const[tw,th]=dims(T),f=Math.max(tw,th)/MAXTS[tier];let D,nw=tw,nh=th;
+    if(f<=1){D=en?Uint32Array.from(T):T}else{nw=Math.max(1,Math.round(tw/f));nh=Math.max(1,Math.round(th/f));D=new Uint32Array(nw*nh);
       for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const sx=Math.min(tw-1,((x+.5)*tw/nw)|0),sy=Math.min(th-1,((y+.5)*th/nh)|0);let c=T[sy*tw+sx];
-        if(!c){const sx2=Math.min(tw-1,(x*tw/nw)|0),sy2=Math.min(th-1,(y*th/nh)|0);c=T[sy2*tw+sx2]||T[sy2*tw+sx]||T[sy*tw+sx2]}D[y*nw+x]=c>>>0}
-      r={T:D,tw:nw,th:nh}}RS.set(T,r);return r}
-  function model(T0,box,hdW,k,sw){const Q=small(T0),T=Q.T;let m=MC.get(T);if(!m){m=new Map();MC.set(T,m)}const hdT=Math.max(.6,hdW*Q.tw/sw),key=(box?'b':'l')+hdT.toFixed(2)+'/'+k;let M=m.get(key);if(!M){M=build(T,Q.tw,Q.th,box,hdT,k);M.T=T;m.set(key,M)}return M}
+        if(!c){const sx2=Math.min(tw-1,(x*tw/nw)|0),sy2=Math.min(th-1,(y*th/nh)|0),sx3=Math.min(tw-1,((x+1)*tw/nw-1)|0),sy3=Math.min(th-1,((y+1)*th/nh-1)|0);c=T[sy2*tw+sx2]||T[sy3*tw+sx3]||T[sy2*tw+sx3]||T[sy3*tw+sx2]}D[y*nw+x]=c>>>0}}
+    if(en)keyBG(D,nw,nh);
+    if(tier>=1&&Math.max(nw,nh)*2<=MAXTS[tier]*1.05&&Math.max(nw,nh)>=12){const w2=nw*2,h2=nh*2,O=new Uint32Array(w2*h2),g=(x,y)=>D[Math.max(0,Math.min(nh-1,y))*nw+Math.max(0,Math.min(nw-1,x))];
+      for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){const P0=g(x,y),A=g(x,y-1),B=g(x+1,y),C=g(x-1,y),Dd=g(x,y+1);let e0=P0,e1=P0,e2=P0,e3=P0;
+        if(C!==B&&A!==Dd){if(C===A)e0=A;if(A===B)e1=B;if(Dd===C)e2=C;if(B===Dd)e3=Dd}
+        O[(2*y)*w2+2*x]=e0;O[(2*y)*w2+2*x+1]=e1;O[(2*y+1)*w2+2*x]=e2;O[(2*y+1)*w2+2*x+1]=e3}
+      D=O;nw=w2;nh=h2}
+    r={T:D,tw:nw,th:nh};C.set(T,r);return r}
+  function model(T0,box,hdW,k,sw,en,BK0){const Q=small(T0,en),T=Q.T;let m=MC.get(T);if(!m){m=new Map();MC.set(T,m)}const hdT=Math.max(.6,hdW*Q.tw/sw),key=(box?'b':'l')+hdT.toFixed(2)+'/'+k+(BK0?'k':'');let M=m.get(key);
+    if(!M){let BK=null;if(BK0){const QB=small(BK0,en);if(QB.tw===Q.tw&&QB.th===Q.th)BK=QB.T}M=build(T,Q.tw,Q.th,box,hdT,k,BK);M.T=T;m.set(key,M)}return M}
   // ---------- per-object look ----------
   const BOXP=/crate|chest|crt|monitor|vend|desk|tbox|tvboard|sign|elevdoor|stair|arcade|cart|ped|perch|obelisk|altar/i;
   const FLATP=/sign|tvboard|elevdoor|stair/i;
   const BOXI=/^(ammo|shells|cells|rockets|goldbar|fakebar|armor\d|truck|wpn)$/;
   const h32=(x,y)=>{let h=((x*73856093)^(y*19349663))>>>0;h=Math.imul(h^(h>>>13),1274126177)>>>0;return(h&1023)/1024};
   const solidAt=(x,y)=>{x|=0;y|=0;return x<0||y<0||x>=MW||y>=MH||map[y*MW+x]>0};
-  function propLook(q,w){ // fixed yaw: back against the nearest wall, else grid-aligned by hash; depth never pokes into a wall
+  function propLook(q,w){
     if(q._vk===q.x*977+q.y)return;q._vk=q.x*977+q.y;
     const fx=q.x-(q.x|0),fy=q.y-(q.y|0),c=[[fx,-1,0],[1-fx,1,0],[fy,0,-1],[1-fy,0,1]].filter(([d,dx,dy])=>d<.62&&solidAt(q.x+dx*.7,q.y+dy*.7)).sort((a,b)=>a[0]-b[0]);
     let nx,ny;if(c.length){nx=-c[0][1];ny=-c[0][2]}else{const r=(h32(q.x*16|0,q.y*16|0)*4)|0;nx=[1,-1,0,0][r];ny=[0,0,1,-1][r]}
     q._vy=Math.atan2(-nx,ny);
-    // room behind the object (along -n) and in front
     let back=.5;for(let d=.02;d<.5;d+=.02)if(solidAt(q.x-nx*d,q.y-ny*d)){back=d;break}
     q._vb=Math.max(.03,back-.03)}
   const RQ=new WeakMap();
-  function rectish(T){let r=RQ.get(T);if(r!=null)return r;const[tw,th]=dims(T);let x0=tw,x1=-1,y0=th,y1=-1,n=0;for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(T[y*tw+x]){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-    r=n>0&&n/((x1-x0+1)*(y1-y0+1))>.88;RQ.set(T,r);return r}
+  function rectish(T){let r=RQ.get(T);if(r!=null)return r;const Q=small(T,true),Tt=Q.T,tw=Q.tw,th=Q.th;let x0=tw,x1=-1,y0=th,y1=-1,n=0;for(let y=0;y<th;y++)for(let x=0;x<tw;x++)if(Tt[y*tw+x]){n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    r=n>40&&n/((x1-x0+1)*(y1-y0+1))>.9;RQ.set(T,r);return r}
+  function backOf(e,T){const set=typeof ANIM!=='undefined'&&ANIM[e.D&&e.D.spr];if(!set||!set.back)return null;const B=Array.isArray(set.back)?set.back[0]:set.back;if(!B||B===T)return null;const[a,b]=dims(B),[c,d]=dims(T);return a===c&&b===d?B:null}
   function look(s,t,dt){const o=s.o,D=o.D||{},K=s.k,sw=(s.sw||s.s);
     if(K==='q'){const k=o.k||D.spr||'';propLook(o,sw);const box=BOXP.test(k)||D.chest||D.vendor||D.solid&&!D.boom&&!/barrel|butter|brazier|bone/.test(k);
-      let hd=FLATP.test(k)?.04:box?(D.arcade?.25:sw*.42):sw*.5;hd=Math.min(hd,o._vb||.5);return{box,hd,k:.85,yaw:o._vy,back:.82}}
-    if(K==='p'){const box=BOXI.test(o.t||'');if(o._vp==null)o._vp=h32(o.x*31|0,o.y*29|0)*6.283;const yaw=o._vp+t*.0009; // slow real 3D turn: shows its depth, never faces you
-      return{box,hd:box?sw*.36:sw*.42,k:.9,yaw,back:.9}}
+      let hd=FLATP.test(k)?.04:box?(D.arcade?.25:sw*.42):sw*.5;hd=Math.min(hd,o._vb||.5);return{box,hd,k:.85,yaw:o._vy}}
+    if(K==='p'){const box=BOXI.test(o.t||'');if(o._vp==null)o._vp=h32(o.x*31|0,o.y*29|0)*6.283;const yaw=o._vp+t*.0009;
+      return{box,hd:box?sw*.36:sw*.42,k:.9,yaw,emis:1}}
     if(K==='e'){if(!CFG.enemies)return null;const e=o;let want;
       if(e.hp<=0)want=e._vyaw!=null?e._vyaw:Math.atan2(-(P.x-e.x),P.y-e.y);
       else{const mv=(e.spdNow||0)>.2||e.moving,atk=(e.atkT||0)>0||e.windup>0||e.charge||e.shooting,dx=P.x-e.x,dy=P.y-e.y;let hx,hy;if(mv&&e.fa!=null&&!atk){hx=Math.cos(e.fa);hy=Math.sin(e.fa)}else{hx=dx;hy=dy}want=Math.atan2(-hx,hy)}
       if(e._vyaw==null)e._vyaw=want;else{let d=want-e._vyaw;d=Math.atan2(Math.sin(d),Math.cos(d));const st=CFG.turn*(e.t==='boss'?.7:1)*dt;e._vyaw+=Math.max(-st,Math.min(st,d))}
-      // art-card foes (an opaque framed portrait, not a silhouette) become a framed slab instead of a cylinder
-      if(rectish(s.T))return{box:true,hd:Math.min(.07,sw*.08),k:.8,yaw:e._vyaw,back:.55};
+      // anything still a solid rectangle after keying (a framed screen/sign foe) is a deep block, never a flat card
+      if(rectish(s.T))return{box:true,hd:Math.min(e.t==='boss'?.5:.3,sw*.3),k:.8,yaw:e._vyaw,en:1};
       const hd=Math.min(e.t==='boss'?.55:.3,sw*.36);let yaw=e._vyaw,ox=0,oy=0;
       if(e.hp>0){const mv=(e.spdNow||0)>.2||e.moving,atk=(e.atkT||0)>0||e.windup>0||e.charge||e.shooting;
-        if(mv&&!atk)yaw+=Math.sin(t*.012+(e.ph||0))*.12; // walk: shoulders rock with the step
-        if(atk){const l=Math.abs(Math.sin(t*.018+(e.ph||0)))*Math.min(.12,sw*.12);ox=-Math.sin(yaw)*l;oy=Math.cos(yaw)*l}} // attack: lunge toward its facing
-      return{box:false,hd,k:.8,yaw,back:.62,ox,oy}}
+        if(mv&&!atk)yaw+=Math.sin(t*.012+(e.ph||0))*.12;
+        if(atk){const l=Math.abs(Math.sin(t*.018+(e.ph||0)))*Math.min(.12,sw*.12);ox=-Math.sin(yaw)*l;oy=Math.cos(yaw)*l}}
+      return{box:false,hd,k:.8,yaw,ox,oy,en:1,bk:backOf(e,s.T)}}
     return null}
   // ---------- raster ----------
   let MK=new Int32Array(1),stamp=1;
-  const sh8=(c,f)=>(0xff000000|((((c>>>16)&255)*f>>8)<<16)|((((c>>>8)&255)*f>>8)<<8)|(((c&255)*f)>>8))>>>0;
-  const lit8=(c,f,lr,lg,lb)=>{const r=Math.min(255,((c&255)*(f+lr))>>8),g=Math.min(255,(((c>>>8)&255)*(f+lg))>>8),b=Math.min(255,(((c>>>16)&255)*(f+lb))>>8);return(0xff000000|(b<<16)|(g<<8)|r)>>>0};
   const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
-  const fd=(f,x,y)=>Math.max(0,Math.min(256,f+((BAY[(y&3)*4+(x&3)]-8)<<1)));
   let lastT=0,frameN=0,budget=0;const ST={drawn:0,bill:0,ms:0};
   function draw(s,dX,dY,pX,pY,fog,t){
     if(!CFG.on||!s.o||!s.T)return false;
     if(t!==lastT){const dt=Math.min(.1,Math.max(0,(t-lastT)/1000));lastT=t;frameN++;budget=CFG.maxObj;ST.drawn=0;ST.bill=0;ST.ms=0;draw.dt=dt}
     const T0=s.T,lh=H/s.ty,S=s.s;if(lh*S<CFG.lodPx||s.ty<CFG.near||budget<=0||ST.ms>CFG.msBudget){ST.bill++;return false}
     const L=look(s,t,draw.dt||.016);if(!L)return false;
-    const sw=s.sw||s.s,M=model(T0,L.box,L.hd,L.k,sw);if(!M.n)return false;const T=M.T,tw=M.tw,th=M.th,kx=tw/sw;
+    const sw=s.sw||s.s,M=model(T0,L.box,L.hd,L.k,sw,!!L.en,L.bk);if(!M.n)return false;const T=M.T,tw=M.tw,th=M.th,kx=tw/sw,NU=M.NU,NV=M.NV,NZ=M.NZ,BT=M.B,isBox=M.box;
     budget--;ST.drawn++;if(MK.length!==H)MK=new Int32Array(H);
     const Rx=Math.cos(L.yaw),Ry=Math.sin(L.yaw),Fx=-Ry,Fy=Rx,cxw=s.x+(L.ox||0),cyw=s.y+(L.oy||0),ox=P.x-cxw,oy=P.y-cyw,ou=(ox*Rx+oy*Ry)*kx+tw/2,ov=(ox*Fx+oy*Fy)*kx,hm=M.hmax;
-    // screen columns: project the 4 footprint corners
     const inv=1/(pX*dY-dX*pY),hu=sw/2,hv=hm/kx;let xa=W,xb=-1,behind=false;
     for(const cu of[-hu,hu])for(const cv of[-hv,hv]){const wx=cxw+Rx*cu+Fx*cv-P.x,wy=cyw+Ry*cu+Fy*cv-P.y,tx=inv*(dY*wx-dX*wy),ty=inv*(-pY*wx+pX*wy);if(ty<NEAR){behind=true;continue}const sx=(W/2)*(1+tx/ty);if(sx<xa)xa=sx;if(sx>xb)xb=sx}
     if(behind){xa=0;xb=W-1}xa=Math.max(0,Math.floor(xa));xb=Math.min(W-1,Math.ceil(xb));if(xb<xa)return true;
     const f0=s.glow?256:fog(s.ty);if(f0<=0)return true;
-    const sl=!s.glow&&AL.length&&lightAt(s.x,s.y),lr=LT[0],lg=LT[1],lb=LT[2],z=s.z,hit=s.hit,R=M.R,cs=M.cs,back=L.back;
+    const sl=AL.length&&lightAt(s.x,s.y),lr=sl?LT[0]:0,lg=sl?LT[1]:0,lb=sl?LT[2]:0,z=s.z,hit=s.hit,R=M.R,cs=M.cs,glow=s.glow;
     const dR=(dX*Rx+dY*Ry)*kx,pR=(pX*Rx+pY*Ry)*kx,dF=(dX*Fx+dY*Fy)*kx,pF=(pX*Fx+pY*Fy)*kx;
-    const put=(x,y,c,m)=>{const ff=s.glow?Math.min(256,256*m):fd(f0*m,x,y);buf[y*W+x]=hit?0xffffffff:sl?lit8(c,ff,lr*m,lg*m,lb*m):sh8(c,ff)};
+    // per-pixel shade: unit normal (wx,wy,wz) vs camera key light (lx,ly) and sky fill; rim light on grazing angles
+    let lx=0,ly=0;const RIM=L.en?44:26;const GX=window.TT&&TT.gfx,hzk=GX&&GX.on&&!glow?GX.haze(s.ty)*.6:0,FC=GX?GX.fc:null;
+    const put=(x,y,c,nx,ny,nz)=>{let r=c&255,g=(c>>>8)&255,b=(c>>>16)&255;const mx=r>g?(r>b?r:b):(g>b?g:b),mn=r<g?(r<b?r:b):(g<b?g:b);
+      const kd=nx*lx+ny*ly,dif=(kd>0?kd:0)+nz*.32,sky=nz>0?nz*.22:nz*.08;let m=.34+.74*(dif>0?dif:0)+sky;if(m<.22)m=.22;
+      const emis=(mx>222&&mx-mn>80)||(L.emis&&mx>200);if(emis&&m<1.05)m=1.05;
+      const rim=kd<.35?(.35-kd)*(.35-kd)*RIM*(nz>-.3?1:.4):0;
+      let ff=glow?256:f0+((BAY[(y&3)*4+(x&3)]-8)<<1);if(ff<0)ff=0;else if(ff>256)ff=256;const fm=ff*m,fq=ff/256;
+      r=((r*(fm+lr*m))>>8)+rim*fq;g=((g*(fm+lg*m))>>8)+rim*fq;b=((b*(fm+lb*m))>>8)+rim*1.15*fq;
+      if(hzk>0){const q=1-hzk*.45;r=r*q+FC[0]*hzk;g=g*q+FC[1]*hzk;b=b*q+FC[2]*hzk}
+      if(hit){r=r*.45+150;g=g*.45+128;b=b*.45+72} // warm crumb-gold flash, keeps the form readable
+      buf[y*W+x]=(0xff000000|((b>255?255:b|0)<<16)|((g>255?255:g|0)<<8)|(r>255?255:r|0))>>>0};
     for(let x=xa;x<=xb;x++){
       const zb=zbuf[x];const cx=2*x/W-1,du=dR+pR*cx,dv=dF+pF*cx;
+      {const rx=dX+pX*cx,ry=dY+pY*cx,il=1/Math.sqrt(rx*rx+ry*ry);lx=-rx*il*.94;ly=-ry*il*.94}
       let ta,tb;if(Math.abs(dv)<1e-9){if(Math.abs(ov)>hm)continue;ta=-1e9;tb=1e9}else{ta=(-hm-ov)/dv;tb=(hm-ov)/dv;if(ta>tb){const q=ta;ta=tb;tb=q}}
       if(Math.abs(du)<1e-9){if(ou<0||ou>=tw)continue}else{let u0=(0-ou)/du,u1=(tw-ou)/du;if(u0>u1){const q=u0;u0=u1;u1=q}if(u0>ta)ta=u0;if(u1<tb)tb=u1}
       if(ta<NEAR)ta=NEAR;if(ta>=tb||ta>=zb)continue;
       const ua=ou+du*ta,ub=ou+du*tb;let i0=Math.floor(Math.min(ua,ub)),i1=Math.floor(Math.max(ua,ub));if(i0<0)i0=0;if(i1>tw-1)i1=tw-1;
-      // the ray crosses texel columns monotonically in u, so hits in a nearer column always come first: no sort needed
       const st=++stamp,znx=ZN[x],zny=ZNY[x],stepI=du>=0?1:-1;let iS=stepI>0?i0:i1,iE=stepI>0?i1+1:i0-1,cov=0,cA=0,cB=0;
       for(let i=iS;i!==iE;i+=stepI){let tu0,tu1;if(Math.abs(du)<1e-9){tu0=-1e9;tu1=1e9}else{tu0=(i-ou)/du;tu1=(i+1-ou)/du;if(tu0>tu1){const q=tu0;tu0=tu1;tu1=q}}
         if(tu0>=zb)break;
         for(let r=cs[i];r<cs[i+1];r++){const h=R[r*3+2];let tv0,tv1;if(Math.abs(dv)<1e-9){tv0=-1e9;tv1=1e9}else{tv0=(-h-ov)/dv;tv1=(h-ov)/dv;if(tv0>tv1){const q=tv0;tv0=tv1;tv1=q}}
-          let te=tu0>tv0?tu0:tv0;const tx=tu1<tv1?tu1:tv1;if(te>=tx||tx<=NEAR)continue;const fc=tu0>tv0?2:(ov>0?0:1);if(te<NEAR)te=NEAR;if(te>=zb)continue;
+          let te=tu0>tv0?tu0:tv0;const tx=tu1<tv1?tu1:tv1;if(te>=tx||tx<=NEAR)continue;const side=tu0>tv0;if(te<NEAR)te=NEAR;if(te>=zb)continue;
           const y0=R[r*3],y1=R[r*3+1];
           const yl=te>znx?zny:H;const lE=H/te,bE=HZ+lE*(.5-z),sE=lE*S/th,tE=bE-(th-y0)*sE,oE=bE-(th-y1)*sE;
-          const m=fc===2?.7:fc===1?back:1;
           let ya=Math.max(0,Math.ceil(tE-.5)),yb2=Math.min(yl,Math.ceil(oE-.5));
           if(tx<1e8){const lX=H/tx,bX=HZ+lX*(.5-z),sX=lX*S/th;const ta2=Math.max(0,Math.ceil(bX-(th-y0)*sX-.5)),tb2=Math.min(yl,Math.ceil(bX-(th-y1)*sX-.5));if(cB>cA&&Math.min(ya,ta2)>=cA&&Math.max(yb2,tb2)<=cB)continue}else if(cB>cA&&ya>=cA&&yb2<=cB)continue;
-          const si=fc===2?Math.max(0,Math.min(tw-1,i+(du>0?2:-2))):i;
-          for(let y=ya;y<yb2;y++){if(MK[y]===st)continue;MK[y]=st;cov++;let rr=(th-(bE-y-.5)/sE)|0;if(rr<y0)rr=y0;else if(rr>=y1)rr=y1-1;const c=(si!==i&&T[rr*tw+si])||T[rr*tw+i];if(c)put(x,y,c,m)}
+          const vh=ov+dv*te,sv=vh>=0?1:-1,TX=(sv<0&&BT)?BT:T;
+          // box faces: exact flat normals; lathe: the smooth per-texel normal (side entries use it too, so curves never band)
+          let bnx=0,bny=0;if(isBox){if(side){const su=du>0?-1:1;bnx=Rx*su;bny=Ry*su}else{bnx=Fx*sv;bny=Fy*sv}}
+          const si=isBox&&side?Math.max(0,Math.min(tw-1,i+(du>0?2:-2))):i;
+          for(let y=ya;y<yb2;y++){if(MK[y]===st)continue;MK[y]=st;cov++;let rr=(th-(bE-y-.5)/sE)|0;if(rr<y0)rr=y0;else if(rr>=y1)rr=y1-1;const ti=rr*tw+i;const c=(si!==i&&TX[rr*tw+si])||TX[ti];if(!c)continue;
+            if(isBox)put(x,y,c,bnx,bny,0);else{const nu=NU[ti],nv=NV[ti]*sv;put(x,y,c,Rx*nu+Fx*nv,Ry*nu+Fy*nv,NZ[ti])}}
           if(tx<1e8){const lX=H/tx,bX=HZ+lX*(.5-z),sX=lX*S/th,tX=bX-(th-y0)*sX,oX=bX-(th-y1)*sX;
-            if(tX<tE){const yy0=Math.max(0,Math.ceil(tX-.5)),yy1=Math.min(yl,ya);const c=(y0+2<y1&&T[(y0+2)*tw+i])||T[y0*tw+i];for(let y=yy0;y<yy1;y++){if(MK[y]===st)continue;MK[y]=st;cov++;put(x,y,c,.9)}}
-            if(oX>oE){const yy0=Math.max(0,yb2),yy1=Math.min(yl,Math.ceil(oX-.5));const c=(y1-3>=y0&&T[(y1-3)*tw+i])||T[(y1-1)*tw+i];for(let y=yy0;y<yy1;y++){if(MK[y]===st)continue;MK[y]=st;cov++;put(x,y,c,.5)}}}
+            if(tX<tE){const yy0=Math.max(0,Math.ceil(tX-.5)),yy1=Math.min(yl,ya);const c=(y0+2<y1&&TX[(y0+2)*tw+i])||TX[y0*tw+i];for(let y=yy0;y<yy1;y++){if(MK[y]===st)continue;MK[y]=st;cov++;put(x,y,c,0,0,1)}}
+            if(oX>oE){const yy0=Math.max(0,yb2),yy1=Math.min(yl,Math.ceil(oX-.5));const c=(y1-3>=y0&&TX[(y1-3)*tw+i])||TX[(y1-1)*tw+i];for(let y=yy0;y<yy1;y++){if(MK[y]===st)continue;MK[y]=st;cov++;put(x,y,c,0,0,-.8)}}}
           if(ya<yb2){if(cB<=cA){cA=ya;cB=yb2}else if(ya<=cB&&yb2>=cA){if(ya<cA)cA=ya;if(yb2>cB)cB=yb2}}}
         if(cov>=H)break}
     }
     return true}
-  // 3D enemies carry their own orientation: never swap in the camera-relative side/back billboard frames
   if(typeof sprFrame==='function'){const _sf=sprFrame;sprFrame=function(e,t){const T=_sf(e,t);if(!CFG.on||!CFG.enemies)return T;const set=typeof ANIM!=='undefined'&&ANIM[e.D&&e.D.spr];
     if(set&&((set.side&&T===set.side)||(set.back&&T===set.back))){e._flip=0;const fr=((e.spdNow||0)>.2||e.moving)?(set.walk||set.idle):set.idle;return fr[(((t/140)|0)%fr.length)]}return T}}
   const timed=function(s,a,b,c,d,f,t){const t0=performance.now();const r=draw(s,a,b,c,d,f,t);ST.ms+=performance.now()-t0;return r};
   window.VOXDRAW=timed;
   if(window.TT){TT.vox={CFG,ST,model,VER};TT.v0225=VER}
+})();
+
+// v0.23.0 GRAPHICS OVERHAUL — screen-space pass over the software raycaster, adaptive so phones hold 60:
+//  * contact shadows (AO) where walls meet floor/ceiling, a faint wet-floor reflection of the walls (High), floor/ceiling
+//    macro tone variation so 64px tiles stop reading as a grid, relief-embossed wall tiles
+//  * light from projectiles (toast bolts glow warm, enemy shots glow their color) + additive halos around them
+//  * glowing particle sparks, a crumb-and-spark death burst (never red, never blood-like)
+//  * post: soft bloom (quarter-res blur), color grade (gentle S-curve, warm highlights / cool shadows), vignette, fine grain
+//  * quality governor: frame time decides tier 2 (full) → 1 (no reflection/grain, cheaper bloom) → 0 (grade+vignette only)
+(function(){
+  'use strict';
+  const G={fc:[40,30,64],hb:1,lum:60,haze:d=>{const F=Math.max(11,(typeof FL!=='undefined'&&FL.fog)||16);let k=(d-3)/F;if(k<=0)return 0;if(k>1)k=1;return k*(2-k)*.34*G.hb},on:true,tier:2,auto:true,ms:0,avg:16.7,bloom:1,grade:1,ao:1,refl:1,grain:1,VER:'0.23.0'};
+  try{if(localStorage.getItem('skullz_gfx')==='0')G.on=false}catch(e){}
+  const mob=()=>document.body&&document.body.classList.contains('touch')||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
+  let startTier=null;
+  // ---------- governor ----------
+  // counts slow frames (>19ms) per 60-frame window; one-off hitches (floor builds, video decode) are ignored
+  let lastF=0,acc=0,nF=0,slow=0,cool=0;
+  function govern(t){if(lastF){const d=t-lastF;if(d>0&&d<120){acc+=d;nF++;if(d>19.5)slow++}}lastF=t;if(startTier==null){startTier=mob()?1:2;G.tier=startTier}
+    if(nF>=60){G.avg=acc/nF;const sr=slow/nF;acc=0;nF=0;slow=0;if(!G.auto||document.hidden)return;
+      if(sr>.3&&G.tier>0&&cool<=0){G.tier--;cool=2}else if(sr<.05&&G.tier<startTier&&cool<=0){G.tier++;cool=4}else cool--;
+      if(window.TT&&TT.vox){const v=TT.vox.CFG;v.tier=Math.max(0,Math.min(2,G.tier+(mob()?0:0)))}}}
+  // ---------- floor macro noise (64x64 smooth value noise, world-space, 1 cell = 1 tile) ----------
+  const NS=64,NOI=new Uint16Array(NS*NS);{const r=new Float32Array(16*16);let s=1234567;const rn=()=>((s=Math.imul(s^(s>>>15),2246822519)+1013904223>>>0)/4294967296);
+    for(let i=0;i<256;i++)r[i]=rn();for(let y=0;y<NS;y++)for(let x=0;x<NS;x++){const fx=x/4,fy=y/4,x0=fx|0,y0=fy|0,ax=fx-x0,ay=fy-y0,sx=ax*ax*(3-2*ax),sy=ay*ay*(3-2*ay);
+      const g=(a,b)=>r[(b&15)*16+(a&15)];const v=(g(x0,y0)*(1-sx)+g(x0+1,y0)*sx)*(1-sy)+(g(x0,y0+1)*(1-sx)+g(x0+1,y0+1)*sx)*sy;
+      const fine=rn()*.12;NOI[y*NS+x]=Math.round(262+(v+fine-.56)*72)}}
+  // ---------- after walls, before sprites ----------
+  let BOT=new Int16Array(0),TOP=new Int16Array(0);
+  function postWalls(dX,dY,pX,pY,t){if(!G.on||typeof zbuf==='undefined')return;if(BOT.length!==W){BOT=new Int16Array(W);TOP=new Int16Array(W)}
+    const tier=G.tier,refl=tier>=2&&G.refl,hz=HZ;
+    for(let x=0;x<W;x++){const d=zbuf[x],lh=H/d,b=Math.min(H,(hz+lh/2)|0),tp=(hz-lh/2-(WALLH-1)*lh)|0;BOT[x]=b;TOP[x]=tp<0?0:tp}
+    // floor & ceiling: world-space macro tone (breaks 64px tiling) + colored depth haze; walls get the same haze per column
+    {const r0x=dX-pX,r0y=dY-pY,r1x=dX+pX,r1y=dY+pY,FC=G.fc,doN=tier>=1;
+      for(let y=0;y<H;y++){const below=y>hz+1,above=y<hz-1;if(!below&&!above)continue;const rd=below?(H/2)/(y-hz):H*CEILK/(hz-y);const hk=G.haze(rd),q=1-hk*.45,ar=FC[0]*hk,ag=FC[1]*hk,ab=FC[2]*hk;
+        const sx=rd*(r1x-r0x)/W*4,sy=rd*(r1y-r0y)/W*4;let fx=(P.x+rd*r0x)*4,fy=(P.y+rd*r0y)*4;const row=y*W,nOn=doN&&rd<16;if(!nOn&&hk<=0)continue;
+        for(let x=0;x<W;x++,fx+=sx,fy+=sy){if(below?y<BOT[x]:y>=TOP[x])continue;const m=(nOn?NOI[((fy|0)&63)*NS+((fx|0)&63)]:256)*q;const i=row+x,c=buf[i];
+          const R=(((c&255)*m)>>8)+ar,Gg=((((c>>>8)&255)*m)>>8)+ag,B=((((c>>>16)&255)*m)>>8)+ab;buf[i]=(0xff000000|((B>255?255:B|0)<<16)|((Gg>255?255:Gg|0)<<8)|(R>255?255:R|0))>>>0}}
+      for(let x=0;x<W;x++){const hk=G.haze(zbuf[x]);if(hk<=0)continue;const q=1-hk*.45,ar=FC[0]*hk,ag=FC[1]*hk,ab=FC[2]*hk;for(let y=Math.max(0,TOP[x]);y<BOT[x];y++){const i=y*W+x,c=buf[i];
+          const R=(c&255)*q+ar,Gg=((c>>>8)&255)*q+ag,B=((c>>>16)&255)*q+ab;buf[i]=(0xff000000|((B>255?255:B|0)<<16)|((Gg>255?255:Gg|0)<<8)|(R>255?255:R|0))>>>0}}}
+    for(let x=0;x<W;x++){const d=zbuf[x];if(!(d<40))continue;const lh=H/d,b=BOT[x];
+      // wet floor reflection of the wall's lower part (mirrored at the base line), fading out
+      if(refl&&b<H&&b>0){const n=Math.min(H-b,(lh*.6)|0);for(let k=0;k<n;k++){const ys=b-1-k;if(ys<0)break;const a=(((1-k/n)*(1-k/n))*74)|0;if(a<=1)break;const i=(b+k)*W+x,c=buf[i],s=buf[ys*W+x];
+          const r=(c&255)+(((s&255)*a)>>8),g=((c>>>8)&255)+((((s>>>8)&255)*a)>>8),bb=((c>>>16)&255)+((((s>>>16)&255)*a)>>8);buf[i]=(0xff000000|((bb>255?255:bb)<<16)|((g>255?255:g)<<8)|(r>255?255:r))>>>0}}
+      if(!G.ao)continue;
+      // contact shadow below the wall base (on the floor) and a darker base band on the wall itself
+      const fl=Math.min(26,Math.max(2,(lh*.16)|0));for(let k=0;k<fl;k++){const y=b+k;if(y>=H)break;const m=150+((106*k/fl)|0);const i=y*W+x,c=buf[i];
+        buf[i]=(0xff000000|(((((c>>>16)&255)*m)>>8)<<16)|(((((c>>>8)&255)*m)>>8)<<8)|(((c&255)*m)>>8))>>>0}
+      const wl=Math.min(18,Math.max(1,(lh*.09)|0));for(let k=1;k<=wl;k++){const y=b-k;if(y<0)break;const m=170+((86*(k-1)/wl)|0);const i=y*W+x,c=buf[i];
+        buf[i]=(0xff000000|(((((c>>>16)&255)*m)>>8)<<16)|(((((c>>>8)&255)*m)>>8)<<8)|(((c&255)*m)>>8))>>>0}
+      // ceiling seam
+      const tp=TOP[x];if(tp>0){const cl=Math.min(16,Math.max(1,(lh*.1)|0));for(let k=1;k<=cl;k++){const y=tp-k;if(y<0)break;const m=160+((96*(k-1)/cl)|0);const i=y*W+x,c=buf[i];
+        buf[i]=(0xff000000|(((((c>>>16)&255)*m)>>8)<<16)|(((((c>>>8)&255)*m)>>8)<<8)|(((c&255)*m)>>8))>>>0}}
+      // vertical corner AO: a depth step to a farther neighbour shades this column's edge slightly
+    }
+    if(G.ao)for(let x=1;x<W-1;x++){const d=zbuf[x],a=zbuf[x-1],c2=zbuf[x+1];const far=Math.max(a,c2);if(far<d*1.18)continue;const lh=H/d,y0=Math.max(0,TOP[x]),y1=BOT[x];
+      for(let y=y0;y<y1;y++){const i=y*W+x,c=buf[i];buf[i]=(0xff000000|(((((c>>>16)&255)*200)>>8)<<16)|(((((c>>>8)&255)*200)>>8)<<8)|(((c&255)*200)>>8))>>>0}}
+  }
+  // ---------- projectile halos + glowing sparks (after particles) ----------
+  function addGlow(cx,cy,rad,r,g,b,ty){const x0=Math.max(0,(cx-rad)|0),x1=Math.min(W-1,(cx+rad)|0),y0=Math.max(0,(cy-rad)|0),y1=Math.min(H-1,(cy+rad)|0),ir=1/(rad*rad);
+    for(let y=y0;y<=y1;y++){const dy=y-cy;for(let x=x0;x<=x1;x++){if(ty>=zbuf[x]+.3)continue;const dx=x-cx,q=1-(dx*dx+dy*dy)*ir;if(q<=0)continue;const k=q*q,i=y*W+x,c=buf[i];
+      const R=(c&255)+r*k,Gg=((c>>>8)&255)+g*k,B=((c>>>16)&255)+b*k;buf[i]=(0xff000000|((B>255?255:B|0)<<16)|((Gg>255?255:Gg|0)<<8)|(R>255?255:R|0))>>>0}}}
+  const colOf=T=>{if(!T)return[255,120,40];if(T._gc)return T._gc;let r=0,g=0,b=0,n=0;for(let i=0;i<T.length;i+=3){const c=T[i];if(!c)continue;r+=c&255;g+=(c>>>8)&255;b+=(c>>>16)&255;n++}
+    if(!n)return T._gc=[255,140,60];r/=n;g/=n;b/=n;const m=Math.max(r,g,b,1);return T._gc=[r/m*255,g/m*255,b/m*255]};
+  function postParts(dX,dY,pX,pY,inv){if(!G.on)return;const PJ=[];for(const p of pprojs)PJ.push([p,[255,170,70],.22]);for(const p of projs)PJ.push([p,colOf(p.T),p.s||.25]);
+    for(const[p,c,s]of PJ){const[tx,ty]=proj3(p.x,p.y,dX,dY,pX,pY,inv);if(ty<.25||ty>18)continue;const sx=(W/2)*(1+tx/ty),lh=H/ty,z=p.z!=null?p.z:.33,sy=HZ+lh/2-z*lh-s*lh*.5,rad=Math.min(70,Math.max(3,lh*s*1.15));
+      addGlow(sx,sy,rad,c[0]*.55,c[1]*.55,c[2]*.55,ty)}
+    if(G.tier>=1)for(const q of parts){if(!q.fl&&!q.sp)continue;if(q.dim)continue;const[tx,ty]=proj3(q.x,q.y,dX,dY,pX,pY,inv);if(ty<.3||ty>12)continue;const sx=(W/2)*(1+tx/ty),lh=H/ty,sy=HZ+lh/2-q.z*lh,c=q.c,rad=Math.min(9,Math.max(1.6,lh*.035*(q.sz||1)));
+      addGlow(sx,sy,rad,(c&255)*.35,((c>>>8)&255)*.35,((c>>>16)&255)*.35,ty)}}
+  // ---------- light from projectiles ----------
+  if(typeof activeLights==='function'){const _al=activeLights;activeLights=function(t){_al(t);if(!G.on)return;let n=0;
+      const add=(x,y,r,g,b,R,k)=>{const dx=x-P.x,dy=y-P.y;if(dx*dx+dy*dy>110||n>=4)return;n++;AL.push({x,y,R,R2:R*R,k,r,g,b})};
+      for(const p of pprojs)add(p.x,p.y,255,150,60,1.8,.55);for(const p of projs){const c=colOf(p.T);add(p.x,p.y,c[0],c[1],c[2],1.6,.45)}}}
+  // ---------- death burst: toast crumbs, sparks, a warm pop of light ----------
+  if(typeof kill==='function'){const _k=kill;kill=function(e,o){const r=_k.apply(this,arguments);try{if(G.on&&e&&typeof parts!=='undefined'){const big=e.t==='boss'?3:1,n=(G.tier>=1?18:9)*big,cr=['#c8873a','#e8b86a','#8a5a2b','#f4d9a0','#5a3a1e'];
+        for(let i=0;i<n;i++){const a=Math.random()*6.283,v=.8+Math.random()*2.6;parts.push({x:e.x,y:e.y,z:.25+Math.random()*.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:1.4+Math.random()*3,c:hexABGR(cr[i%5]),l:.7+Math.random()*.9,sz:1+((Math.random()*2.5)|0)})}
+        for(let i=0;i<8*big;i++){const a=Math.random()*6.283,v=2+Math.random()*3;parts.push({x:e.x,y:e.y,z:.4+Math.random()*.2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:.5+Math.random()*2,c:hexABGR(i&1?'#FFD400':'#fff7e0'),l:.25+Math.random()*.3,sz:1,fl:1})}
+        if(parts.length>520)parts.splice(0,parts.length-520);lightPulse(e.x,e.y,255,200,110,2.6*big,190,.3)}}catch(err){}return r}}
+  // ---------- hit sparks: every hit chips a few glowing sparks ----------
+  if(typeof damage==='function'){const _d=damage;damage=function(e,amt,o){const alive=e&&e.hp>0;const r=_d.apply(this,arguments);try{if(G.on&&alive&&e&&!e.prop&&typeof parts!=='undefined'&&parts.length<480){
+        const a0=Math.atan2(P.y-e.y,P.x-e.x);for(let i=0;i<4;i++){const a=a0+(Math.random()-.5)*1.8,v=1.5+Math.random()*2.5;parts.push({x:e.x+Math.cos(a0)*.15,y:e.y+Math.sin(a0)*.15,z:.35+Math.random()*.3,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:.6+Math.random()*1.8,c:hexABGR(i&1?'#FFD400':'#fff2c0'),l:.16+Math.random()*.16,sz:1,fl:1})}}}catch(err){}return r}}
+  // ---------- relief-embossed wall tiles (top-left light): reads as carved/beveled instead of printed ----------
+  function emboss(T){if(!T||T._emb)return T;const ts=T.ts||Math.round(Math.sqrt(T.length));if(!ts||ts*ts!==T.length)return T;const L=new Float32Array(ts*ts);
+    for(let i=0;i<ts*ts;i++){const c=T[i];L[i]=((c&255)*.3+((c>>>8)&255)*.59+((c>>>16)&255)*.11)}
+    const O=new Uint32Array(ts*ts);for(let y=0;y<ts;y++)for(let x=0;x<ts;x++){const i=y*ts+x,c=T[i];if(!c){O[i]=c;continue}
+      const g=(L[y*ts+((x-1+ts)%ts)]+L[((y-1+ts)%ts)*ts+x])-(L[y*ts+((x+1)%ts)]+L[((y+1)%ts)*ts+x]);let m=256-g*.55;if(m<170)m=170;else if(m>330)m=330;
+      O[i]=(0xff000000|(Math.min(255,(((c>>>16)&255)*m)>>8)<<16)|(Math.min(255,(((c>>>8)&255)*m)>>8)<<8)|Math.min(255,((c&255)*m)>>8))>>>0}
+    O.ts=T.ts;for(const k in T)if(!(k in O)&&isNaN(+k))try{O[k]=T[k]}catch(e){}O._emb=1;return O}
+  function embossAll(){if(!G.on||typeof TEX==='undefined')return;for(let i=0;i<TEX.length;i++)if(TEX[i]&&TEX[i].ts>=64)TEX[i]=emboss(TEX[i])}
+  if(typeof stylizeWalls==='function'){const _s=stylizeWalls;stylizeWalls=function(){_s.apply(this,arguments);embossAll()}}
+  // ---------- post-process ----------
+  let BW=0,BH=0,BA=null,BB=null,VIG=null,VW=0,VH=0,GR=null;const LR=new Uint8Array(512),LG=new Uint8Array(512),LB=new Uint8Array(512);
+  (function luts(){for(let v=0;v<512;v++){let x=Math.min(1,v/255);const s=x*x*(3-2*x);let y=Math.min(1,x*1.07)*.6+s*.4;// soft S
+      const sh=1-y,hi=y;LR[v]=Math.max(0,Math.min(255,Math.round((y+hi*hi*.035-sh*sh*.02)*255)));LG[v]=Math.max(0,Math.min(255,Math.round((y+hi*hi*.01-sh*sh*.005)*255)));LB[v]=Math.max(0,Math.min(255,Math.round((y-hi*hi*.03+sh*sh*.035)*255)))}})();
+  function ensure(){if(VW===W&&VH===H)return;VW=W;VH=H;BW=(W>>2)+1;BH=(H>>2)+1;BA=new Float32Array(BW*BH*3);BB=new Float32Array(BW*BH*3);VIG=new Uint16Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const u=(x/W-.5)*2,v=(y/H-.5)*2,d=u*u*.75+v*v*.9;VIG[y*W+x]=Math.min(256,Math.round(256*Math.max(.7,1.02-d*d*.16-d*.07)))}
+    GR=new Int8Array(4096+W);for(let i=0;i<GR.length;i++)GR[i]=Math.round((Math.random()+Math.random()-1)*5)}
+  function blurH(S,D){for(let y=0;y<BH;y++){const r=y*BW*3;for(let x=0;x<BW;x++){let a=0,b=0,c=0,n=0;for(let k=-2;k<=2;k++){const xx=x+k;if(xx<0||xx>=BW)continue;const w=k===0?2:k===1||k===-1?1.5:1,j=r+xx*3;a+=S[j]*w;b+=S[j+1]*w;c+=S[j+2]*w;n+=w}const j=r+x*3;D[j]=a/n;D[j+1]=b/n;D[j+2]=c/n}}}
+  function blurV(S,D){for(let y=0;y<BH;y++)for(let x=0;x<BW;x++){let a=0,b=0,c=0,n=0;for(let k=-2;k<=2;k++){const yy=y+k;if(yy<0||yy>=BH)continue;const w=k===0?2:k===1||k===-1?1.5:1,j=(yy*BW+x)*3;a+=S[j]*w;b+=S[j+1]*w;c+=S[j+2]*w;n+=w}const j=(y*BW+x)*3;D[j]=a/n;D[j+1]=b/n;D[j+2]=c/n}}
+  let gfr=0,QR=null,QG=null,QB=null,QF=null;
+  function post(t,rdt){if(typeof state!=='undefined'&&state!=='play'&&state!=='title'&&state!=='dead'&&state!=='win'&&state!=='floor'){}
+    const t0=performance.now();govern(t);if(!G.on)return;ensure();if((gfr&31)===0){let r=0,g=0,b=0,n=0;for(let i=W*8;i<buf.length;i+=97){const c=buf[i],R=c&255,Gg=(c>>>8)&255,B=(c>>>16)&255;if(R+Gg+B<60)continue;r+=R;g+=Gg;b+=B;n++}
+      if(n>20){r/=n;g/=n;b/=n;G.lum=r*.3+g*.59+b*.11;G.hb=Math.max(.35,Math.min(1,(170-G.lum)/90));const m=Math.max(r,g,b,1),tgt=[r/m*48*.5+40*.5,g/m*48*.5+26*.5,b/m*48*.5+64*.5];for(let k=0;k<3;k++)G.fc[k]+=(tgt[k]-G.fc[k])*.35}}
+const lowFx=typeof fxHigh==='function'&&!fxHigh(),tier=lowFx?0:G.tier,bloom=G.bloom&&tier>=1;
+    if(bloom){BA.fill(0);// bright-pass into quarter res (sample every 4th pixel in a 2x2 subgrid)
+      for(let by=0;by<BH-1;by++)for(let bx=0;bx<BW-1;bx++){let a=0,b=0,c=0;for(let sy=0;sy<4;sy+=2)for(let sx=0;sx<4;sx+=2){const p=buf[((by<<2)+sy)*W+(bx<<2)+sx],r=p&255,g=(p>>>8)&255,bl=(p>>>16)&255,mx=r>g?(r>bl?r:bl):(g>bl?g:bl);
+          const mn=r<g?(r<bl?r:bl):(g<bl?g:bl);if(mx>150){const k=(mx-150)/105*(mx-mn>70?1.3:.55);a+=r*k;b+=g*k;c+=bl*k}}const j=(by*BW+bx)*3;BA[j]=a*.25;BA[j+1]=b*.25;BA[j+2]=c*.25}
+      blurH(BA,BB);blurV(BB,BA)}
+    const bk=(tier>=2?.95:.75)*Math.max(.3,Math.min(1,(160-G.lum)/80)),grain=tier>=2&&G.grain,go=((gfr++)*977)&4095,grade=G.grade,nC=BW*BH;
+    if(!QR||QR.length!==nC){QR=new Int32Array(nC);QG=new Int32Array(nC);QB=new Int32Array(nC);QF=new Uint8Array(nC)}
+    if(bloom){const sc=bk*16;for(let c=0;c<nC;c++){const r=(BA[c*3]*sc)|0,g=(BA[c*3+1]*sc)|0,b=(BA[c*3+2]*sc)|0;QR[c]=r;QG[c]=g;QB[c]=b;QF[c]=(r|g|b)>40?1:0}
+      for(let by=0;by<BH;by++)for(let bx=0;bx<BW;bx++){const c=by*BW+bx;if(QF[c]&1)continue;const r=bx+1<BW,d=by+1<BH;if((r&&QF[c+1]&1)||(d&&QF[c+BW]&1)||(r&&d&&QF[c+BW+1]&1))QF[c]|=2}}
+    for(let y=0;y<H;y++){const by=y>>2,fy=y&3,row=y*W,c0=by*BW,c1=(by+1<BH?by+1:by)*BW,vy=fy;
+      for(let x=0;x<W;x++){const i=row+x,p=buf[i];let r=p&255,g=(p>>>8)&255,b=(p>>>16)&255;
+        if(bloom){const bx=x>>2,c=c0+bx;if(QF[c]){const fx=x&3,bx1=bx+1<BW?bx+1:bx,w00=(4-fx)*(4-vy),w01=fx*(4-vy),w10=(4-fx)*vy,w11=fx*vy,a=c,bb=c0+bx1,cc=c1+bx,dd=c1+bx1;
+          r+=(QR[a]*w00+QR[bb]*w01+QR[cc]*w10+QR[dd]*w11)>>8;g+=(QG[a]*w00+QG[bb]*w01+QG[cc]*w10+QG[dd]*w11)>>8;b+=(QB[a]*w00+QB[bb]*w01+QB[cc]*w10+QB[dd]*w11)>>8}}
+        const v=VIG[i];if(v<256){r=(r*v)>>8;g=(g*v)>>8;b=(b*v)>>8}if(grain){const n=GR[(go+x+(y&63)*61)&4095];r+=n;g+=n;b+=n;if(r<0)r=0;if(g<0)g=0;if(b<0)b=0}
+        if(r>511)r=511;if(g>511)g=511;if(b>511)b=511;
+        buf[i]=grade?(0xff000000|(LB[b]<<16)|(LG[g]<<8)|LR[r])>>>0:(0xff000000|((b>255?255:b)<<16)|((g>255?255:g)<<8)|(r>255?255:r))>>>0}}
+    G.ms=G.ms*.9+(performance.now()-t0)*.1}
+  if(typeof gfxWorldPass==='function'){const _old=gfxWorldPass;gfxWorldPass=function(t,rdt){if(!G.on)return _old(t,rdt);post(t,rdt)}}else window.gfxWorldPass=post;
+  window.postWalls=postWalls;window.postParts=postParts;
+  if(window.TT){TT.gfx=G;TT.v0230=G.VER}
+  // ---------- HUD + door polish (CSS only; HUD stays at the top) ----------
+  try{const st=document.createElement('style');st.textContent=`
+body.playing #hud{background:linear-gradient(180deg,rgba(8,6,14,.86),rgba(8,6,14,.55) 70%,rgba(8,6,14,0))!important;text-shadow:0 1px 0 #000,0 0 6px rgba(255,212,0,.35);border-bottom:1px solid rgba(255,212,0,.22)}
+body.playing #hud b{text-shadow:0 0 8px rgba(255,212,0,.55),0 1px 0 #000}
+body.playing #hud #face{box-shadow:0 0 10px rgba(255,212,0,.35),inset 0 0 6px rgba(0,0,0,.6)}
+#c,canvas#c{image-rendering:pixelated}
+`;document.head.appendChild(st)}catch(e){}
 })();
 </script>
 </body></html>
