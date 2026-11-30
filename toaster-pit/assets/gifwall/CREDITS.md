@@ -104,14 +104,14 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g097 | PUNK SKULLS #011 | PUNK SKULLS COLLECTION ⚡💀 | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xdfEADEAE15462F0846339D22E59BDA5EAB72676B/11 |
 | g098 | Smoke Meth Eat Ass | Random Sh!t | AstralTrash | tezos | 2026-11-29 | https://objkt.com/tokens/KT1K22pJTwbr24WPgEvjr2fiH9NPLeAzfRB5/6 | (not shown: drug / crude text in the art)
 | g099 | Have You Ever Felt This Way? | Raw Feelings of Glitch. | grims.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0x050CbBDCda60f2aE53f575F516423088FEa46749/7 |
-| g100 | REQUIEM (418) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/418 |
-| g101 | REQUIEM (419) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/419 |
-| g102 | REQUIEM (420) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/420 |
-| g103 | REQUIEM (421) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/421 |
-| g104 | REQUIEM (422) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/422 |
-| g105 | REQUIEM (423) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/423 |
-| g106 | REQUIEM (424) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/424 |
-| g107 | REQUIEM (425) | REQUIEM | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/425 |
+| g100 | REQUIEM (418) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/418 |
+| g101 | REQUIEM (419) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/419 |
+| g102 | REQUIEM (420) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/420 |
+| g103 | REQUIEM (421) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/421 |
+| g104 | REQUIEM (422) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/422 |
+| g105 | REQUIEM (423) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/423 |
+| g106 | REQUIEM (424) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/424 |
+| g107 | REQUIEM (425) | REQUIEM | scamart.eth | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/425 |
 | g108 | McSnitches | RESPAWN AND COPE | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0x4b93aca1ebb1Ee286f61ca97946a82BF5C4e49Fb/7 |
 | g109 | Royal Self Portrait #91 | Royal Self Portrait Series | Empress Trash | tezos | 2026-11-29 | https://objkt.com/tokens/KT1QK69Z94UxoxCSux36aEKjD6fWHKg7CsQG/89 |
 | g110 | Signature #64 | Signatures | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0x8A3177a9820De377B91Fb66cCaf4B6602C0309cd/64 |
@@ -176,5 +176,11 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g169 | 𝒲ℰ𝒮𝒯 𝒪ℱ ℰ𝒟ℰ𝒩 | 𝒢𝒜ℛ𝒟ℰ𝒩 𝒪ℱ ℰ𝒟ℰ𝒩 | (collection creator; see link) | ethereum | 2026-11-30 | https://opensea.io/assets/ethereum/0x5aD0499Cb120798F6c908166f479147A81825414/3 |
 | g170 | illusions | Bilen | (collection creator; see link) | ethereum | 2026-11-30b | https://opensea.io/assets/ethereum/0xF78a380cFBe618c64087E4875120571f63D43442/2 |
 | g171 | ⊙ ΞSSΞNCΞ ⊙ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-11-30b | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/17 |
-| g172 | Noise | hic et nunc | CustomHorror | tezos | 2026-11-30b | https://objkt.com/tokens/KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton/820083 |
+| g172 | Noise | hic et nunc | Custom Horror | tezos | 2026-11-30b | https://objkt.com/tokens/KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton/820083 |
 | g173 | 𝚁𝙾𝙱𝙾𝚃 𝙲𝙾𝙼𝙿𝙰𝙽𝙸𝙾𝙽 𝚅𝙸𝙸𝙸. | 𝚒 𝚠𝚊𝚜 𝚢𝚘𝚞𝚛 𝚛𝚘𝚋𝚘𝚝 𝚌𝚘𝚖𝚙𝚊𝚗𝚒𝚘𝚗. | Grims. | tezos | 2026-11-30b | https://objkt.com/tokens/KT1RXmU51NgkfRgYQgZinYN22mB83FPBkUXR/7 | (not shown: blood / knife-to-chest imagery (no-gore rule), suggestive styling)
+| g174 | ⁜⚬ PʘISʘN ⚬⁜ | DRK☠ΞVʘ | (collection creator; see link) | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/1 |
+| g175 | r.p.c | Not: L1 | (collection creator; see link) | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0x34072C784CCa770A11f5A9df8f8564f5Fc26D33a/2 |
+| g176 | Saturnian Con_Fusion | R3biRth | (collection creator; see link) | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0xE7080565714cBF64192432859F305aA796B331b6/1 |
+| g177 | REQUIEM (426) | REQUIEM | scamart.eth | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/426 |
+| g178 | REQUIEM (427) | REQUIEM | scamart.eth | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/427 |
+| g179 | Burning | VELKAR | (collection creator; see link) | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0x50F8177A7Ce83EE6AA64f205111D1AC8F4226981/9 |

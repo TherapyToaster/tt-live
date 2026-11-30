@@ -1,4 +1,4 @@
-# Toaster Pit v0.8.2
+# Toaster Pit v0.8.3
 
 A Mr. Toasty slot-machine roguelike. You're in the basement for a therapy session, and you owe crumbs to the Breadlord. Pull the cursed 3×5 Toaster Slot, buy charms from the vending fridge, and pay each deadline — or get burnt.
 
@@ -9,6 +9,10 @@ Rebuild after editing `src/` or `vendor/`:
     python3 build.py
 
 CloverPit is a gameplay-loop reference only. Every name, symbol, charm, and line is original. This is not real-money gambling.
+
+## v0.8.3 — 6 more wall pieces
+
+Coty added 6 more NFT GIFs (Nov 30 afternoon pack) and says he has every artist's permission. They went through the same pipeline as ids g174–g179, and all six passed the content check: g174 "⁜⚬ PʘISʘN ⚬⁜" (DRK☠ΞVʘ), g175 "r.p.c" (Not: L1), g176 "Saturnian Con_Fusion" (R3biRth), g177 and g178 "REQUIEM (426)" and "(427)" (REQUIEM, by scamart.eth), and g179 "Burning" (VELKAR). Where no artist name could be found, the piece is credited to its collection. The contract owner lookup also credits the 8 older REQUIEM pieces to scamart.eth. The newest pack leads, and all six are in the first hang. Collections are tagged NEW in MENU → WALL ART CREDITS. "Custom Horror" is now spelled the same way for g159 and g172, matching objkt.com. In rotation: 173 of 179 (the same 6 held back).
 
 ## v0.8.2 — 4 more wall pieces
 
