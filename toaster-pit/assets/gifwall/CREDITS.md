@@ -174,3 +174,7 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g167 | The Grind | The Grind | AnG3L | ethereum | 2026-11-30 | https://opensea.io/assets/ethereum/0xa7287FCAf50D259F34Fce8700A80dC738c4AF992/6 |
 | g168 | Look To Winwards | 𝑬𝒕𝒆𝒓𝒏𝒂𝒍 𝑮𝒍𝒐𝒐𝒎 | (collection creator; see link) | ethereum | 2026-11-30 | https://opensea.io/assets/ethereum/0x359a5d1De92b2749D28660E7D6efAD8507e7b381/6 |
 | g169 | 𝒲ℰ𝒮𝒯 𝒪ℱ ℰ𝒟ℰ𝒩 | 𝒢𝒜ℛ𝒟ℰ𝒩 𝒪ℱ ℰ𝒟ℰ𝒩 | (collection creator; see link) | ethereum | 2026-11-30 | https://opensea.io/assets/ethereum/0x5aD0499Cb120798F6c908166f479147A81825414/3 |
+| g170 | illusions | Bilen | (collection creator; see link) | ethereum | 2026-11-30b | https://opensea.io/assets/ethereum/0xF78a380cFBe618c64087E4875120571f63D43442/2 |
+| g171 | ⊙ ΞSSΞNCΞ ⊙ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-11-30b | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/17 |
+| g172 | Noise | hic et nunc | CustomHorror | tezos | 2026-11-30b | https://objkt.com/tokens/KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton/820083 |
+| g173 | 𝚁𝙾𝙱𝙾𝚃 𝙲𝙾𝙼𝙿𝙰𝙽𝙸𝙾𝙽 𝚅𝙸𝙸𝙸. | 𝚒 𝚠𝚊𝚜 𝚢𝚘𝚞𝚛 𝚛𝚘𝚋𝚘𝚝 𝚌𝚘𝚖𝚙𝚊𝚗𝚒𝚘𝚗. | Grims. | tezos | 2026-11-30b | https://objkt.com/tokens/KT1RXmU51NgkfRgYQgZinYN22mB83FPBkUXR/7 | (not shown: blood / knife-to-chest imagery (no-gore rule), suggestive styling)

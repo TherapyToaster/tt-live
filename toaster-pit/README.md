@@ -1,4 +1,4 @@
-# Toaster Pit v0.8.1
+# Toaster Pit v0.8.2
 
 A Mr. Toasty slot-machine roguelike. You're in the basement for a therapy session, and you owe crumbs to the Breadlord. Pull the cursed 3×5 Toaster Slot, buy charms from the vending fridge, and pay each deadline — or get burnt.
 
@@ -9,6 +9,10 @@ Rebuild after editing `src/` or `vendor/`:
     python3 build.py
 
 CloverPit is a gameplay-loop reference only. Every name, symbol, charm, and line is original. This is not real-money gambling.
+
+## v0.8.2 — 4 more wall pieces
+
+Coty added 4 more NFT GIFs (Nov 30 midday pack) and says he has every artist's permission. They went through the same pipeline as ids g170–g173. Three are in rotation: g170 "illusions" (Bilen, credited to the collection), g171 "⊙ ΞSSΞNCΞ ⊙" (DRK☠ΞVʘ, by SoLjinN) and g172 "Noise" (hic et nunc, by CustomHorror). g173 "ROBOT COMPANION VIII" (i was your robot companion, by Grims. per objkt.com) is held back because it shows a knife held to the chest with blood (no-gore rule). The newest pack now leads: all three new pieces are in the first hang, then the Nov 30 pack, then the rest. In rotation: 167 of 173 (6 held back).
 
 ## v0.8.1 — 13 new wall pieces
 
