@@ -1,4 +1,11 @@
-/* TT site header: OOK glitch background v6.27
+/* TT site header: OOK glitch background v6.28
+   v6.28: quieter /town skybox. Far fewer objects (2-3 billboards, one
+   small bird flock, an occasional blimp or flying toaster). The day/
+   night cycle, sun, and big #FFD400 moon stay. The header sky is a
+   continuation of Toaster Town's sky: the bottom edge is the same
+   color as the top of the town iframe, so the two read as one sky
+   with no hard seam. Scoped to html.tt-site-ook-town. /skullz v6.24
+   is unchanged.
    v6.27: /town skybox turned off. /town uses the same default OOK
    header as other pages again (pre-v6.25). The v6.24 /skullz banner
    and compact nav are unchanged. Skybox code is left in place but
@@ -272,7 +279,7 @@
     if(EXCLUDE_PATH.test(path)||hasCid(EXCLUDE_CID))return 'overlay';
     if(path==='/'||HOME_PATH.test(path)||hasCid(HOME_CID))return 'home-overlay';
     if(NFT_PATH.test(path)||hasCid(NFT_CID))return 'nft-banner';
-    /* v6.27: /town skybox off — same default header as other pages. */
+    if(TOWN_PATH.test(path)||hasCid(TOWN_CID))return 'town-sky';
     return 'default';
   }
 
@@ -415,14 +422,26 @@
       'html.'+CLS+'.'+CLS_TOWN+' .header-announcement-bar-wrapper{'+
         'position:relative;'+
         'box-sizing:border-box!important;'+
-        'padding-top:var(--tt-town-sky-h,108px)!important;'+
-        'background-color:#020308!important;'+
-        'background-image:linear-gradient(180deg,#020308 0%,#29120a 100%)!important;'+
+        'padding-top:var(--tt-town-sky-h,96px)!important;'+
+        'background-color:var(--tt-town-sky-top,#020308)!important;'+
+        'background-image:none!important;'+
         'overflow:hidden;'+
+        'border-bottom:0!important;'+
+        'box-shadow:none!important;'+
       '}'+
       '@media (max-width:800px){html.'+CLS+'.'+CLS_TOWN+' .header-announcement-bar-wrapper{'+
-        'padding-top:var(--tt-town-sky-h,76px)!important;'+
+        'padding-top:var(--tt-town-sky-h,72px)!important;'+
       '}}'+
+      'html.'+CLS_TOWN+' #header,'+
+      'html.'+CLS_TOWN+' #header .header-announcement-bar-wrapper,'+
+      'html.'+CLS_TOWN+' #header .header-inner{border-bottom-color:transparent!important;box-shadow:none!important;}'+
+      'html.'+CLS_TOWN+' #page{padding-top:0!important;}'+
+      'html.'+CLS_TOWN+' #tt-town-wrap,'+
+      'html.'+CLS_TOWN+' #tt-town-wrap iframe,'+
+      'html.'+CLS_TOWN+' #page .page-section:first-of-type .section-background{'+
+        'background-color:var(--tt-town-sky-top,#020308)!important;'+
+        'background-image:none!important;'+
+      '}'+
       'html.'+CLS_OVER+' #'+OV_ID+'{background:rgba(0,0,0,.04);}'+
       'html.'+CLS+' .header-announcement-bar-wrapper > .header-inner,'+
       'html.'+CLS_NFT+' .header-announcement-bar-wrapper > .header-inner,'+
@@ -492,7 +511,7 @@
   }
 
 
-  /* ===== v6.26 /town skybox ======================================== */
+  /* ===== v6.28 /town skybox ======================================== */
   var TOWN_SKY = [
     [0, [2, 3, 8], [41, 18, 10], 1, 0.92, "NIGHT"],
     [4.8, [3, 3, 12], [32, 14, 16], 1, 0.88, "NIGHT"],
@@ -586,30 +605,33 @@
   }
   function initTownActors(){
     var rnd=townSeeded(0xB1B0);
-    var nBoard=mob?4:7,nToast=mob?1:2,nFlock=mob?1:2,i,list=[],sign,depth,lane;
-    /* Always include Twitter. Spread boards to the sides so the moon/sun stay open. */
-    var signs=TOWN_SIGNS.slice();
-    if(mob) signs=[TOWN_SIGNS[0],TOWN_SIGNS[1],TOWN_SIGNS[2],TOWN_SIGNS[6]]; /* Town, ARTCADE, Skullz, Twitter */
-    var rows=[0.10,0.32,0.54,0.22,0.44,0.14,0.38];
+    var nBoard=mob?2:3,i,list=[],sign,depth,lane;
+    /* 2-3 boards max, one per side (third sits lower on the right), moon/sun stay open. Twitter always included. */
+    var signs=mob?[TOWN_SIGNS[0],TOWN_SIGNS[6]]:[TOWN_SIGNS[0],TOWN_SIGNS[6],TOWN_SIGNS[1]];
+    var rows=[0.20,0.22,0.48];
+    var lanes=[0.16,0.82,0.78];
     for(i=0;i<nBoard;i++){
       sign=signs[i%signs.length];
-      depth=0.45+rnd()*0.5;
-      lane=i%2===0?0.14+rnd()*0.12:0.72+rnd()*0.12; /* left or right, not center */
+      depth=0.5+rnd()*0.35;
+      lane=lanes[i%lanes.length];
       list.push({
         k:'board',sign:sign,x:width*lane,y:rows[i%rows.length],
-        sp:(0.006+rnd()*0.01)*(rnd()<0.5?-1:1)*depth,
-        ph:rnd()*6.28,sc:(mob?0.72:0.88)+rnd()*0.22,depth:depth
+        sp:(0.004+rnd()*0.006)*(rnd()<0.5?-1:1)*depth,
+        ph:rnd()*6.28,sc:(mob?0.72:0.86)+rnd()*0.12,depth:depth
       });
     }
-    list.push({k:'blimp',x:width*0.52,y:0,sp:0.010+rnd()*0.007,ph:rnd()*6.28,bob:0.012});
-    for(i=0;i<nToast;i++)list.push({k:'toast',x:rnd()*width,y:0.15+rnd()*0.45,sp:(0.02+rnd()*0.025)*(rnd()<0.5?-1:1),ph:rnd()*6.28,sc:0.7+rnd()*0.4});
-    for(i=0;i<nFlock;i++){
-      list.push({
-        k:'flock',x:width*(0.28+i*0.35+rnd()*0.1),y:0.12+rnd()*0.28,
-        sp:(0.018+rnd()*0.02)*(rnd()<0.45?-1:1),
-        ph:rnd()*6.28,n:mob?4:5+(rnd()*3|0),spread:14+rnd()*10
-      });
-    }
+    /* One small flock. */
+    list.push({
+      k:'flock',x:width*(0.32+rnd()*0.2),y:0.16+rnd()*0.16,
+      sp:(0.014+rnd()*0.012)*(rnd()<0.45?-1:1),
+      ph:rnd()*6.28,n:mob?3:4,spread:12+rnd()*6
+    });
+    /* One occasional flyer (toaster or blimp), not a constant crowd. */
+    list.push({
+      k:rnd()<0.5?'toast':'blimp',x:width*(0.28+rnd()*0.3),y:0.2,
+      sp:(0.016+rnd()*0.012)*(rnd()<0.5?-1:1),
+      ph:rnd()*6.28,sc:0.8,wait:0,flying:1
+    });
     townActors=list;
     if(!townPtrHooked){
       townPtrHooked=true;
@@ -798,6 +820,39 @@
     }
     g.restore();
   }
+
+  var townIframeTries=0,townIframeSynced='';
+  function syncTownIframeClock(){
+    try{
+      var q=location.search||'';
+      var hour=/[?&](?:hour|skytime)=(-?[0-9]+(?:\.[0-9]+)?)/i.exec(q);
+      var shift=/[?&](?:shift|skyshift)=([a-z]+)/i.exec(q);
+      if(!hour&&!shift)return;
+      var add=hour?('hour='+hour[1]):('shift='+shift[1].toLowerCase());
+      if(townIframeSynced===add)return;
+      var ifr=D.querySelector('#tt-town-wrap iframe,iframe[title="Toaster Town"],iframe[src*="tt-live/town"]');
+      if(!ifr){
+        if(townIframeTries++<25)setTimeout(syncTownIframeClock,400);
+        return;
+      }
+      var src=ifr.getAttribute('src')||ifr.src||'';
+      if(!/tt-live\/town/i.test(src))return;
+      var u=src.replace(/([?&])(hour|skytime|shift|skyshift)=[^&]*/gi,'').replace(/\?&/,'?').replace(/[?&]$/,'');
+      u+= (u.indexOf('?')>=0?'&':'?')+add;
+      if(u!==src)ifr.src=u;
+      townIframeSynced=add;
+    }catch(e){}
+  }
+  function townSpawnFlyer(a){
+    var blimp=Math.random()<0.45;
+    var fromLeft=Math.random()<0.5;
+    a.k=blimp?'blimp':'toast';
+    a.flying=1;a.wait=0;
+    a.sp=(blimp?0.012:0.02)*(fromLeft?1:-1);
+    a.x=fromLeft?-90:width+90;
+    a.y=0.18+Math.random()*0.25;
+    a.ph=Math.random()*6.28;a.sc=0.75+Math.random()*0.25;
+  }
   function drawTownSky(t,dt,frozen){
     if(!ctx||!width||!height)return;
     if(!townStarCv||townBakeW!==width||townBakeH!==height)bakeTownSky();
@@ -807,17 +862,21 @@
     var attic=townAtticPx();
     var reduced=!!(rmq&&rmq.matches)||!!frozen;
     var par=reduced?0:((townPointerX-0.5)*10+Math.sin((t||0)*0.00015)*4);
+    /* Header is the sky ABOVE the town: bottom edge must be sk.top
+       (the color at y=0 of the town iframe), not the horizon color. */
+    try{if(D.documentElement)D.documentElement.style.setProperty('--tt-town-sky-top',townRgb(sk.top,1));}catch(e){}
+    syncTownIframeClock();
     ctx.clearRect(0,0,width,height);
+    var zenith=townMix(sk.top,[0,0,4],0.28);
     var grad=ctx.createLinearGradient(0,0,0,height);
-    grad.addColorStop(0,townRgb(sk.top,1));
-    grad.addColorStop(0.55,townRgb(townMix(sk.top,sk.bot,0.45),1));
-    grad.addColorStop(1,townRgb(sk.bot,1));
+    grad.addColorStop(0,townRgb(zenith,1));
+    grad.addColorStop(1,townRgb(sk.top,1));
     ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
     if(sk.stars>0.04&&townStarCv){
       ctx.globalAlpha=sk.stars;
       ctx.drawImage(townStarCv,reduced?0:par*0.15,0);
       if(!reduced){
-        ctx.globalAlpha=sk.stars*(0.25+0.25*Math.sin((t||0)*0.0015));
+        ctx.globalAlpha=sk.stars*(0.22+0.18*Math.sin((t||0)*0.0015));
         ctx.drawImage(townStarCv,(par*0.15)-1,0);
       }
       ctx.globalAlpha=1;
@@ -827,20 +886,22 @@
     drawTownSky._avoid=[];
     if(sun){drawTownSky._avoid.push(sun);drawTownSun(ctx,sun);}
     if(moon){drawTownSky._avoid.push(moon);drawTownMoon(ctx,moon);}
-    var hg=ctx.createLinearGradient(0,height*0.7,0,height);
-    hg.addColorStop(0,'rgba(0,0,0,0)');
-    hg.addColorStop(1,townRgb(sk.bot,0.28));
-    ctx.fillStyle=hg;ctx.fillRect(0,height*0.7,width,height*0.3);
 
-    var actors=townActors||[],i,a,span;
+    var actors=townActors||[],i,a,span,kinds;
     if(!reduced){
       townT=t||0;
       for(i=0;i<actors.length;i++){
         a=actors[i];
+        if(a.flying&&a.wait>0){a.wait-=(dt||16)/1000;if(a.wait<=0)townSpawnFlyer(a);continue;}
         span=a.k==='board'?140:(a.k==='blimp'?110:80);
         a.x+=a.sp*(dt||16);
-        if(a.x>width+span)a.x=-span;
-        if(a.x<-span)a.x=width+span;
+        if(a.k==='board'||a.k==='flock'){
+          if(a.x>width+span)a.x=-span;
+          if(a.x<-span)a.x=width+span;
+        }else if(a.flying&&(a.x>width+span||a.x<-span)){
+          a.wait=14+Math.random()*20; /* occasional, not constant */
+          a.k='idle';
+        }
       }
     }
     /* far boards first, then birds, toasters, blimp, near boards */
@@ -855,7 +916,7 @@
     }
     if(base&&bc&&frozen){bc.clearRect(0,0,width,height);bc.drawImage(ctx.canvas,0,0);}
   }
-  /* ===== /v6.26 /town skybox ======================================= */
+  /* ===== /v6.28 /town skybox ======================================= */
 
   function paintBase(){
     if(isTownSky()){bakeTownSky();return;}
