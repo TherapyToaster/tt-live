@@ -1,4 +1,4 @@
-/* Toaster Town v9 — neon building facades on top of v8 street life, Superchargers, working traffic lights, flying Roadster, v7 phone camera, v6 and v5.
+/* Toaster Town v10 — more weather events (crumb storm, glitch fog, toast hail, neon rain, static storm, butter heatwave) on top of v9 neon facades.
    Guest art is packed from official game sprites (Skullz, Toasty Bros, the Crypt, Toaster Pit, Crumb Dungeon).
    Official logo is composited from the PNG, never redrawn.
    Visible social label is "Twitter", never "X". No chat features.
@@ -29,6 +29,7 @@
   const forcedShift = (function () { const q = Q.get("shift"); return q && /^(breakfast|lunch|golden|night)$/.test(q) ? q : null; })();
   const forcedHour = Q.has("hour") ? parseFloat(Q.get("hour")) : (forcedShift ? ({ breakfast: 7, lunch: 13, golden: 18.4, night: 23 })[forcedShift] : null);
   const forcedEvent = Q.get("event");
+  const forcedWeather = Q.get("weather") || Q.get("wx");
   const quiet = Q.get("quiet") === "1"; /* no random events (testing) */
 
   let w = 0, h = 0, dpr = 1, isMobile = false;
@@ -1143,6 +1144,12 @@
     parade: ["HONK HONK", "Cybertrucks!!", "Steel squad!", "Woooo!"],
     party: ["BLOCK PARTY!", "Shake them bones", "Skullz up!", "Rattle it!"],
     storm: ["GLITCH!", "My pixels!", "Whoa whoa whoa"],
+    crumbstorm: ["CRUMB STORM!", "Hold onto your crumbs!", "I'm getting battered", "Bread weather!"],
+    fog: ["I can't see!", "Who turned on the static?", "My pixels are melting", "Foggy glitch..."],
+    hail: ["TOAST HAIL!", "Duck!", "It's raining breakfast!", "Ow, my crust!"],
+    neonrain: ["Golden rain!", "I'm glowing!", "Neon weather!", "Butter side up!"],
+    staticwx: ["STATIC!", "No signal!", "My antenna!", "Lights out!"],
+    heatwave: ["It's melting!", "Butter bath!", "Too toasty!", "I need shade"],
     inside: ["Brb", "Grabbing coffee", "Inside for a sec"]
   };
 
@@ -1234,6 +1241,7 @@
     if (c.family) return;
     const busy = shiftNow.busy;
     const rain = weather.kind === "rain";
+    const wk = weather.kind;
     const r = Math.random() * 100;
     /* crumbs nearby */
     const cr = nearestCrumb(c.x, c.y, 150);
@@ -1242,6 +1250,10 @@
       const p = danceSpot(); walkTo(c, p.x, p.y, "dance"); return;
     }
     if (weather.kind === "acid") { const b = nearestBuilding(c); if (b) { walkTo(c, b.doorX + rand(-6, 6), b.doorY, "shelter"); c.b = b; c.shelter = true; return; } }
+    if ((wk === "hail" || wk === "crumbstorm" || wk === "static") && r < 70) { const b = nearestBuilding(c); if (b) { walkTo(c, b.doorX + rand(-6, 6), b.doorY, "shelter"); c.b = b; c.shelter = true; if (chance(0.4)) say(c, pick(LINES[wk === "static" ? "staticwx" : wk])); return; } }
+    if (wk === "heatwave" && r < 40) { const b = nearestBuilding(c); if (b) { walkTo(c, b.doorX, b.doorY, "door"); c.b = b; if (chance(0.4)) say(c, pick(LINES.heatwave)); return; } }
+    if (wk === "neonrain" && r < 55) { const p = danceSpot(); walkTo(c, p.x, p.y, "dance"); if (chance(0.35)) say(c, pick(LINES.neonrain)); return; }
+    if (wk === "fog" && r < 35) { const s = randomSpot(L.regions[c.region]); walkTo(c, s.x, s.y, "wander"); if (chance(0.3)) say(c, pick(LINES.fog)); return; }
     if (rain && r < 55) { const b = nearestBuilding(c); if (b) { walkTo(c, b.doorX, b.doorY, "door"); c.b = b; if (chance(0.4)) say(c, pick(LINES.rain)); return; } }
     if (r < 22 * busy) { const b = pick(buildings.filter(enterable)); walkTo(c, b.doorX + rand(-3, 3), b.doorY, "door"); c.b = b; return; }
     if (r < 32 && byId("merch") && queue.length < 6) { queue.push(c); const q = queueSpot(queue.length - 1); walkTo(c, q.x, q.y, "queue"); return; }
@@ -1316,7 +1328,7 @@
       if (c.family) { c.sc = depthScale(c.y) * c.size; continue; }
       if (c.state === "inside") {
         census.inside++; if (c.b) c.b.inside++;
-        if (c.shelter || weather.kind === "acid") { c.timer = Math.max(c.timer, 0.4); continue; }
+        if (c.shelter || weather.kind === "acid" || weather.kind === "hail" || weather.kind === "crumbstorm" || weather.kind === "static") { c.timer = Math.max(c.timer, 0.4); continue; }
         c.timer -= dt;
         if (c.timer <= 0) {
           if (c.remove) { citizens.splice(i, 1); continue; }
@@ -1327,7 +1339,7 @@
       }
       c.sc = depthScale(c.y) * c.size;
       c.timer -= dt;
-      const sp = c.speed * c.sc * (weather.kind === "rain" ? 1.35 : weather.kind === "acid" || c.goal === "shelter" ? 1.7 : 1) * (c.goal === "dance" ? 1.2 : 1);
+      const sp = c.speed * c.sc * (weather.kind === "rain" || weather.kind === "hail" || weather.kind === "crumbstorm" || weather.kind === "static" ? 1.4 : weather.kind === "acid" || c.goal === "shelter" ? 1.7 : weather.kind === "heatwave" ? 0.62 : weather.kind === "fog" ? 0.72 : weather.kind === "neonrain" ? 1.12 : 1) * (c.goal === "dance" ? 1.2 : 1);
       switch (c.state) {
         case "walk": {
           const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.sqrt(dx * dx + dy * dy);
@@ -1399,6 +1411,9 @@
       }
       /* storm reactions */
       if (storm > 0 && chance(dt * 0.15)) { c.vz = c.z === 0 ? 120 : c.vz; if (chance(0.15)) say(c, pick(LINES.storm), 1.2); }
+      if ((weather.kind === "hail" || weather.kind === "static") && c.z === 0 && chance(dt * 0.22)) { c.vz = rand(110, 200); if (chance(0.12)) say(c, pick(weather.kind === "hail" ? LINES.hail : LINES.staticwx), 1.1); }
+      if (weather.kind === "crumbstorm" && chance(dt * 0.12)) { c.x += rand(-18, 18) * dt * 20; if (chance(0.1)) say(c, pick(LINES.crumbstorm), 1.1); }
+      if (weather.kind === "heatwave" && chance(dt * 0.06)) { if (chance(0.2)) say(c, pick(LINES.heatwave), 1.2); }
     }
     /* keep population near target */
     const active = citizens.length;
@@ -4253,6 +4268,12 @@
   const EVENTS = {
     rain: function () { if (!weather.kind) startWeather("rain"); },
     snow: function () { if (!weather.kind) startWeather("snow"); },
+    crumbstorm: function () { if (!weather.kind) startWeather("crumbstorm"); },
+    fog: function () { if (!weather.kind) startWeather("fog"); },
+    hail: function () { if (!weather.kind) startWeather("hail"); },
+    neonrain: function () { if (!weather.kind) startWeather("neonrain"); },
+    static: function () { if (!weather.kind) startWeather("static"); },
+    heatwave: function () { if (!weather.kind) startWeather("heatwave"); },
     parade: function () {
       const dir = chance(0.5) ? 1 : -1, n = lite ? 5 : 7, s = truckScale();
       for (let i = 0; i < n; i++) spawnTruck(true, dir > 0 ? -140 - i * 112 * s : w + 140 + i * 112 * s, dir);
@@ -4296,7 +4317,11 @@
     if (nextEvent <= 0) {
       nextEvent = rand(14, 24);
       const pool = [["rally", 3], ["parade", 2.4], ["party", 3], ["storm", 2], ["holo", 2], ["family", 3], ["heart", 1.4], ["shower", skyNow.stars > 0.4 ? 1.5 : 0], ["golden", 1]];
-      if (!weather.kind) { pool.push(["rain", 1.6]); pool.push(["snow", 1.5]); pool.push(["acid", 2.4]); }
+      if (!weather.kind) {
+        pool.push(["rain", 1.6]); pool.push(["snow", 1.5]); pool.push(["acid", 2.4]);
+        pool.push(["crumbstorm", 1.3]); pool.push(["fog", 1.2]); pool.push(["hail", 1.2]);
+        pool.push(["neonrain", 1.3]); pool.push(["static", 1.2]); pool.push(["heatwave", 1.2]);
+      }
       let tot = 0; for (let i = 0; i < pool.length; i++) if (pool[i][0] !== lastEventName && !(fam && (pool[i][0] === "family" || pool[i][0] === "heart")) && !(partyT < partyDur && pool[i][0] === "party")) tot += pool[i][1];
       let r = Math.random() * tot;
       for (let i = 0; i < pool.length; i++) {
@@ -4309,7 +4334,7 @@
     if (nextSmall <= 0) {
       nextSmall = rand(2, 5);
       const c = pick(citizens);
-      if (c && c.state !== "inside" && !c.bubble && !c.family) say(c, pick(weather.kind === "acid" ? ["Acid rain!", "Get inside!", "It burns!"] : weather.kind === "rain" ? LINES.rain : weather.kind === "snow" ? LINES.snow : radioOn && chance(0.5) ? LINES.radio : LINES[c.skull ? "skull" : "toast"]));
+      if (c && c.state !== "inside" && !c.bubble && !c.family) say(c, pick(weather.kind === "acid" ? ["Acid rain!", "Get inside!", "It burns!"] : weather.kind === "rain" ? LINES.rain : weather.kind === "snow" ? LINES.snow : weather.kind === "crumbstorm" ? LINES.crumbstorm : weather.kind === "fog" ? LINES.fog : weather.kind === "hail" ? LINES.hail : weather.kind === "neonrain" ? LINES.neonrain : weather.kind === "static" ? LINES.staticwx : weather.kind === "heatwave" ? LINES.heatwave : radioOn && chance(0.5) ? LINES.radio : LINES[c.skull ? "skull" : "toast"]));
       if (chance(0.25)) dropCrumb(w / 2 + rand(-120, 120), L.plaza.y + rand(-20, 30), rand(160, 260), 0);
     }
   }
@@ -6576,6 +6601,435 @@
     drawRoofExtras(b, t);
   };
 
+  /* =====================================================================
+     v10: extra weather events. Rain, crumb snow, acid rain and the glitch
+     storm stay as they were. These six can roll in on the same timer, or
+     be forced with ?weather=name (aliases work) and ToasterTown.startWeather.
+     ?quiet=1 still turns off the random event pool for previews.
+     ===================================================================== */
+  const WX_NEW = { crumbstorm: 1, fog: 1, hail: 1, neonrain: 1, "static": 1, heatwave: 1 };
+  const WX_ALIAS = {
+    crumb: "crumbstorm", crumbs: "crumbstorm", "crumb-storm": "crumbstorm", crumbstorm: "crumbstorm",
+    fog: "fog", glitchfog: "fog", "glitch-fog": "fog", mist: "fog",
+    hail: "hail", toasthail: "hail", "toast-hail": "hail", toast: "hail",
+    neon: "neonrain", neonrain: "neonrain", "neon-rain": "neonrain", goldrain: "neonrain",
+    "static": "static", lightning: "static", staticstorm: "static", "static-lightning": "static", "static-storm": "static",
+    heat: "heatwave", heatwave: "heatwave", butter: "heatwave", butterheatwave: "heatwave", "butter-heatwave": "heatwave",
+    rain: "rain", snow: "snow", acid: "acid"
+  };
+  const WX_LOG = {
+    crumbstorm: "Crumb storm blowing through Toaster Town",
+    fog: "Glitch fog rolling in",
+    hail: "Toast hail! Duck!",
+    neonrain: "Neon rain — the town is glowing",
+    "static": "Static storm! Lights flickering",
+    heatwave: "Butter heatwave. Everything's melting"
+  };
+  const WX_BANNER_KEY = {
+    crumbstorm: "crumbstorm", fog: "fogwx", hail: "hailwx",
+    neonrain: "neonrain", "static": "staticwx", heatwave: "heatwx"
+  };
+  let wxParts = [];
+  let wxBolts = [];
+
+  function normWeather(kind) {
+    if (!kind) return null;
+    const k = String(kind).toLowerCase().trim();
+    return WX_ALIAS[k] || (WX_NEW[k] ? k : k);
+  }
+
+  function bakeWeatherSprites() {
+    if (!S.neon) return;
+    S.neon.crumbstorm = neonText("CRUMB STORM", 16, { color: "#E8B060", core: "#FFF4D0" });
+    S.neon.fogwx = neonText("GLITCH FOG", 16, { color: "#C77BFF", core: "#F3E8FF" });
+    S.neon.hailwx = neonText("TOAST HAIL", 16, { color: "#FFD400", core: "#FFF6C2" });
+    S.neon.neonrain = neonText("NEON RAIN", 16, { color: "#FFD400", core: "#FFF" });
+    S.neon.staticwx = neonText("STATIC STORM", 15, { color: "#7AF0FF", core: "#E8FFFF" });
+    S.neon.heatwx = neonText("BUTTER HEATWAVE", 14, { color: "#FFB000", core: "#FFE7A0" });
+    if (!S.toastHail) {
+      S.toastHail = bake(16, 14, function (g) {
+        g.fillStyle = "#C4843A";
+        g.beginPath(); g.moveTo(3, 4); g.quadraticCurveTo(8, 1, 13, 4); g.lineTo(14, 12); g.lineTo(2, 12); g.closePath(); g.fill();
+        g.fillStyle = "#E8C15A";
+        g.beginPath(); g.moveTo(4.2, 5); g.quadraticCurveTo(8, 3.1, 11.8, 5); g.lineTo(12.4, 11); g.lineTo(3.6, 11); g.closePath(); g.fill();
+        g.fillStyle = "rgba(255,212,0,0.7)";
+        g.beginPath(); g.ellipse(8, 8.2, 3.2, 1.6, 0, 0, TAU); g.fill();
+        g.strokeStyle = "#5A3010"; g.lineWidth = 0.6;
+        g.beginPath(); g.moveTo(3, 4); g.quadraticCurveTo(8, 1, 13, 4); g.lineTo(14, 12); g.lineTo(2, 12); g.closePath(); g.stroke();
+      }, dpr * 1.4);
+    }
+  }
+
+  const _bakeAllSpritesWx = bakeAllSprites;
+  bakeAllSprites = function () {
+    _bakeAllSpritesWx();
+    bakeWeatherSprites();
+  };
+
+  const _lampLevelWx = lampLevel;
+  lampLevel = function () {
+    let v = _lampLevelWx();
+    const k = weather.kind;
+    if (k === "static") {
+      if (Math.random() < 0.18) v *= Math.random() * 0.45;
+      else v *= 0.55 + 0.45 * Math.abs(Math.sin(time * 17));
+    } else if (k === "fog") {
+      v *= 0.45 + 0.2 * Math.sin(time * 3);
+      if (Math.random() < 0.08) v *= 0.3;
+    } else if (k === "neonrain") {
+      v = clamp(v * 1.4 + 0.18 * Math.abs(Math.sin(time * 8)), 0.2, 1);
+    } else if (k === "heatwave") {
+      v = clamp(v * 0.85 + 0.2, 0.2, 1);
+    }
+    return v;
+  };
+
+  function wxFade() {
+    if (!weather.kind) return 0;
+    return Math.max(0, Math.min(1, weather.t / 1.6, (weather.dur - weather.t) / 1.8));
+  }
+
+  function sendSomeInside(frac, lineKey, shelter) {
+    for (let i = 0; i < citizens.length; i++) {
+      const c = citizens[i];
+      if (c.state === "inside" || c.family) continue;
+      if (!chance(frac)) continue;
+      const b = nearestBuilding(c);
+      if (!b) continue;
+      leaveQueue(c); releaseArcade(c);
+      walkTo(c, b.doorX + rand(-6, 6), b.doorY, shelter ? "shelter" : "door");
+      c.b = b;
+      if (shelter) c.shelter = true;
+      if (chance(0.35)) say(c, pick(LINES[lineKey] || LINES.toast), 1.8);
+    }
+    if (frac >= 0.55) {
+      for (let i = 0; i < trucks.length; i++) {
+        const tr = trucks[i];
+        if (tr.parade || tr.off) continue;
+        if (chance(0.55)) { tr.stop = Math.max(tr.stop || 0, 5); tr.pulled = true; }
+      }
+    }
+  }
+
+  function clearWxExtras() {
+    wxParts.length = 0;
+    wxBolts.length = 0;
+    for (let i = 0; i < trucks.length; i++) {
+      if (trucks[i].pulled && weather.kind !== "acid") {
+        trucks[i].pulled = false;
+        if (trucks[i].stop > 1) trucks[i].stop = 0.4;
+      }
+    }
+  }
+
+  function endNewWeather() {
+    if (weather.kind === "hail" || weather.kind === "crumbstorm" || weather.kind === "static") {
+      for (let i = 0; i < citizens.length; i++) {
+        const c = citizens[i];
+        if (c.shelter && c.state === "inside") { c.timer = 0.01; }
+        c.shelter = false;
+      }
+    }
+    clearWxExtras();
+    drops.length = 0;
+  }
+
+  function startNewWeather(kind, dur) {
+    kind = normWeather(kind);
+    if (weather.kind && weather.kind !== kind) {
+      if (weather.kind === "acid") endAcidExits();
+      else endNewWeather();
+    }
+    weather = { kind: kind, t: 0, dur: dur || rand(16, 24) };
+    drops.length = 0;
+    wxParts.length = 0;
+    wxBolts.length = 0;
+    const key = WX_BANNER_KEY[kind];
+    if (key && S.neon[key]) setBanner(S.neon[key], 7);
+    logEvent(WX_LOG[kind] || (kind + " rolls in"));
+    if (kind === "static" || kind === "fog") sfx("glitch");
+    else if (kind === "neonrain" || kind === "heatwave") sfx("ding");
+    else sfx("honk");
+
+    if (kind === "hail") sendSomeInside(0.7, "hail", true);
+    else if (kind === "crumbstorm") sendSomeInside(0.55, "crumbstorm", true);
+    else if (kind === "static") { sendSomeInside(0.6, "staticwx", true); logoGlitch = 1; flashA = 0.55; }
+    else if (kind === "heatwave") sendSomeInside(0.35, "heatwave", false);
+    else if (kind === "neonrain") {
+      logoPulse = 1;
+      for (let i = 0; i < citizens.length; i++) {
+        const c = citizens[i];
+        if (c.state === "inside" || c.family) continue;
+        if (chance(0.45)) { const p = danceSpot(); leaveQueue(c); releaseArcade(c); walkTo(c, p.x, p.y, "dance"); c.timer = rand(6, 12); }
+        if (chance(0.25)) say(c, pick(LINES.neonrain), 2);
+      }
+    } else if (kind === "fog") {
+      logoGlitch = 0.6;
+      for (let i = 0; i < 5; i++) {
+        const c = pick(citizens);
+        if (c && c.state !== "inside") say(c, pick(LINES.fog), 2.2);
+      }
+    }
+  }
+
+  const _startWeather = startWeather;
+  startWeather = function (kind, dur, force) {
+    kind = normWeather(kind);
+    if (!kind) return;
+    if (kind === "storm") { trigger("storm"); return; }
+    if (WX_NEW[kind]) {
+      if (weather.kind && weather.kind === kind && !force) return;
+      startNewWeather(kind, dur);
+      return;
+    }
+    if (force && weather.kind && weather.kind !== kind) {
+      if (weather.kind === "acid") endAcidExits();
+      else endNewWeather();
+      weather = { kind: null, t: 0, dur: 0 };
+    }
+    _startWeather(kind, dur);
+  };
+
+  function seedWx(kind, fade) {
+    const target = (function () {
+      if (kind === "crumbstorm") return (lite ? 90 : 200);
+      if (kind === "hail") return (lite ? 28 : 54);
+      if (kind === "neonrain") return (lite ? 100 : 220);
+      if (kind === "fog") return (lite ? 10 : 18);
+      if (kind === "heatwave") return (lite ? 24 : 48);
+      if (kind === "static") return (lite ? 16 : 28);
+      return 40;
+    })() * Math.max(0, fade) * (reduced ? 0.4 : 1);
+    while (wxParts.length < target) {
+      if (kind === "crumbstorm") {
+        wxParts.push({ x: dropX(), y: rand(-40, h * 0.7), vx: rand(220, 420), vy: rand(30, 90), rot: rand(0, TAU), vr: rand(-6, 6), s: rand(0.7, 1.5), gy: rand(L.hz, h - 70), ph: rand(0, TAU) });
+      } else if (kind === "hail") {
+        wxParts.push({ x: dropX(), y: rand(-h * 0.4, 0), vx: rand(-40, 40), vy: rand(420, 680), rot: rand(0, TAU), vr: rand(-8, 8), s: rand(0.7, 1.5), gy: rand(L.hz + 10, h - 64), bounce: 0 });
+      } else if (kind === "neonrain") {
+        wxParts.push({ x: dropX(), y: rand(-h * 0.3, 0), vy: rand(480, 780), gy: rand(L.hz, h - 70), ph: rand(0, TAU) });
+      } else if (kind === "fog") {
+        wxParts.push({ x: rand(-80, w + 80), y: rand(L.hz * 0.15, h - 80), vx: rand(8, 28) * (chance(0.5) ? 1 : -1), w: rand(160, 360), hh: rand(40, 110), a: rand(0.12, 0.28), ph: rand(0, TAU), tint: chance(0.5) ? 0 : 1 });
+      } else if (kind === "heatwave") {
+        wxParts.push({ x: rand(0, w), y: rand(L.hz * 0.6, h - 50), vy: -rand(12, 32), r: rand(3, 8), life: rand(1.4, 2.8), max: 2.8, ph: rand(0, TAU) });
+      } else if (kind === "static") {
+        wxParts.push({ x: rand(0, w), y: rand(0, h), w: rand(24, 120), hh: rand(2, 8), life: rand(0.05, 0.2), max: 0.2 });
+      }
+    }
+    if (wxParts.length > target + 6) wxParts.length = Math.floor(target);
+  }
+
+  function drawCrumbStorm(dt, fade) {
+    ctx.fillStyle = "rgba(70, 42, 10," + (0.22 * fade) + ")"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(232, 180, 70," + (0.07 * fade) + ")"; ctx.fillRect(0, 0, w, L.hz);
+    /* dust sheets */
+    for (let i = 0; i < 5; i++) {
+      const y = (L.hz * 0.3 + i * 50 + Math.sin(time * 1.4 + i) * 12);
+      ctx.fillStyle = "rgba(200, 150, 60," + (0.05 * fade) + ")";
+      ctx.fillRect(0, y, w, 28);
+    }
+    for (let i = 0; i < wxParts.length; i++) {
+      const d = wxParts[i];
+      d.x += d.vx * dt; d.y += d.vy * dt + Math.sin(time * 3 + d.ph) * 20 * dt;
+      d.rot += d.vr * dt;
+      if (d.x > w + 30 || d.y > d.gy) {
+        if (d.y > d.gy && d.gy > L.regions[0].y0 && chance(0.4)) dropCrumb(d.x, d.gy, rand(80, 180), 0);
+        d.x = rand(-80, 20); d.y = rand(-20, h * 0.75); d.gy = rand(L.hz, h - 70);
+      }
+      ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot);
+      ctx.globalAlpha = fade;
+      ctx.drawImage(S.crumb, -5 * d.s, -5 * d.s, 10 * d.s, 10 * d.s);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawGlitchFog(dt, fade) {
+    ctx.fillStyle = "rgba(8, 6, 16," + (0.28 * fade) + ")"; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < wxParts.length; i++) {
+      const d = wxParts[i];
+      d.x += d.vx * dt; d.y += Math.sin(time * 0.6 + d.ph) * 8 * dt;
+      if (d.x > w + d.w) d.x = -d.w;
+      if (d.x < -d.w) d.x = w + d.w;
+      const g = ctx.createRadialGradient(d.x, d.y, 4, d.x, d.y, d.w * 0.55);
+      if (d.tint) {
+        g.addColorStop(0, "rgba(180, 80, 255," + (d.a * fade) + ")");
+        g.addColorStop(1, "rgba(180, 80, 255,0)");
+      } else {
+        g.addColorStop(0, "rgba(80, 200, 230," + (d.a * fade) + ")");
+        g.addColorStop(1, "rgba(80, 200, 230,0)");
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.w * 0.55, d.hh * 0.7, 0, 0, TAU); ctx.fill();
+    }
+    /* scanline veil */
+    ctx.fillStyle = "rgba(200, 180, 255," + (0.05 * fade) + ")";
+    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    if (chance(dt * 2.2)) {
+      const y = rand(0, h * 0.8), hh = rand(8, 26);
+      ctx.fillStyle = "rgba(255, 80, 220," + (0.18 * fade) + ")";
+      ctx.fillRect(0, y, w, hh);
+      logoGlitch = Math.max(logoGlitch, 0.45);
+    }
+    if (chance(dt * 4) && buildings.length) {
+      const b = pick(buildings); if (b) b.flash = rand(0.2, 0.7);
+    }
+    /* noise dots */
+    ctx.fillStyle = "rgba(255,255,255," + (0.08 * fade) + ")";
+    const n = lite ? 20 : 50;
+    for (let i = 0; i < n; i++) ctx.fillRect(rand(0, w), rand(0, h), 1.5, 1.5);
+  }
+
+  function drawToastHail(dt, fade) {
+    ctx.fillStyle = "rgba(20, 16, 8," + (0.12 * fade) + ")"; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < wxParts.length; i++) {
+      const d = wxParts[i];
+      d.vy += 420 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.vr * dt;
+      if (d.y > d.gy && d.bounce < 2) {
+        d.y = d.gy; d.vy *= -0.35; d.bounce++; d.vx += rand(-40, 40);
+        if (chance(0.5)) dropCrumb(d.x, d.gy, rand(40, 120), 0);
+        if (chance(0.12)) rings.push({ x: d.x, y: d.gy, r: 2, life: 0.28, max: 0.28, sp: 40, col: "rgba(255,212,0,0.7)" });
+      } else if (d.y > h + 20 || (d.bounce >= 2 && d.y > d.gy + 8)) {
+        if (chance(0.4)) dropCrumb(d.x, d.gy, 0, 0);
+        d.x = dropX(); d.y = rand(-80, -10); d.vy = rand(420, 680); d.bounce = 0; d.gy = rand(L.hz + 10, h - 64);
+      }
+      ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot); ctx.globalAlpha = fade;
+      const sc = d.s;
+      ctx.drawImage(S.toastHail, -8 * sc, -7 * sc, 16 * sc, 14 * sc);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawNeonRain(dt, fade) {
+    ctx.fillStyle = "rgba(20, 10, 0," + (0.10 * fade) + ")"; ctx.fillRect(0, 0, w, h);
+    /* wet street sheen */
+    ctx.fillStyle = "rgba(255,212,0," + (0.05 * fade) + ")";
+    ctx.fillRect(0, L.ry - 18, w, 44);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = "rgba(255,212,0,0.55)"; ctx.lineWidth = 1.4; ctx.beginPath();
+    for (let i = 0; i < wxParts.length; i++) {
+      const d = wxParts[i];
+      d.y += d.vy * dt; d.x -= 30 * dt;
+      if (d.y > d.gy) {
+        if (chance(0.3)) rings.push({ x: d.x, y: d.gy, r: 1, life: 0.4, max: 0.4, sp: 28, col: "rgba(255,212,0,0.85)" });
+        d.y = rand(-60, 0); d.x = dropX(); d.gy = rand(L.hz, h - 70);
+      }
+      ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 2, d.y - 16);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,212,0," + (0.06 * fade) + ")"; ctx.fillRect(0, 0, w, L.hz);
+    ctx.globalCompositeOperation = "source-over";
+    if (chance(dt * 0.8)) logoPulse = Math.max(logoPulse, 0.7);
+  }
+
+  function drawStaticStorm(dt, fade) {
+    if (chance(dt * 3.2)) {
+      flashA = rand(0.4, 0.95);
+      logoGlitch = Math.max(logoGlitch, 0.8);
+      wxBolts.push({
+        x: rand(w * 0.1, w * 0.9), y: 0, x2: rand(w * 0.1, w * 0.9), y2: rand(L.hz * 0.7, h * 0.7),
+        life: rand(0.22, 0.42), max: 0.42
+      });
+      if (buildings.length && chance(0.7)) { const b = pick(buildings); b.flash = 1; }
+    }
+    /* dark static wash */
+    ctx.fillStyle = "rgba(4, 8, 16," + (0.22 * fade) + ")"; ctx.fillRect(0, 0, w, h);
+    /* TV snow */
+    ctx.fillStyle = "rgba(230,240,255," + (0.07 * fade) + ")";
+    const n = lite ? 40 : 90;
+    for (let i = 0; i < n; i++) ctx.fillRect(rand(0, w), rand(0, h), rand(1, 3), rand(1, 2));
+    for (let i = wxParts.length - 1; i >= 0; i--) {
+      const d = wxParts[i];
+      d.life -= dt;
+      if (d.life <= 0) { wxParts[i] = { x: rand(0, w), y: rand(0, h), w: rand(24, 140), hh: rand(2, 10), life: rand(0.05, 0.18), max: 0.18 }; continue; }
+      ctx.fillStyle = chance(0.5) ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.35)";
+      ctx.fillRect(d.x, d.y, d.w, d.hh);
+    }
+    /* lightning bolts */
+    for (let i = wxBolts.length - 1; i >= 0; i--) {
+      const b = wxBolts[i];
+      b.life -= dt;
+      if (b.life <= 0) { wxBolts.splice(i, 1); continue; }
+      const a = Math.min(1, b.life * 12) * fade;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = "rgba(255,255,230," + a + ")";
+      ctx.lineWidth = 3.2; ctx.beginPath();
+      let x = b.x, y = b.y;
+      ctx.moveTo(x, y);
+      while (y < b.y2) {
+        y += rand(14, 30);
+        x += rand(-28, 28);
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,212,0," + (0.85 * a) + ")";
+      ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawHeatwave(dt, fade) {
+    ctx.fillStyle = "rgba(90, 50, 0," + (0.16 * fade) + ")"; ctx.fillRect(0, 0, w, h);
+    const hg = ctx.createLinearGradient(0, 0, 0, h);
+    hg.addColorStop(0, "rgba(255,212,0," + (0.08 * fade) + ")");
+    hg.addColorStop(0.55, "rgba(255,170,40," + (0.10 * fade) + ")");
+    hg.addColorStop(1, "rgba(255,120,20," + (0.14 * fade) + ")");
+    ctx.fillStyle = hg; ctx.fillRect(0, 0, w, h);
+    /* heat bands */
+    for (let i = 0; i < 10; i++) {
+      const y = (i / 10) * h + Math.sin(time * 3 + i) * 8;
+      ctx.fillStyle = "rgba(255,220,80," + (0.04 * fade) + ")";
+      ctx.fillRect(0, y, w, 10);
+    }
+    for (let i = wxParts.length - 1; i >= 0; i--) {
+      const d = wxParts[i];
+      d.life -= dt; d.y += d.vy * dt; d.x += Math.sin(time * 2 + d.ph) * 16 * dt;
+      if (d.life <= 0 || d.y < L.hz * 0.2) {
+        wxParts[i] = { x: rand(0, w), y: rand(L.ry, h - 40), vy: -rand(12, 32), r: rand(3, 8), life: rand(1.4, 2.8), max: 2.8, ph: rand(0, TAU) };
+        continue;
+      }
+      const a = Math.min(1, d.life * 2, (d.max - d.life) * 3) * fade;
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.fillStyle = "#FFD400";
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r, d.r * 0.55, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255,240,180,0.7)";
+      ctx.beginPath(); ctx.ellipse(d.x, d.y - 1, d.r * 0.5, d.r * 0.3, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    /* extra steam */
+    if (chance(dt * 6) && smoke.length < (lite ? 24 : 50)) {
+      smoke.push({ x: rand(20, w - 20), y: rand(L.ry - 10, h - 60), r: rand(6, 14), vy: -rand(10, 22), life: rand(0.8, 1.6), max: 1.6, a: 0.35, col: "rgba(255,200,80,0.35)" });
+    }
+  }
+
+  function updateDrawNewWeather(dt) {
+    if (!WX_NEW[weather.kind]) return;
+    weather.t += dt;
+    if (weather.t > weather.dur) {
+      endNewWeather();
+      weather.kind = null;
+      drops.length = 0;
+      return;
+    }
+    const fade = wxFade();
+    const kind = weather.kind;
+    seedWx(kind, fade);
+    if (kind === "crumbstorm") drawCrumbStorm(dt, fade);
+    else if (kind === "fog") drawGlitchFog(dt, fade);
+    else if (kind === "hail") drawToastHail(dt, fade);
+    else if (kind === "neonrain") drawNeonRain(dt, fade);
+    else if (kind === "static") drawStaticStorm(dt, fade);
+    else if (kind === "heatwave") drawHeatwave(dt, fade);
+  }
+
+  const _updateDrawWeather = updateDrawWeather;
+  updateDrawWeather = function (dt) {
+    if (WX_NEW[weather.kind]) { updateDrawNewWeather(dt); return; }
+    _updateDrawWeather(dt);
+  };
+
   /* ---------- audio: radio analyser + ambient synth (off by default) ---------- */
   const FALLBACK_TRACKS = [
     { id: "9ce7aece-669c-4791-bdd2-ff7ccf2d44a3", title: "Four Handles, One Toaster", by: "TherapyToaster", audio: "https://cdn1.suno.ai/9ce7aece-669c-4791-bdd2-ff7ccf2d44a3.mp4" },
@@ -7013,7 +7467,8 @@
   function updateHud(dt, parts) {
     hudAcc += dt; if (hudAcc < 0.25) return; hudAcc = 0;
     elClock.textContent = parts.weekday.toUpperCase() + "  " + parts.hour + ":" + parts.minute + ":" + parts.second + "  NY";
-    const extra = storm > 0 ? " · GLITCH STORM" : weather.kind === "acid" ? " · ACID RAIN" : weather.kind === "rain" ? " · RAIN" : weather.kind === "snow" ? " · CRUMB SNOW" : party > 0.2 ? " · BLOCK PARTY" : radioOn ? " · ON AIR" : "";
+    const WX_HUD = { rain: "RAIN", snow: "CRUMB SNOW", acid: "ACID RAIN", crumbstorm: "CRUMB STORM", fog: "GLITCH FOG", hail: "TOAST HAIL", neonrain: "NEON RAIN", "static": "STATIC STORM", heatwave: "BUTTER HEATWAVE" };
+    const extra = storm > 0 ? " · GLITCH STORM" : (weather.kind && WX_HUD[weather.kind]) ? " · " + WX_HUD[weather.kind] : party > 0.2 ? " · BLOCK PARTY" : radioOn ? " · ON AIR" : "";
     elShift.textContent = shiftNow.name + " · " + skyNow.label + extra;
     const enemies = census.enemies || 0, guestStars = (census.starsOut != null ? census.starsOut : stars.length);
     elCensus.textContent = (isMobile || vw < 700)
@@ -7159,7 +7614,8 @@
   setInterval(loadFeed, 60000);
   window.addEventListener("load", startLoop);
   startLoop();
-  if (forcedEvent) setTimeout(function () { forcedEvent.split(",").forEach(function (n) { trigger(n); }); }, 600);
+  if (forcedEvent) setTimeout(function () { forcedEvent.split(",").forEach(function (n) { trigger(n.trim()); }); }, 600);
+  if (forcedWeather) setTimeout(function () { startWeather(forcedWeather, 28, true); }, 500);
 
   window.ToasterTown = {
     trigger: trigger,
@@ -7172,6 +7628,7 @@
     stats: function () { return { fps: Math.round(fps), quality: quality, citizens: citizens.length, inside: census.inside, trucks: trucks.length, offroad: trucks.filter(function (t) { return !!t.off; }).length, airborne: trucks.filter(function (t) { return t.air; }).length, sky: sky.length, stars: stars.length, enemies: census.enemies || 0, dust: dust.length, crumbs: crumbs.length, bubbles: bubbles.length, weather: weather.kind, w: w, h: h, dpr: dpr, mobile: isMobile }; },
     starList: function () { return stars.map(function (st) { return { id: st.r.id, name: st.r.name, game: st.r.game, role: st.r.role, state: st.state, x: Math.round(st.x), y: Math.round(st.y), h: Math.round(st.H) }; }); },
     startAcid: startAcid,
+    startWeather: startWeather,
     tagAll: function (sec) { for (let i = 0; i < stars.length; i++) if (stars[i].state !== "inside") stars[i].tag = sec || 12; },
     tagEnemies: function (sec) { for (let i = 0; i < stars.length; i++) if (stars[i].state !== "inside" && stars[i].r.role === "enemy") stars[i].tag = sec || 14; },
     layout: function () { return buildings.map(function (b) { return { id: b.id, x: b.x, by: b.by, k: b.k, cw: b.body && b.body.cw, ch: b.body && b.body.ch, x0: b.x0, x1: b.x1, doorX: b.doorX, doorY: b.doorY }; }); },
