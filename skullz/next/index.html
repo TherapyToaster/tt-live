@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.24.0"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="skullz-version" content="0.24.1"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="icon" href="data:,"><title>MR. TOASTY'S NO SIGNAL SKULLZ — Therapy Toaster</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -14771,6 +14771,7 @@ body.touch.playing #hud{
     return site.visible?(2000-d):site.near?(1000-d):(site.canLoad?200-d:-d);
   }
 
+  (function(){const P2=CanvasRenderingContext2D.prototype,_di=P2.drawImage;P2.drawImage=function(src){if(window.__VCAP&&typeof HTMLVideoElement!=='undefined'&&src instanceof HTMLVideoElement){const a=arguments;let x,y,w,h;if(a.length>=9){x=a[5];y=a[6];w=a[7];h=a[8]}else if(a.length>=5){x=a[1];y=a[2];w=a[3];h=a[4]}else{x=a[1];y=a[2];w=src.videoWidth;h=src.videoHeight}window.__VREC={el:src,x,y,w,h,cv:this.canvas};const f=this.fillStyle;this.fillStyle='#050508';this.fillRect(x,y,w,h);this.fillStyle=f;return}return _di.apply(this,arguments)}})();
   function tick(t){
     if(quiet()||typeof state==='undefined'||(state!=='play'&&state!=='tut')){
       for(const id in slots)pauseClip(+id);
@@ -14802,15 +14803,20 @@ body.touch.playing #hud{
     for(const s of ranked){
       const playing=playSet.has(s.clip)&&slots[s.clip]&&slots[s.clip].ready&&!slots[s.clip].el.paused;
       const vt=playing?slots[s.clip].el.currentTime:-1;
-      const due=s.needBake||s.wasPlaying!==playing||(playing&&Math.abs(vt-(s.lastT||0))>=(typeof GLR==='object'&&GLR.active?(s.visible?0.066:0.2):(s.visible?0.04:0.066)))||(!playing&&!s.tex);
+      // v0.24.1: under WebGL, wall videos play as GPU VideoTextures over a bezel baked once (no per-frame canvas copies)
+      const GLV=typeof GLR==='object'&&GLR.active&&GLR.vidOK;
+      const due=GLV?(s.needBake||s.wasPlaying!==playing||(!s.tex&&!s.spec)||(s.spec&&!s.glBaked)||(playing&&s.spec&&!s.spec._vid&&!s.noVid)):
+        (s.needBake||s.wasPlaying!==playing||(playing&&Math.abs(vt-(s.lastT||0))>=(s.visible?0.04:0.066))||(!playing&&!s.tex));
       if(!due)continue;if(bud--<=0)break;
       s.wasPlaying=playing;s.lastT=vt;s.needBake=false;
+      if(GLV){window.__VCAP=1;window.__VREC=null}
       try{
         if(typeof s.bake==='function')s.bake(s,playing);
         else if(s.kind==='wall')bakeWall(s,playing);
         else if(s.kind==='crt')bakeCrt(s,playing);
         else bakeBoard(s,playing);
       }catch(e){/* tainted or missing canvas: leave last / static */}
+      if(GLV){window.__VCAP=0;s.glBaked=1;const R=window.__VREC;if(s.spec){if(playing&&R){const off=(s.rect&&R.cv!==s.cv)?[s.rect.x,s.rect.y]:[0,0];s.spec._vid={el:R.el,x:R.x+off[0],y:R.y+off[1],w:R.w,h:R.h};s.noVid=0}else{s.spec._vid=null;if(playing)s.noVid=1}}}
     }
     lastTick=now;
   }
@@ -17835,7 +17841,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.24.0';
+  const VER='0.24.1';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17960,7 +17966,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.24.0',SAVE='skullz_run_v0220';
+  const VER='0.24.1',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -19152,9 +19158,9 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // becomes a real voxel-extruded mesh of its own sprite, so it still reads as Coty's character. No blood: deaths crumble.
 (function(){
   'use strict';
-  const GLM={VER:'0.24.0'};window.GLM=GLM;
+  const GLM={VER:'0.24.1'};window.GLM=GLM;
   let T3=null,MAT=null,GEO=null;
-  function setup(S){T3=S.THREE;GLM.S=S;MAT=new Map();GEO=new Map()}
+  function setup(S){T3=S.THREE;GLM.S=S;GLM.mob=typeof isMob==='function'&&isMob();MAT=new Map();GEO=new Map()}
   GLM.setup=setup;
   // ---------- helpers ----------
   const col=(hex)=>{const c=new T3.Color();c.setStyle(hex,T3.SRGBColorSpace);return c};
@@ -19275,38 +19281,45 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
   GLM.voxGeo=function(T,o){const key=(o&&o.maxDim||48)+'/'+(o&&o.depth||.5);let m=VC.get(T);if(!m){m=new Map();VC.set(T,m)}let r=m.get(key);if(r)return r;r=buildVox(T,o||{});m.set(key,r);return r};
   function buildVox(T,o){const tw0=T.tw||T.ts||Math.round(Math.sqrt(T.length)),th0=T.th||T.ts||tw0;
     // crop to content bbox
-    let x0=tw0,x1=-1,y0=th0,y1=-1;for(let y=0;y<th0;y++)for(let x=0;x<tw0;x++)if(T[y*tw0+x]>>>24>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+    let x0=tw0,x1=-1,y0=th0,y1=-1,nOn=0,nE=0;const isE=c=>{const r=c&255,g=(c>>>8)&255,b=(c>>>16)&255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx>=225&&mx-mn>=90};
+    for(let y=0;y<th0;y++)for(let x=0;x<tw0;x++){const c=T[y*tw0+x];if(c>>>24>8){nOn++;if(isE(c))nE++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
     if(x1<0)return null;const cw=x1-x0+1,chh=y1-y0+1,md=o.maxDim||48,f=Math.max(1,Math.max(cw,chh)/md),w=Math.max(1,Math.round(cw/f)),h=Math.max(1,Math.round(chh/f));
-    const C=new Uint32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let c=0;for(let k=0;k<4&&!c;k++){const sx=Math.min(x1,x0+Math.floor((x+(k&1?.75:.25))*cw/w)),sy=Math.min(y1,y0+Math.floor((y+(k&2?.75:.25))*chh/h));const v=T[sy*tw0+sx];if(v>>>24>8)c=v}C[y*w+x]=c}
-    // depth field: rounded lathe per row run (k = depth/width)
+    // coverage grid (shape) + the opaque source texel each cell found (side faces sample it)
+    const C=new Uint32Array(w*h),SX=new Float32Array(w*h),SY=new Float32Array(w*h);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){let c=0;for(let k=0;k<9&&!c;k++){const fx=[.5,.2,.8,.2,.8,.5,.5,.2,.8][k],fy=[.5,.2,.2,.8,.8,.2,.8,.5,.5][k];const sx=Math.min(x1,x0+Math.floor((x+fx)*cw/w)),sy=Math.min(y1,y0+Math.floor((y+fy)*chh/h));const v=T[sy*tw0+sx];if(v>>>24>8){c=v;SX[y*w+x]=sx+.5;SY[y*w+x]=sy+.5}}C[y*w+x]=c}
     const D=new Float32Array(w*h),k=o.depth||.5;
     for(let y=0;y<h;y++){let x=0;while(x<w){while(x<w&&!C[y*w+x])x++;if(x>=w)break;const a=x;while(x<w&&C[y*w+x])x++;const b=x,mid=(a+b)/2,hw=(b-a)/2;
       for(let i=a;i<b;i++){const q=(i+.5-mid)/hw;D[y*w+i]=Math.max(.6,Math.round(k*hw*Math.sqrt(Math.max(0,1-q*q))*2+1)/2)}}}
-    // vertical smoothing of depth so silhouettes are round both ways
     const D2=new Float32Array(D);for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!C[y*w+x])continue;let s=0,n=0;for(let d=-1;d<=1;d++){const yy=y+d;if(yy<0||yy>=h||!C[yy*w+x])continue;s+=D[yy*w+x];n++}D2[y*w+x]=Math.round(s/n*2)/2}
-    const P=[],N=[],Cc=[],PE=[],NE=[],CE=[];const tmp=new T3.Color();
-    const isE=c=>{const r=c&255,g=(c>>>8)&255,b=(c>>>16)&255,mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx>=225&&mx-mn>=90};
-    function quad(A,B,Cq,Dq,n,c,dark){const em=isE(c),p=em?PE:P,nn=em?NE:N,cc=em?CE:Cc;tmp.setRGB((c&255)/255*dark,((c>>>8)&255)/255*dark,((c>>>16)&255)/255*dark,T3.SRGBColorSpace);
-      for(const v of[A,B,Cq,A,Cq,Dq]){p.push(v[0],v[1],v[2]);nn.push(n[0],n[1],n[2]);cc.push(tmp.r,tmp.g,tmp.b)}}
+    // v0.24.1: every face is textured from the FULL-RES sprite (front/back = exact texel rect, sides = the cell's texel); vertex colour = shading only
+    const P=[],N=[],Cc=[],U=[];const su=v=>v/tw0,sv=v=>1-v/th0;
+    function quad(A,B,Cq,Dq,n,kk,uv){const vs=[A,B,Cq,A,Cq,Dq],us=[uv[0],uv[1],uv[2],uv[0],uv[2],uv[3]];for(let i=0;i<6;i++){P.push(vs[i][0],vs[i][1],vs[i][2]);N.push(n[0],n[1],n[2]);Cc.push(kk,kk,kk);U.push(us[i][0],us[i][1])}}
     const dep=(x,y)=>x<0||y<0||x>=w||y>=h?0:(C[y*w+x]?D2[y*w+x]:0);
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const c=C[y*w+x];if(!c)continue;const d=D2[y*w+x],X=x-w/2,Y=h-1-y;const bc=o.back?o.back(c):(((c&0xfefefe)>>>1)|0xff000000)>>>0;
-      quad([X,Y,d],[X+1,Y,d],[X+1,Y+1,d],[X,Y+1,d],[0,0,1],c,1);
-      quad([X+1,Y,-d],[X,Y,-d],[X,Y+1,-d],[X+1,Y+1,-d],[0,0,-1],bc,.85);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!C[y*w+x])continue;const d=D2[y*w+x],X=x-w/2,Y=h-1-y;
+      const uL=su(x0+x*cw/w),uR=su(x0+(x+1)*cw/w),vT=sv(y0+y*chh/h),vB=sv(y0+(y+1)*chh/h),cu=su(SX[y*w+x]),cv=sv(SY[y*w+x]),cc=[[cu,cv],[cu,cv],[cu,cv],[cu,cv]];
+      quad([X,Y,d],[X+1,Y,d],[X+1,Y+1,d],[X,Y+1,d],[0,0,1],1,[[uL,vB],[uR,vB],[uR,vT],[uL,vT]]);
+      quad([X+1,Y,-d],[X,Y,-d],[X,Y+1,-d],[X+1,Y+1,-d],[0,0,-1],.72,[[uR,vB],[uL,vB],[uL,vT],[uR,vT]]);
       const l=dep(x-1,y),r2=dep(x+1,y),u=dep(x,y-1),dn=dep(x,y+1);
-      if(l<d){quad([X,Y,-d],[X,Y,d],[X,Y+1,d],[X,Y+1,-d],[-1,0,0],c,.78);}
-      if(r2<d){quad([X+1,Y,d],[X+1,Y,-d],[X+1,Y+1,-d],[X+1,Y+1,d],[1,0,0],c,.78);}
-      if(u<d){quad([X,Y+1,d],[X+1,Y+1,d],[X+1,Y+1,-d],[X,Y+1,-d],[0,1,0],c,1.05);}
-      if(dn<d){quad([X,Y,-d],[X+1,Y,-d],[X+1,Y,d],[X,Y,d],[0,-1,0],c,.6);}
+      if(l<d)quad([X,Y,-d],[X,Y,d],[X,Y+1,d],[X,Y+1,-d],[-1,0,0],.8,cc);
+      if(r2<d)quad([X+1,Y,d],[X+1,Y,-d],[X+1,Y+1,-d],[X+1,Y+1,d],[1,0,0],.8,cc);
+      if(u<d)quad([X,Y+1,d],[X+1,Y+1,d],[X+1,Y+1,-d],[X,Y+1,-d],[0,1,0],1.02,cc);
+      if(dn<d)quad([X,Y,-d],[X+1,Y,-d],[X+1,Y,d],[X,Y,d],[0,-1,0],.62,cc);
     }
-    // art that is mostly bright/saturated (e.g. Yellow Blankey) must not turn into one bloom blob: keep emissive only for accents
-    if(PE.length>(P.length+PE.length)*.18){P.push(...PE);N.push(...NE);Cc.push(...CE);PE.length=0;NE.length=0;CE.length=0}
-    const mk=(p,n,cc)=>{if(!p.length)return null;const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));g.setAttribute('normal',new T3.Float32BufferAttribute(n,3));g.setAttribute('color',new T3.Float32BufferAttribute(cc,3));g.computeBoundingSphere();return g};
-    return{g:mk(P,N,Cc),ge:mk(PE,NE,CE),w,h,f:cw/w,tw0,th0,cw,chh,y1b:th0-1-y1}}
+    const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.setAttribute('normal',new T3.Float32BufferAttribute(N,3));g.setAttribute('color',new T3.Float32BufferAttribute(Cc,3));g.setAttribute('uv',new T3.Float32BufferAttribute(U,2));g.computeBoundingSphere();
+    return{g,ge:null,w,h,f:cw/w,tw0,th0,cw,chh,y1b:th0-1-y1,efrac:nOn?nE/nOn:0}}
   // sprite colours carry a share of self-light (the 2D sprites were near-fullbright) so art reads in dark rooms
-  GLM.vemis=function(m,k){k=k==null?.38:k;m.userData.vemis=k;m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance += vColor.rgb * '+k.toFixed(3)+';\n#endif')};m.customProgramCacheKey=()=>'vemis'+k;return m};
-  let VMAT=null,VMATE=null;
-  GLM.voxMesh=function(T,o){const r=GLM.voxGeo(T,o);if(!r||(!r.g&&!r.ge))return null;if(!VMAT){VMAT=new T3.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.04,flatShading:true});GLM.vemis(VMAT);VMATE=new T3.MeshBasicMaterial({vertexColors:true,color:new T3.Color(1.5,1.5,1.5)})}
-    const obj=new T3.Group();if(r.g){const m=new T3.Mesh(r.g,(o&&o.mat)||VMAT);m.castShadow=true;m.receiveShadow=true;obj.add(m)}if(r.ge)obj.add(new T3.Mesh(r.ge,VMATE));return{obj,w:r.w,h:r.h,y0:0,info:r}};
+  GLM.vemis=function(m,k){k=k==null?.38:k;m.userData.vemis=k;m.userData.reshader=c=>GLM.vemis(c,k);m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance += vColor.rgb * '+k.toFixed(3)+';\n#endif')};m.customProgramCacheKey=()=>'vemis'+k;return m};
+  // textured-extrusion shading: base self-light + clamped glow only on small saturated accents (eyes, LEDs) -> no bloom blobs
+  GLM.voxShade=function(m,VE,AE){m.userData.reshader=c=>GLM.voxShade(c,VE,AE);m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec3 cc=diffuseColor.rgb;float mx=max(cc.r,max(cc.g,cc.b)),mn=min(cc.r,min(cc.g,cc.b));float acc=smoothstep(.62,.8,mx)*smoothstep(.3,.5,mx-mn);totalEmissiveRadiance+=min(cc*('+VE.toFixed(3)+'+acc*'+AE.toFixed(3)+'),vec3(.85));}')};m.customProgramCacheKey=()=>'vx'+VE+'/'+AE;return m};
+  const STX=new WeakMap(),SMAT=new WeakMap();
+  function spriteTex(T,tw,th){let t=STX.get(T);if(t)return t;const n=tw*th,d=new Uint8Array(n*4),src=new Uint32Array(n);src.set(T.subarray?T.subarray(0,n):T);
+    // bleed colour into transparent texels (no dark fringes in mips), then flip rows for GL
+    const A=new Uint32Array(src);for(let pass=0;pass<3;pass++){const B=new Uint32Array(A);for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const i=y*tw+x;if(A[i]>>>24>8||(A[i]&0xffffff))continue;const nb=[x>0?A[i-1]:0,x<tw-1?A[i+1]:0,y>0?A[i-tw]:0,y<th-1?A[i+tw]:0];for(const v of nb)if(v&0xffffff){B[i]=(v&0xffffff)>>>0;break}}A.set(B)}
+    for(let y=0;y<th;y++)for(let x=0;x<tw;x++){const v=A[y*tw+x],a=src[y*tw+x]>>>24,o=((th-1-y)*tw+x)*4;d[o]=v&255;d[o+1]=(v>>>8)&255;d[o+2]=(v>>>16)&255;d[o+3]=a>8?255:0}
+    t=new T3.DataTexture(d,tw,th,T3.RGBAFormat);t.colorSpace=T3.SRGBColorSpace;t.magFilter=T3.NearestFilter;t.minFilter=T3.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;STX.set(T,t);return t}
+  GLM.voxMesh=function(T,o){const r=GLM.voxGeo(T,o);if(!r||!r.g)return null;let m=(o&&o.mat)||SMAT.get(T);
+    if(!m){m=new T3.MeshStandardMaterial({map:spriteTex(T,r.tw0,r.th0),vertexColors:true,alphaTest:.5,roughness:.62,metalness:.04});GLM.voxShade(m,.34,r.efrac>.18?0:.55);SMAT.set(T,m)}
+    const obj=new T3.Group();const me=new T3.Mesh(r.g,m);me.castShadow=true;me.receiveShadow=true;obj.add(me);return{obj,w:r.w,h:r.h,y0:0,info:r}};
   // generic voxel rig: art split into 3 bands (head / body / legs) that bob & sway independently
   function voxRig(T,s,o){o=o||{};const vm=GLM.voxMesh(T,{maxDim:o.maxDim||48,depth:o.depth||.5});if(!vm)return null;const info=vm.info;
     // world size: sprite drawn into an s x s square; content occupies cw/tw0 of it
@@ -19332,28 +19345,50 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
     if(glow.length){const g=BU.mergeGeometries(glow,false);if(g){if(!BAKEG)BAKEG=new T3.MeshBasicMaterial({vertexColors:true});out.add(new T3.Mesh(g,BAKEG))}}
     for(const o of keep){tmp.multiplyMatrices(inv,o.matrixWorld);const c=o.clone();c.matrixAutoUpdate=true;tmp.decompose(c.position,c.quaternion,c.scale);out.add(c)}
     return out};
+
+  // ---------- merge a rig's static parts: run its animation through a few poses, find meshes that never move relative to
+  // their parent, and fold them into one vertex-coloured mesh per (parent, material group). Animated parts stay separate.
+  GLM.mergeRig=function(rig){if(!rig||!rig.root||!rig.anim||rig.kind==='vox')return rig;const nodes=[];rig.root.traverse(o=>nodes.push(o));
+    const snap=nodes.map(o=>[o.position.clone(),o.quaternion.clone(),o.scale.clone(),o.visible]),moved=new Set();
+    const sts=[{t:0,mv:1,ph:.7,atk:0,hit:0,dead:0,dt:.016},{t:420,mv:1,ph:2.1,atk:1,hit:0,dead:0,dt:.016},{t:910,mv:0,ph:3.9,atk:.5,hit:1,dead:0,dt:.016},{t:1333,mv:1,ph:5.3,atk:.2,hit:.5,dead:0,dt:.016},{t:2000,mv:.5,ph:1.4,atk:0,hit:0,dead:0,dt:.05}];
+    for(const st of sts){try{rig.anim(st)}catch(e){}nodes.forEach((o,i)=>{const q=snap[i];if(o.position.distanceToSquared(q[0])>1e-10||Math.abs(o.quaternion.dot(q[1]))<1-1e-7||o.scale.distanceToSquared(q[2])>1e-10||o.visible!==q[3])moved.add(o)})}
+    nodes.forEach((o,i)=>{const q=snap[i];o.position.copy(q[0]);o.quaternion.copy(q[1]);o.scale.copy(q[2]);o.visible=q[3]});
+    const BU=GLM.S.BufferGeometryUtils;let before=0,after=0;
+    for(const Nd of nodes){if(Nd.isMesh)continue;const kids=Nd.children.filter(c=>c.isMesh&&!c.children.length&&!moved.has(c)&&c.material&&!Array.isArray(c.material)&&!c.material.map&&!c.material.transparent&&!c.geometry.attributes.color&&(c.material.isMeshStandardMaterial||c.material.isMeshBasicMaterial));
+      if(kids.length<2)continue;const groups=new Map();
+      for(const c of kids){c.updateMatrix();let g=c.geometry.index?c.geometry.toNonIndexed():c.geometry.clone();for(const k of Object.keys(g.attributes))if(k!=='position'&&k!=='normal')g.deleteAttribute(k);g.applyMatrix4(c.matrix);
+        const m=c.material,n=g.attributes.position.count,a=new Float32Array(n*3);let glow=m.isMeshBasicMaterial,col=m.color;
+        if(!glow&&m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)*(m.emissiveIntensity||0)>.15){glow=true;col=m.emissive.clone().multiplyScalar(m.emissiveIntensity||1)}
+        for(let i=0;i<n;i++){a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b}g.setAttribute('color',new T3.BufferAttribute(a,3));
+        const key=glow?'glow':(Math.round((m.roughness??.6)*10)/10)+'/'+(Math.round((m.metalness??0)*10)/10);let L=groups.get(key);if(!L){L={list:[],m,glow};groups.set(key,L)}L.list.push(g)}
+      for(const c of kids)Nd.remove(c);before+=kids.length;
+      for(const[key,L]of groups){const g=BU.mergeGeometries(L.list,false);if(!g)continue;const mm=L.glow?new T3.MeshBasicMaterial({vertexColors:true}):new T3.MeshStandardMaterial({vertexColors:true,roughness:L.m.roughness??.6,metalness:L.m.metalness??0});
+        const me=new T3.Mesh(g,mm);me.castShadow=me.receiveShadow=true;Nd.add(me);after++}}
+    rig.merged=[before,after];return rig};
+  // v0.24.1: textured full-res extrusion beats the primitive builds for these (side-by-side vs v0.23 + procedural); keep hand-built rigs for the 3 small critters
+  GLM.VOXTYPES=new Set(['burnt','bomber','mimic','skull','antenna','perch','toaster']);
   // ---------- enemy factory ----------
   const SKEL={skull:{skull:'#b490a3',bone:'#aca393',eye:'#ff3fd0'},antenna:{skull:'#a0a3a9',bone:'#93969c',eye:'#00f0ff',antenna:1},perch:{skull:'#a0a3a9',bone:'#93969c',eye:'#00f0ff',antenna:1},
     crumbling:{skull:'#ad864c',bone:'#a06b21',joint:'#865419',eye:'#ffb000'},brawler:{skull:'#b9b0a0',bone:'#a69c8c',eye:'#ff2a60'},ember:{skull:'#2e1c19',bone:'#3b2620',eye:'#ff7a00',horns:'#21140c'},
     hallu:{skull:'#cc7cb9',bone:'#a086b9',eye:'#00f0ff'},fakecrew:{skull:'#b5a666',bone:'#a09359',eye:'#ff0040'},minion:{skull:'#c093b9',bone:'#ac93ac',eye:'#ff00c8'}};
   GLM.enemy=function(e,T){const k=e.type||(e.D&&e.D.spr)||'';const tk=e.D&&Object.keys(ENEMIES).find(n=>ENEMIES[n]===e.D)||k;let rig=null;
-    try{
+    const FV=GLM.forceVox||GLM.VOXTYPES;try{if(FV&&FV.has(tk))throw 'vox';
       if(tk==='lilskull')rig=lilskull();else if(tk==='crumbrat')rig=crumbrat();else if(tk==='buttermite')rig=buttermite();
       else if(tk==='toaster')rig=toaster();else if(tk==='burnt')rig=burnt();else if(tk==='bomber')rig=bomber();else if(tk==='mimic')rig=mimic();
       else if(SKEL[tk]&&(tk==='skull'||tk==='antenna'||tk==='perch'))rig=skeleton(SKEL[tk]);
-    }catch(err){console.error('glm enemy',tk,err);rig=null}
+    }catch(err){if(err!=='vox')console.error('glm enemy',tk,err);rig=null}
     let scaleTo=null;
     if(rig){const s=(e.s||e.D&&e.D.s||.6);scaleTo=s*1.25/rig.h;if(tk==='lilskull'||tk==='crumbrat'||tk==='buttermite')scaleTo=s*.55/rig.h*(tk==='crumbrat'?1.4:1.1);rig.root.scale.setScalar(scaleTo);rig.kind='model'}
-    else if(T){rig=voxRig(T,e.s||.6,{maxDim:e.t==='boss'?72:60,depth:.55});if(rig)rig.kind='vox'}
-    if(rig){rig.tk=tk;rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){o.material=(m0=>{const c=m0.clone();if(m0.userData.vemis!=null)GLM.vemis(c,m0.userData.vemis);return c})(o.material);o.userData.m0=o.material.emissive.clone()}})}
+    else if(T){rig=voxRig(T,e.s||.6,{maxDim:(e.t==='boss'?112:96)*(GLM.mob?.67:1)|0,depth:.55});if(rig)rig.kind='vox'}
+    if(rig){rig.tk=tk;try{GLM.mergeRig(rig)}catch(err){console.warn('mergeRig',err)}rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){o.material=(m0=>{const c=m0.clone();if(m0.userData.reshader)m0.userData.reshader(c);return c})(o.material);o.userData.m0=o.material.emissive.clone()}})}
     return rig};
   const BOSSB={fat:{torso:'#ff4fa0',legs:'#2a2a3a',arms:'#f2e0d0'},toasty:{torso:'#1a1a1a',legs:'#1a1a1a',arms:'#d4a017'},triggered:{torso:'#111',legs:'#111',arms:'#f0d8c0'},
     blankey:{torso:'#5a2a8a',legs:'#2a2050',arms:'#ffd400'},nit:{torso:'#1a1408',legs:'#1a1408',arms:'#d4a017'},glitch:{torso:'#202028',legs:'#101018',arms:'#00f0ff'}};
   GLM.boss=function(e,T){const id=e.B&&e.B.id;let rig=null;
-    try{if(id==='pale')rig=skeleton({skull:'#f4f8ff',bone:'#e8eef8',joint:'#d8e0f0',eye:'#00f0ff'});
+    try{if(id==='pale'&&GLM.paleRig)rig=skeleton({skull:'#f4f8ff',bone:'#e8eef8',joint:'#d8e0f0',eye:'#00f0ff'});
       }catch(err){console.error('glm boss',id,err)}
-    if(!rig&&T)rig=voxRig(T,e.s||1.2,{maxDim:72,depth:.62});
-    if(rig){const s=(e.s||1.2);rig.root.scale.multiplyScalar(Math.min(s*1.7,2.3)/rig.h);rig.kind='boss';rig.tk=id;rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){o.material=(m0=>{const c=m0.clone();if(m0.userData.vemis!=null)GLM.vemis(c,m0.userData.vemis);return c})(o.material);o.userData.m0=o.material.emissive.clone()}})}
+    if(!rig&&T)rig=voxRig(T,e.s||1.2,{maxDim:(GLM.mob?80:112),depth:.62});
+    if(rig){const s=(e.s||1.2);rig.root.scale.multiplyScalar(Math.min(s*1.5,1.95)/rig.h);rig.kind='boss';rig.tk=id;if(id==='pale')try{GLM.mergeRig(rig)}catch(err){}rig.root.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){o.material=(m0=>{const c=m0.clone();if(m0.userData.reshader)m0.userData.reshader(c);return c})(o.material);o.userData.m0=o.material.emissive.clone()}})}
     return rig};
   GLM.deathAnim=deathAnim;
   // ---------- gun: detailed low-poly rifle + MR. TOASTY gloves (built facing -Z, for the gun camera) ----------
@@ -19437,7 +19472,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // renderer keeps running. Kill switch: localStorage skullz_gl=0 or ?gl=0. CLOSE stays 1.15, no crosshair, no shake.
 (function(){
   'use strict';
-  const GLR={VER:'0.24.0',active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
+  const GLR={VER:'0.24.1',active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
   let want=true;try{if(localStorage.getItem('skullz_gl')==='0')want=false;if(/[?&]gl=0/.test(location.search))want=false;if(/[?&]gl=1/.test(location.search)){want=true;GLR.forced=true}}catch(e){}
   const isMob=()=>document.body&&document.body.classList.contains('touch')||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
   let floorSlow=0,S,T3,R,scene,cam,gunScene,gunCam,composer,bloom,rpGun,glc,hemi,lantern,LP=[],gunRig,gunLight,gunKey,gunFill,levelG,skyM,floorM,ceilM,partsN,partsG,sunShadow;
@@ -19449,7 +19484,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
     R=new T3.WebGLRenderer({canvas:glc,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false});
     if(!R.getContext())throw new Error('no webgl');
     R.outputColorSpace=T3.SRGBColorSpace;R.toneMapping=T3.ACESFilmicToneMapping;R.toneMappingExposure=1.08;R.shadowMap.enabled=!isMob();R.shadowMap.type=T3.PCFSoftShadowMap;
-    GLR.tier=isMob()?1:2;GLR.startTier=GLR.tier;
+    GLR.tier=isMob()?1:2;GLR.startTier=GLR.tier;GLR.vidOK=true;
     scene=new T3.Scene();scene.fog=new T3.Fog(0x000000,2,16);
     cam=new T3.PerspectiveCamera(53.13,2,.04,80);cam.rotation.order='YXZ';scene.add(cam);
     hemi=new T3.HemisphereLight(0xbfc8ff,0x40302a,.55);scene.add(hemi);
@@ -19471,7 +19506,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
       const pan=(x,y,z,w,h,c)=>{const m=new T3.Mesh(new T3.PlaneGeometry(w,h),new T3.MeshBasicMaterial({color:c,side:T3.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};pan(0,8,0,6,6,new T3.Color(5,4.8,4.4));pan(7,3,-3,3,5,new T3.Color(3.2,2.2,1.2));pan(-7,2,2,3,5,new T3.Color(.8,2.4,3.6));pan(0,2,8,5,3,new T3.Color(2.4,1,3));
       const envT=pm.fromScene(es,.03).texture;gunScene.environment=envT;gunScene.environmentIntensity=.5;scene.environment=envT;scene.environmentIntensity=.32;GLR.env=envT;pm.dispose()}catch(e){console.warn('env',e)}
     composer=new S.EffectComposer(R);composer.addPass(new S.RenderPass(scene,cam));rpGun=new S.RenderPass(gunScene,gunCam);rpGun.clear=false;rpGun.clearDepth=true;composer.addPass(rpGun);
-    bloom=new S.UnrealBloomPass(new T3.Vector2(256,128),.55,.5,.86);composer.addPass(bloom);composer.addPass(new S.OutputPass());
+    bloom=new S.UnrealBloomPass(new T3.Vector2(256,128),.5,.45,.92);composer.addPass(bloom);composer.addPass(new S.OutputPass());
     GLR.ready=true;GLR.active=true;GLR.dirty=true;
     if(typeof TT==='object')TT.gl=GLR;
     window.addEventListener('resize',()=>{GLR.resized=1});
@@ -19539,7 +19574,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
       zbuf[x]=side?sdy-ddy:sdx-ddx;ZN[x]=1e9}}
   // ---------- entities ----------
   const RIG=new Map(),PK=new Map(),PR=new Map(),PJ=new Map(),FXS=[];let lastT=0;
-  const liveSet=new Set();GLR.dbg={RIG,PK,PR};
+  const liveSet=new Set();const VTX=new WeakMap();GLR.dbg={RIG,PK,PR};
   function texOfEnemy(e,t){if(e.t=='boss'){const ph=e.B.phases[e.phase||0];return(typeof bossTex==='function'&&bossTex(e,t))||SPR[ph.spr]}const set=typeof ANIM!=='undefined'&&ANIM[e.D.spr];return set&&set.idle?set.idle[0]:SPR[e.D.spr]}
   function syncEnemies(t,dt){liveSet.clear();
     for(const e of ents){if(e.t=='boss'&&e.freed&&e.B.finale&&P.freedT<=1.2)continue;liveSet.add(e);let r=RIG.get(e);
@@ -19557,7 +19592,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
       const st={t,mv:moving?1:0,ph:r.ph,atk:r.atk,hit:r.hit,dead:r.dead,dt};try{r.anim&&r.anim(st)}catch(err){}
       GLM.deathAnim(r,st);r.root.visible=r.dead<1.6;
       // hit react: warm gold flash; elites carry a faint aura of their colour
-      const hk=r.hit;if(hk>0||r._hk>0||e.elite){r._hk=hk;const ec=e.elite?e.elite.col:null;r.root.traverse(o=>{const m=o.material;if(!m||!m.isMeshStandardMaterial||!o.userData.m0)return;m.emissive.copy(o.userData.m0);if(ec){if(!o.userData.ec){o.userData.ec=new T3.Color();o.userData.ec.setStyle(ec,T3.SRGBColorSpace)}m.emissive.lerp(o.userData.ec,.22)}if(hk>0)m.emissive.lerp(GOLDC(),hk*.75)})}
+      const hk=r.hit;if(hk>0||r._hk>0||e.elite){r._hk=hk;const ec=e.elite?e.elite.col:null;r.root.traverse(o=>{const m=o.material;if(!m||!m.isMeshStandardMaterial||!o.userData.m0)return;m.emissive.copy(o.userData.m0);if(ec){if(!o.userData.ec){o.userData.ec=new T3.Color();o.userData.ec.setStyle(ec,T3.SRGBColorSpace)}m.emissive.lerp(o.userData.ec,.1)}if(hk>0)m.emissive.lerp(GOLDC(),hk*.75)})}
     }
     for(const[e,r]of RIG)if(!liveSet.has(e)){if(r.root)scene.remove(r.root);RIG.delete(e)}}
   function cullPass(){let nr=0;for(const[e,r]of RIG){if(!r.root)continue;const v=visOK(e.x,e.y);r.root.visible=r.root.visible&&v;const near=v&&Math.hypot(e.x-P.x,e.y-P.y)<6;if(r._sh!==near){r._sh=near;r.root.traverse(o=>{if(o.isMesh)o.castShadow=near})}}
@@ -19606,13 +19641,21 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
   function syncSpecs(t){for(const r of LV.specs){const Sp=r.S;const d=Math.abs(r.m.position.x-P.x)+Math.abs(r.m.position.z-P.y);const vis=d<16&&WSPEC.get(r.c)===Sp;r.m.visible=vis;if(!vis)continue;
       const B=Sp.Ts.length>1?Sp.Ts[(((t/Sp.ms)|0)+(Sp.ph||0))%Sp.Ts.length]:Sp.Ts[0];if(B===r.last)continue;r.last=B;const[w,h]=dims(B);
       if(!r.tex||r.tex.image.width!==w||r.tex.image.height!==h){if(r.tex)r.tex.dispose();r.tex=dataTex(B,w,h,{opaque:1,flip:1});r.tex.generateMipmaps=false;r.tex.minFilter=T3.LinearFilter;
-        r.m.material=new T3.MeshStandardMaterial({map:r.tex,emissiveMap:r.tex,emissive:new T3.Color(1,1,1),emissiveIntensity:Sp.lit?.95:.42,roughness:.45,metalness:0,polygonOffset:true,polygonOffsetFactor:-1})}
+        r.m.material=new T3.MeshStandardMaterial({map:r.tex,emissiveMap:r.tex,emissive:new T3.Color(1,1,1),emissiveIntensity:Sp.lit?.45:.26,roughness:.82,metalness:0,envMapIntensity:.25,polygonOffset:true,polygonOffsetFactor:-1})}
       else{const d8=r.tex.image.data,src=new Uint8Array(B.buffer,B.byteOffset,w*h*4);for(let y=0;y<h;y++)d8.set(src.subarray((h-1-y)*w*4,(h-y)*w*4),y*w*4);for(let i=3;i<d8.length;i+=4)d8[i]=255;r.tex.needsUpdate=true}}
+    for(const r of LV.specs){const V=r.S._vid;const want=V&&r.m.visible&&V.el&&V.el.readyState>=2&&!V.el.paused;
+      if(!want){if(r.vm)r.vm.visible=false;continue}
+      const[tw,th]=dims(r.S.Ts[0]);const key=V.el.src+'|'+V.x+','+V.y+','+V.w+','+V.h+'|'+tw+'x'+th;
+      if(!r.vm||r.vkey!==key){if(r.vm){r.m.remove(r.vm);r.vm.geometry.dispose();r.vm.material.dispose()}
+        let vt=VTX.get(V.el);if(!vt){vt=new T3.VideoTexture(V.el);vt.colorSpace=T3.SRGBColorSpace;vt.minFilter=T3.LinearFilter;vt.generateMipmaps=false;VTX.set(V.el,vt)}
+        const pw=V.w/tw,ph=V.h/th;r.vm=new T3.Mesh(new T3.PlaneGeometry(pw,ph),new T3.MeshBasicMaterial({map:vt,color:new T3.Color(.82,.82,.82),polygonOffset:true,polygonOffsetFactor:-2}));
+        r.vm.position.set((V.x+V.w/2)/tw-.5,.5-(V.y+V.h/2)/th,.004);r.m.add(r.vm);r.vkey=key;GLR.stats.vtex=(GLR.stats.vtex||0)+1}
+      r.vm.visible=true}
     if(LV.floor&&CUR.floor.fr.length>1){const F=CUR.floor,fq=(t/F.ms)|0,fi=F.seq?F.seq[fq%F.seq.length]:fq%F.fr.length;if(fi!==LV.floorF){LV.floorF=fi;const tx=floorM.map;tx.image.data.set(new Uint8Array(lutTex(F,fi).buffer));tx.needsUpdate=true}}
     for(const d of LV.doors){if(!d.m)continue;const op=OPENING.get(d.i)||0;d.m.position.y=WALLH/2-op;d.m.visible=map[d.i]>0}}
   // ---------- gun ----------
   let gunT=0,gunW=-1;
-  function syncGun(t,rdt){const w=WEAPONS[P.w]||{};gunT+=rdt;const g=gunRig;g.root.visible=!GLR.noGun;if(gunW!==P.w){gunW=P.w;const fc=new T3.Color();fc.setStyle((w.flash&&w.flash.c)||'#ff8a00',T3.SRGBColorSpace);g.flashCol=fc;
+  function syncGun(t,rdt){const w=WEAPONS[P.w]||{};gunT+=rdt;const g=gunRig;g.root.visible=!GLR.noGun&&!!GLR.gun3d;rpGun.enabled=!!GLR.gun3d;if(!GLR.gun3d)return;if(gunW!==P.w){gunW=P.w;const fc=new T3.Color();fc.setStyle((w.flash&&w.flash.c)||'#ff8a00',T3.SRGBColorSpace);g.flashCol=fc;
       // per-weapon proportions
       const id=w.id||'';g.body.scale.set(1,1,id==='shotgun'?1.08:id==='smg'?.82:id==='rail'?1.18:id==='chain'?1.12:1);g.glowA.color.copy(fc).multiplyScalar(2.2);gunLight.color.copy(fc);
       g.body.visible=w.kind!=='melee'}
@@ -19625,7 +19668,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
     const lit=AL.length&&lightAt(P.x,P.y);gunFill.position.set(.3,.4,0);gunFill.color.setRGB(Math.min(1,.4+LT[0]/300),Math.min(1,.4+LT[1]/300),Math.min(1,.4+LT[2]/300));gunFill.intensity=lit?1.4:.3;
     gunCam.aspect=glc.width/glc.height;gunCam.updateProjectionMatrix()}
   // ---------- per frame ----------
-  let fpsT=0,fpsN=0,slow=0,slowN=0,cool=0,lastFrame=0;
+  let fpsT=0,fpsN=0,slow=0,slowN=0,cool=0,lastFrame=0,upT=0;
   function sizeTo(){const k=GLR.tier>=2?(isMob()?1.5:1.75):GLR.tier>=1?1.2:.8,dpr=Math.min(2,window.devicePixelRatio||1);const bw=Math.round(W*k*Math.min(dpr,1.5)),bh=Math.round(H*k*Math.min(dpr,1.5));
     if(glc.width!==bw||glc.height!==bh||GLR.resized){R.setPixelRatio(1);R.setSize(bw,bh,false);composer.setSize(bw,bh);bloom.resolution.set(bw/2,bh/2);GLR.resized=0}
     const cs=getComputedStyle(cv);const st=glc.style;for(const k2 of['position','left','top','right','bottom','width','height','objectFit','objectPosition','transform'])if(st[k2]!==cs[k2])st[k2]=cs[k2];st.zIndex=cs.zIndex;st.imageRendering='auto';st.display='block'}
@@ -19638,12 +19681,12 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
     const PF=GLR.prof||(GLR.prof={});let _pt=performance.now();const pf=k=>{const n=performance.now(),d=n-_pt;_pt=n;const e=PF[k]||(PF[k]={max:0,sum:0,n:0});if(d>e.max)e.max=d;e.sum+=d;e.n++};
     syncEnemies(t,dt);pf('ene');syncProps(t);pf('prop');syncPickups(t);pf('pick');cullPass();syncProj(t);syncFx();syncParts();pf('fx');syncLights(t);syncSpecs(t);pf('spec');syncGun(t,dt);pf('gun');
     if(skyM){skyM.position.set(P.x,eye,P.y)}
-    bloom.enabled=GLR.tier>=1;bloom.strength=GLR.tier>=2?.62:.5;
+    bloom.enabled=GLR.tier>=1;bloom.strength=GLR.tier>=2?.5:.42;
     R.info.autoReset=false;R.info.reset();composer.render(dt);pf('draw');
     const info=R.info.render;GLR.stats.calls=info.calls;GLR.stats.tris=info.triangles;GLR.stats.ms=GLR.stats.ms*.9+(performance.now()-t0)*.1;
     // governor (slow-frame ratio)
     if(lastFrame){const d=t0-lastFrame;if(d>0&&d<150){slowN++;if(d>19.5)slow++}}lastFrame=t0;
-    if(slowN>=90){const r=slow/slowN;slow=0;slowN=0;GLR.stats.slow=r;if(GLR.auto&&!document.hidden){if(GLR.tier===0&&r>.5){if(++floorSlow>=3&&!GLR.forced){GLR.active=false;GLR.fellBack='slow';glc.style.visibility='hidden';console.warn('skullz GL: tier 0 too slow, back to the software renderer')}}else floorSlow=0;if(r>.3&&GLR.tier>0&&cool<=0){GLR.tier--;cool=2;GLR.resized=1}else if(r<.04&&GLR.tier<GLR.startTier&&cool<=0){GLR.tier++;cool=5;GLR.resized=1}else cool--}}
+    if(slowN>=90){const r=slow/slowN;slow=0;slowN=0;GLR.stats.slow=r;if(GLR.auto&&!document.hidden){if(GLR.tier===0&&r>.5){if(++floorSlow>=3&&!GLR.forced){GLR.active=false;GLR.fellBack='slow';glc.style.visibility='hidden';console.warn('skullz GL: tier 0 too slow, back to the software renderer')}}else floorSlow=0;if(r>.3&&GLR.tier>0&&(cool<=0||upT||r>.5)){GLR.capT=GLR.tier;GLR.capN=40;GLR.tier--;cool=2;upT=0;GLR.resized=1}else if(r<.04&&GLR.tier<GLR.startTier&&cool<=0&&!(GLR.capN>0&&GLR.tier+1>=GLR.capT)){GLR.tier++;cool=5;upT=1;GLR.resized=1}else{cool--;if(upT&&cool<3)upT=0}if(GLR.capN>0)GLR.capN--}}
     glc.style.visibility='visible';GLR.lastDraw=performance.now()};
   // hide the GL canvas when the world is not being drawn (title, menus)
   (function watch(){if(glc&&GLR.lastDraw&&performance.now()-GLR.lastDraw>250)glc.style.visibility='hidden';requestAnimationFrame(watch)})();
@@ -19651,7 +19694,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
   if(typeof buildFloor==='function'){const _bf=buildFloor;buildFloor=function(){const r=_bf.apply(this,arguments);GLR.dirty=true;for(const[e,rr]of RIG)if(rr.root)scene&&scene.remove(rr.root);RIG.clear();for(const m of[PR,PK])for(const[k,v]of m){if(v.obj&&scene)scene.remove(v.obj)}PR.clear();PK.clear();return r}}
   if(typeof stylizeWalls==='function'){const _s=stylizeWalls;stylizeWalls=function(){const r=_s.apply(this,arguments);GLR.dirty=true;return r}}
   // 2D gun is replaced by the 3D one while GL is active
-  if(typeof drawWeapon==='function'){const _dw=drawWeapon;drawWeapon=function(rdt){if(GLR.active){P.kick=Math.max(0,(P.kick||0)-rdt*52);return}return _dw.apply(this,arguments)}}
+  if(typeof drawWeapon==='function'){const _dw=drawWeapon;drawWeapon=function(rdt){if(GLR.active&&GLR.noGun){P.kick=0;return}if(GLR.active&&GLR.gun3d){P.kick=Math.max(0,(P.kick||0)-rdt*52);return}return _dw.apply(this,arguments)}}
   if(want)(document.readyState==='loading'?document.addEventListener('DOMContentLoaded',load):load());
 })();
 
