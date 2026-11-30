@@ -1,4 +1,4 @@
-/* Toaster Town v10 — more weather events (crumb storm, glitch fog, toast hail, neon rain, static storm, butter heatwave) on top of v9 neon facades.
+/* Toaster Town v11 — one Cybertruck jump ramp, plus a neon Skull Bowl and a mini Starship pad, on top of v10 weather.
    Guest art is packed from official game sprites (Skullz, Toasty Bros, the Crypt, Toaster Pit, Crumb Dungeon).
    Official logo is composited from the PNG, never redrawn.
    Visible social label is "Twitter", never "X". No chat features.
@@ -31,6 +31,8 @@
   const forcedEvent = Q.get("event");
   const forcedWeather = Q.get("weather") || Q.get("wx");
   const quiet = Q.get("quiet") === "1"; /* no random events (testing) */
+  const forcedLaunch = Q.get("launch") === "1" || Q.get("attr") === "starship";
+  const forcedBowl = Q.get("bowl") === "1" || Q.get("attr") === "bowl";
 
   let w = 0, h = 0, dpr = 1, isMobile = false;
   /* v7 camera: on touch phones the world is a fixed desktop-style layout (w x h) and the
@@ -2051,7 +2053,7 @@
       const x = dir > 0 ? -130 : w + 130;
       const tr = newTruck(road, x, dir, false); tr.rally = true; tr.forceOff = true; tr.speed = rand(150, 180); tr.alpha = 1;
     }
-    setBanner(S.neon.rally, 6); logEvent("Cybertruck rally: the dirt lots are open"); sfx("honk");
+    setBanner(S.neon.rally, 6); logEvent("Cybertruck rally: the dirt lot is open"); sfx("honk");
   }
 
   /* ---------- Skyway traffic (tiny trucks behind the buildings, plus the ramp) ---------- */
@@ -7030,6 +7032,518 @@
     _updateDrawWeather(dt);
   };
 
+  /* =====================================================================
+     v11: keep a single Cybertruck jump ramp (the left dirt lot) and turn
+     the other two lots into a neon Skull Bowl and a mini Starship pad.
+     Trucks only route to L.lots, which now holds that one ramp.
+     Tap a bowl or pad to start a session / launch. ?bowl=1 and ?launch=1
+     force them for previews. Mobile layout already had one lot; we leave it.
+     ===================================================================== */
+  const ATTR = []; /* live attraction state, rebuilt with the world */
+  let bowlCrew = [];
+  let ship = null;
+
+  function inAttraction(x, y, pad) {
+    pad = pad || 0;
+    const A = (L && L.attractions) || [];
+    for (let i = 0; i < A.length; i++) {
+      const a = A[i];
+      if (x > a.x0 - pad && x < a.x1 + pad && y > a.y0 - pad && y < a.y1 + pad) return a;
+    }
+    return null;
+  }
+  function attrById(id) {
+    const A = (L && L.attractions) || [];
+    for (let i = 0; i < A.length; i++) if (A[i].id === id) return A[i];
+    return null;
+  }
+  function weatherHard() {
+    const k = weather && weather.kind;
+    return k === "acid" || k === "hail" || k === "crumbstorm" || k === "static";
+  }
+  function weatherWet() {
+    const k = weather && weather.kind;
+    return k === "rain" || weatherHard();
+  }
+
+  function bakeAttractionSprites() {
+    if (!S.neon) return;
+    S.neon.bowl = neonText("SKULL BOWL", 15, { color: "#FF4D8A", core: "#FFE0EE" });
+    S.neon.starship = neonText("STARSHIP", 14, { color: "#FFD400", core: "#FFF6C2" });
+    S.board = bake(22, 6, function (g) {
+      g.fillStyle = "#1a1208"; g.fillRect(1, 1.5, 20, 3);
+      g.fillStyle = YELLOW; g.fillRect(1, 1.5, 20, 1);
+      g.fillRect(1, 3.6, 20, 0.8);
+      g.fillStyle = "#000"; g.beginPath(); g.arc(5, 5, 1.3, 0, TAU); g.arc(17, 5, 1.3, 0, TAU); g.fill();
+    }, dpr * 1.4);
+    S.ship = bake(36, 86, function (g) {
+      const cx = 18;
+      /* nose */
+      g.fillStyle = "#D8DCE2";
+      g.beginPath(); g.moveTo(cx, 4); g.lineTo(26, 28); g.lineTo(10, 28); g.closePath(); g.fill();
+      g.strokeStyle = YELLOW; g.lineWidth = 1; g.stroke();
+      /* body */
+      const body = g.createLinearGradient(8, 28, 28, 28);
+      body.addColorStop(0, "#8A9098"); body.addColorStop(0.45, "#F2F4F6"); body.addColorStop(1, "#6E747C");
+      g.fillStyle = body; g.fillRect(9, 27, 18, 42);
+      g.strokeStyle = YELLOW; g.lineWidth = 1; g.strokeRect(9, 27, 18, 42);
+      /* window band */
+      g.fillStyle = "rgba(20,30,50,0.85)"; g.fillRect(12, 34, 12, 8);
+      g.fillStyle = "rgba(255,212,0,0.35)"; g.fillRect(12, 34, 12, 2);
+      /* flap / fin */
+      g.fillStyle = "#B0B5BC";
+      g.beginPath(); g.moveTo(9, 58); g.lineTo(3, 72); g.lineTo(9, 70); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(27, 58); g.lineTo(33, 72); g.lineTo(27, 70); g.closePath(); g.fill();
+      g.strokeStyle = YELLOW; g.lineWidth = 0.8;
+      g.beginPath(); g.moveTo(9, 58); g.lineTo(3, 72); g.lineTo(9, 70); g.stroke();
+      g.beginPath(); g.moveTo(27, 58); g.lineTo(33, 72); g.lineTo(27, 70); g.stroke();
+      /* engines */
+      g.fillStyle = "#2a2d33"; g.fillRect(11, 68, 5, 8); g.fillRect(20, 68, 5, 8);
+      g.fillStyle = YELLOW; g.fillRect(12, 74, 3, 2); g.fillRect(21, 74, 3, 2);
+      /* stripe */
+      g.fillStyle = YELLOW; g.fillRect(9, 50, 18, 2);
+    }, dpr * 1.5);
+  }
+  const _bakeAllSpritesAttr = bakeAllSprites;
+  bakeAllSprites = function () {
+    _bakeAllSpritesAttr();
+    bakeAttractionSprites();
+  };
+
+  const _roadLayoutAttr = roadLayout;
+  roadLayout = function (LL) {
+    _roadLayoutAttr(LL);
+    LL.attractions = [];
+    if (LL.mobile) return;
+    if (!LL.lots || !LL.lots.length) return;
+    /* keep only the leftmost (and originally "big") lot as the jump ramp */
+    const ranked = LL.lots.slice().sort(function (a, b) { return a.x0 - b.x0; });
+    const keep = ranked[0];
+    keep.kind = "ramp";
+    LL.lots = [keep];
+    const uy0 = LL.backY + LL.backHalf + 12, uy1 = LL.ry - LL.mainHalf - 10;
+    const ly0 = LL.ry + LL.mainHalf + 8, ly1 = LL.bottom - 6;
+    function box(id, x0, x1, y0, y1) {
+      return { id: id, x0: x0, x1: x1, y0: y0, y1: y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+    }
+    if (uy1 - uy0 > 36) LL.attractions.push(box("bowl", w * 0.75, w * 0.975, uy0, uy1));
+    if (ly1 - ly0 > 40) LL.attractions.push(box("starship", w * 0.785, w * 0.975, ly0, ly1));
+  };
+
+  function drawBowlGround(g, a, hz) {
+    const Y = function (y) { return y - hz; };
+    const cx = a.cx, cy = a.cy, rw = (a.x1 - a.x0) * 0.42, rh = (a.y1 - a.y0) * 0.36;
+    /* apron */
+    g.fillStyle = "#0c0c0e";
+    g.beginPath(); g.ellipse(cx, Y(cy + 2), rw * 1.25, rh * 1.35, 0, 0, TAU); g.fill();
+    /* bowl well */
+    const well = g.createRadialGradient(cx, Y(cy - rh * 0.15), 8, cx, Y(cy), rw);
+    well.addColorStop(0, "#1a1420"); well.addColorStop(0.55, "#0a0810"); well.addColorStop(1, "#161018");
+    g.fillStyle = well;
+    g.beginPath(); g.ellipse(cx, Y(cy), rw, rh, 0, 0, TAU); g.fill();
+    /* inner shadow ring */
+    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 6;
+    g.beginPath(); g.ellipse(cx, Y(cy), rw * 0.72, rh * 0.72, 0, 0, TAU); g.stroke();
+    /* yellow coping */
+    g.strokeStyle = YELLOW; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(cx, Y(cy), rw, rh, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(255,212,0,0.28)"; g.lineWidth = 8;
+    g.beginPath(); g.ellipse(cx, Y(cy), rw + 2, rh + 2, 0, 0, TAU); g.stroke();
+    /* spine / rail */
+    g.strokeStyle = "#ff4d8a"; g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(cx - rw * 0.85, Y(cy)); g.lineTo(cx + rw * 0.85, Y(cy)); g.stroke();
+    g.strokeStyle = "rgba(255,77,138,0.35)"; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(cx - rw * 0.85, Y(cy)); g.lineTo(cx + rw * 0.85, Y(cy)); g.stroke();
+    /* corner blocks */
+    g.fillStyle = "#121016";
+    [[a.x0 + 10, a.y0 + 12], [a.x1 - 22, a.y0 + 12], [a.x0 + 10, a.y1 - 16], [a.x1 - 22, a.y1 - 16]].forEach(function (p) {
+      g.fillRect(p[0], Y(p[1]), 14, 8);
+      g.fillStyle = YELLOW; g.fillRect(p[0], Y(p[1]), 14, 1.5); g.fillStyle = "#121016";
+    });
+    g.font = "700 8px ui-monospace, monospace"; g.textAlign = "left";
+    g.fillStyle = "rgba(255,212,0,0.85)";
+    g.fillText("SKULL BOWL", a.x0 + 12, Y(a.y0) + 11);
+  }
+  function drawPadGround(g, a, hz) {
+    const Y = function (y) { return y - hz; };
+    g.fillStyle = "#0b0c10";
+    g.fillRect(a.x0, Y(a.y0), a.x1 - a.x0, a.y1 - a.y0);
+    /* chevrons */
+    g.save();
+    g.beginPath(); g.rect(a.x0 + 2, Y(a.y0) + 2, a.x1 - a.x0 - 4, a.y1 - a.y0 - 4); g.clip();
+    g.fillStyle = "rgba(255,212,0,0.14)";
+    for (let i = -6; i < 14; i++) {
+      const x = a.x0 + i * 18;
+      g.beginPath(); g.moveTo(x, Y(a.y1)); g.lineTo(x + 10, Y(a.y1)); g.lineTo(x + 28, Y(a.y0)); g.lineTo(x + 18, Y(a.y0)); g.closePath(); g.fill();
+    }
+    g.restore();
+    /* caution border */
+    g.setLineDash([7, 5]); g.strokeStyle = YELLOW; g.lineWidth = 1.6;
+    g.strokeRect(a.x0 + 1, Y(a.y0) + 1, a.x1 - a.x0 - 2, a.y1 - a.y0 - 2); g.setLineDash([]);
+    /* launch circle */
+    g.strokeStyle = "rgba(255,212,0,0.7)"; g.lineWidth = 1.4;
+    g.beginPath(); g.ellipse(a.cx, Y(a.cy + 4), 28, 10, 0, 0, TAU); g.stroke();
+    g.strokeStyle = "rgba(255,212,0,0.3)";
+    g.beginPath(); g.ellipse(a.cx, Y(a.cy + 4), 18, 6, 0, 0, TAU); g.stroke();
+    /* hold-down clamps */
+    g.fillStyle = "#2a2d33";
+    g.fillRect(a.cx - 22, Y(a.cy + 8), 8, 4); g.fillRect(a.cx + 14, Y(a.cy + 8), 8, 4);
+    g.fillStyle = YELLOW; g.fillRect(a.cx - 20, Y(a.cy + 8), 4, 1); g.fillRect(a.cx + 16, Y(a.cy + 8), 4, 1);
+    g.font = "700 8px ui-monospace, monospace"; g.textAlign = "left";
+    g.fillStyle = "rgba(255,212,0,0.85)";
+    g.fillText("STARSHIP PAD", a.x0 + 10, Y(a.y0) + 11);
+  }
+
+  const _drawRoadsGroundAttr = drawRoadsGround;
+  drawRoadsGround = function (g, ww, hh, hz) {
+    _drawRoadsGroundAttr(g, ww, hh, hz);
+    const A = (L && L.attractions) || [];
+    for (let i = 0; i < A.length; i++) {
+      if (A[i].id === "bowl") drawBowlGround(g, A[i], hz);
+      else if (A[i].id === "starship") drawPadGround(g, A[i], hz);
+    }
+  };
+
+  const _starSpotAttr = starSpot;
+  starSpot = function (st) {
+    for (let k = 0; k < 8; k++) {
+      const p = _starSpotAttr(st);
+      if (p && !inAttraction(p.x, p.y, 8)) return p;
+    }
+    return _starSpotAttr(st);
+  };
+
+  /* ---------- bowl skaters ---------- */
+  function resetBowlCrew() {
+    bowlCrew.length = 0;
+    const a = attrById("bowl");
+    if (!a) return;
+    const n = lite ? 2 : (reduced ? 2 : 4);
+    const types = ["skull", "skullcap", "skull", "helmet"];
+    for (let i = 0; i < n; i++) spawnSkater(a, types[i % types.length], true);
+  }
+  function spawnSkater(a, type, idle) {
+    const ang = rand(0, TAU);
+    const rw = (a.x1 - a.x0) * 0.38, rh = (a.y1 - a.y0) * 0.32;
+    const s = {
+      isSkater: true, type: type || (chance(0.7) ? "skull" : "skullcap"),
+      a: a, x: a.cx + Math.cos(ang) * rw * 0.7, y: a.cy + Math.sin(ang) * rh * 0.7,
+      z: 0, vz: 0, rot: 0, dir: chance(0.5) ? 1 : -1,
+      state: idle ? "carve" : "dropin", timer: rand(0.4, 1.4),
+      ang: ang, sp: rand(1.6, 2.6), sc: 0.85, phase: rand(0, TAU), trick: ""
+    };
+    bowlCrew.push(s);
+    return s;
+  }
+  function bowlAir(s, big) {
+    s.state = "air";
+    s.timer = big ? rand(1.15, 1.65) : rand(0.55, 0.9);
+    s.vz = big ? rand(300, 420) : rand(160, 240);
+    s.rot = 0;
+    s.spin = (chance(0.5) ? 1 : -1) * (big ? rand(7, 11) : rand(4, 7));
+    s.trick = big ? pick(["360!", "McTWIST!", "KICKFLIP!", "RATTLE IT!"]) : pick(["OLLIE!", "SHRED!", "YES!"]);
+    if (chance(big ? 0.8 : 0.35)) sayAt(s.x, s.y - 36, s.trick, 1.1);
+  }
+  function updateSkaters(dt) {
+    const a = attrById("bowl");
+    if (!a) { bowlCrew.length = 0; return; }
+    const shut = weatherHard() || (weather && weather.kind === "fog");
+    const slow = (weather && weather.kind === "heatwave") ? 0.55 : (weather && weather.kind === "rain") ? 0.75 : 1;
+    const rw = (a.x1 - a.x0) * 0.38, rh = (a.y1 - a.y0) * 0.32;
+    if (shut) {
+      for (let i = bowlCrew.length - 1; i >= 0; i--) {
+        const s = bowlCrew[i];
+        s.timer -= dt;
+        s.z = Math.max(0, s.z + s.vz * dt); s.vz -= 900 * dt;
+        if (s.z <= 0) { s.z = 0; s.vz = 0; }
+        if (s.timer <= 0) { bowlCrew.splice(i, 1); }
+      }
+      return;
+    }
+    const want = lite ? 2 : 4;
+    if (bowlCrew.length < want && chance(dt * 0.8)) spawnSkater(a, chance(0.65) ? "skull" : "skullcap", true);
+    for (let i = 0; i < bowlCrew.length; i++) {
+      const s = bowlCrew[i];
+      s.timer -= dt;
+      s.phase += dt * 10;
+      s.sc = depthScale(s.y) * 0.92;
+      if (s.state === "air") {
+        s.vz -= 820 * dt; s.z += s.vz * dt; s.rot += s.spin * dt;
+        s.x += s.dir * 18 * dt;
+        if (s.z <= 0 && s.vz <= 0) {
+          s.z = 0; s.vz = 0; s.rot = 0; s.state = "land"; s.timer = 0.22;
+          puff(s.x, s.y, 4, 10, 18);
+          if (chance(0.4)) sfx("kick");
+        }
+        continue;
+      }
+      if (s.state === "land") {
+        if (s.timer <= 0) { s.state = "carve"; s.timer = rand(0.6, 1.6); }
+        continue;
+      }
+      if (s.state === "grind") {
+        s.x += s.dir * 70 * dt * slow;
+        s.y = a.cy + Math.sin(time * 8 + s.phase) * 2;
+        s.z = 8;
+        if (s.timer <= 0 || s.x < a.cx - rw * 0.8 || s.x > a.cx + rw * 0.8) {
+          s.z = 8; bowlAir(s, chance(0.4));
+        }
+        continue;
+      }
+      /* carve / dropin around the ellipse */
+      s.ang += s.dir * s.sp * dt * slow;
+      const wobble = 0.78 + 0.18 * Math.sin(s.phase);
+      s.x = a.cx + Math.cos(s.ang) * rw * wobble;
+      s.y = a.cy + Math.sin(s.ang) * rh * wobble;
+      s.z = Math.max(0, (1 - wobble) * 10);
+      if (s.timer <= 0) {
+        const r = Math.random();
+        if (r < 0.42) bowlAir(s, chance(0.35));
+        else if (r < 0.62) { s.state = "grind"; s.timer = rand(0.5, 0.9); s.y = a.cy; s.x = a.cx - s.dir * rw * 0.7; s.z = 8; }
+        else s.timer = rand(0.5, 1.4);
+      }
+    }
+  }
+  function drawSkater(s, t) {
+    const sc = s.sc || 0.9, img = S["cit_" + s.type] || S.cit_skull;
+    const x = s.x, y = s.y - s.z;
+    ctx.globalAlpha = 1;
+    ctx.drawImage(S.shadow, x - 10 * sc, s.y - 3 * sc, 20 * sc, 5 * sc);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(s.rot || 0);
+    if (S.board) ctx.drawImage(S.board, -11 * sc, 10 * sc, 22 * sc, 6 * sc);
+    if (img) ctx.drawImage(img, -18 * sc, -22 * sc, 36 * sc, 36 * sc);
+    ctx.restore();
+    if (weather && weather.kind === "neonrain") {
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.35;
+      ctx.drawImage(S.glow, x - 16, y - 18, 32, 32);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    }
+  }
+  function forceBowlSession() {
+    const a = attrById("bowl");
+    if (!a) return false;
+    if (S.neon && S.neon.bowl) setBanner(S.neon.bowl, 5);
+    logEvent("Skull bowl session — rattle it!");
+    sfx("kick");
+    while (bowlCrew.length < (lite ? 3 : 5)) spawnSkater(a, chance(0.7) ? "skull" : "skullcap", false);
+    for (let i = 0; i < bowlCrew.length; i++) {
+      if (chance(0.75) || i === 0) { bowlCrew[i].dir = i % 2 ? 1 : -1; bowlAir(bowlCrew[i], true); }
+    }
+    /* nearby skulls wander over to watch */
+    for (let i = 0; i < citizens.length; i++) {
+      const c = citizens[i];
+      if (c.state === "inside" || c.family) continue;
+      if (c.skull && chance(0.45)) {
+        leaveQueue(c); releaseArcade(c);
+        walkTo(c, a.x0 + rand(8, 28), a.cy + rand(-10, 16), "hang");
+        if (chance(0.3)) say(c, pick(["SKULL BOWL!", "Shred it!", "Rattle it!"]), 1.6);
+      }
+    }
+    return true;
+  }
+
+  /* ---------- starship ---------- */
+  function resetShip() {
+    const a = attrById("starship");
+    if (!a) { ship = null; return; }
+    ship = {
+      isShip: true, a: a, x: a.cx, y: a.cy + 2, z: 0, vz: 0,
+      phase: "idle", t: rand(8, 18), count: 0, sc: 1, flame: 0, tilt: 0
+    };
+  }
+  function forceStarshipLaunch() {
+    const a = attrById("starship");
+    if (!a) return false;
+    if (!ship) resetShip();
+    if (ship.phase === "lift" || ship.phase === "cruise" || ship.phase === "reentry") return true;
+    ship.phase = "count"; ship.t = 3.1; ship.count = 3; ship.x = a.cx; ship.y = a.cy + 2; ship.z = 0; ship.vz = 0; ship.tilt = 0;
+    if (S.neon && S.neon.starship) setBanner(S.neon.starship, 5);
+    logEvent("Starship pad: countdown");
+    sfx("ding");
+    sayAt(a.cx, a.y0 + 8, "T-3", 1);
+    for (let i = 0; i < citizens.length; i++) {
+      const c = citizens[i];
+      if (c.state === "inside" || c.family) continue;
+      if (chance(0.4)) {
+        leaveQueue(c); releaseArcade(c);
+        walkTo(c, a.x0 + rand(6, 20), a.y0 + rand(8, 20), "cheer");
+      }
+    }
+    return true;
+  }
+  function updateShip(dt) {
+    const a = attrById("starship");
+    if (!a) { ship = null; return; }
+    if (!ship) resetShip();
+    ship.a = a;
+    const hold = weatherHard();
+    ship.t -= dt;
+    if (ship.phase === "idle") {
+      ship.x = a.cx; ship.y = a.cy + 2; ship.z = 0; ship.flame = Math.max(0, ship.flame - dt);
+      if (!hold && ship.t <= 0) forceStarshipLaunch();
+      return;
+    }
+    if (ship.phase === "count") {
+      ship.x = a.cx; ship.y = a.cy + 2;
+      const n = Math.max(1, Math.ceil(ship.t));
+      if (n !== ship.count && n <= 3 && n >= 1) { ship.count = n; sayAt(a.cx, a.y0 + 8, "T-" + n, 0.9); sfx("pop"); }
+      ship.flame = 0.2 + 0.2 * Math.sin(time * 12);
+      if (hold && weather && weather.kind === "static") {
+        if (chance(dt * 2)) { logoGlitch = Math.max(logoGlitch, 0.3); sayAt(a.cx, a.y0 + 8, "HOLD", 0.8); }
+        ship.t = Math.max(ship.t, 0.8);
+      }
+      if (ship.t <= 0) {
+        ship.phase = "ignite"; ship.t = 0.7; ship.flame = 1;
+        logEvent("Starship — liftoff!");
+        sfx("honk");
+        puff(a.cx, a.cy + 8, lite ? 10 : 18, 24, 40);
+      }
+      return;
+    }
+    if (ship.phase === "ignite") {
+      ship.flame = 1;
+      ship.z += 8 * dt;
+      if (chance(dt * 10)) puff(ship.x + rand(-6, 6), ship.y + 6, 2, 8, 30);
+      if (ship.t <= 0) { ship.phase = "lift"; ship.t = 3.2; ship.vz = 40; }
+      return;
+    }
+    if (ship.phase === "lift") {
+      ship.vz += 260 * dt; ship.z += ship.vz * dt;
+      ship.x += Math.sin(time * 3) * 8 * dt;
+      ship.flame = 1;
+      if (chance(dt * 8)) puff(ship.x, ship.y, 2, 6, 24);
+      if (ship.z > L.hz * 0.55 || ship.t <= 0) { ship.phase = "cruise"; ship.t = 1.6; }
+      return;
+    }
+    if (ship.phase === "cruise") {
+      ship.z += 220 * dt; ship.x += 30 * dt; ship.flame = 0.7;
+      if (ship.t <= 0 || ship.z > h) { ship.phase = "reentry"; ship.t = 1.8; ship.x = a.cx + rand(-30, 30); ship.z = h * 0.15; ship.vz = 0; ship.flame = 0.15; }
+      return;
+    }
+    if (ship.phase === "reentry") {
+      ship.x = lerp(ship.x, a.cx, 0.04);
+      ship.z = Math.max(0, ship.z - 180 * dt);
+      ship.flame = 0.2;
+      if (ship.z <= 2) {
+        ship.z = 0; ship.x = a.cx; ship.phase = "idle"; ship.t = rand(16, 32); ship.flame = 0;
+        puff(a.cx, a.cy + 6, 8, 16, 20);
+        rings.push({ x: a.cx, y: a.cy, r: 6, life: 0.5, max: 0.5, sp: 140 });
+        logEvent("Starship is back on the pad");
+        sfx("ding");
+      }
+    }
+  }
+  function drawStarship(s, t) {
+    /* grounded / low ship is y-sorted; high flight is also drawn here when z is modest */
+    if (s.z > 140) return;
+    paintShip(s, t);
+  }
+  function paintShip(s, t) {
+    if (!s || !S.ship) return;
+    const sc = 0.95 * (s.sc || 1);
+    const x = s.x, y = s.y - s.z;
+    ctx.drawImage(S.shadow, x - 16 * sc, s.y - 4, 32 * sc, 8);
+    if (s.flame > 0.05) {
+      ctx.globalCompositeOperation = "lighter";
+      const fh = 22 * s.flame * (0.8 + 0.4 * Math.sin(t * 30));
+      ctx.globalAlpha = 0.7 * s.flame;
+      ctx.drawImage(S.glow, x - 14, y + 30 * sc, 28, 36 + fh);
+      ctx.fillStyle = YELLOW;
+      ctx.beginPath(); ctx.moveTo(x - 5, y + 32 * sc); ctx.lineTo(x + 5, y + 32 * sc); ctx.lineTo(x, y + 32 * sc + fh); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#fff6c8";
+      ctx.beginPath(); ctx.moveTo(x - 2.5, y + 32 * sc); ctx.lineTo(x + 2.5, y + 32 * sc); ctx.lineTo(x, y + 32 * sc + fh * 0.6); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(s.tilt || Math.sin(t * 2) * 0.02 * (s.phase === "lift" ? 2 : 1));
+    ctx.drawImage(S.ship, -18 * sc, -48 * sc, 36 * sc, 86 * sc);
+    ctx.restore();
+    if ((skyNow && skyNow.lights > 0.4) || (weather && weather.kind === "neonrain")) {
+      ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = 0.25;
+      ctx.drawImage(S.warm, x - 30, s.a.cy - 8, 60, 20);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    }
+  }
+  function drawAttractionFx(t, dt) {
+    /* bowl neon bloom + weather veils, and a high-flying ship */
+    const bowl = attrById("bowl");
+    if (bowl) {
+      const night = skyNow && skyNow.lights > 0.4;
+      const glow = (night ? 0.35 : 0.12) + (weather && weather.kind === "neonrain" ? 0.25 : 0);
+      const rw = (bowl.x1 - bowl.x0) * 0.42, rh = (bowl.y1 - bowl.y0) * 0.36;
+      if (glow > 0.05) {
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = glow * (0.7 + 0.3 * Math.sin(t * 4));
+        ctx.strokeStyle = YELLOW; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(bowl.cx, bowl.cy, rw, rh, 0, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,77,138,0.8)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(bowl.cx - rw * 0.85, bowl.cy); ctx.lineTo(bowl.cx + rw * 0.85, bowl.cy); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+      }
+      if (weather && weather.kind === "heatwave") {
+        ctx.fillStyle = "rgba(255,180,40,0.08)";
+        ctx.beginPath(); ctx.ellipse(bowl.cx, bowl.cy, rw * 1.1, rh * 1.1, 0, 0, TAU); ctx.fill();
+      }
+    }
+    const pad = attrById("starship");
+    if (pad && weatherWet() && chance(dt * 4) && smoke.length < 40) {
+      smoke.push({ x: pad.cx + rand(-16, 16), y: pad.cy + rand(-4, 8), r: rand(5, 10), vy: -rand(10, 20), life: 0.8, max: 0.8, a: 0.35 });
+    }
+    if (ship && ship.z > 140) paintShip(ship, t);
+  }
+
+  function updateAttractions(dt) {
+    if (!L || !(L.attractions && L.attractions.length)) {
+      if (bowlCrew.length || ship) { bowlCrew.length = 0; ship = null; }
+      return;
+    }
+    if (attrById("bowl") && !bowlCrew.length && !weatherHard()) resetBowlCrew();
+    if (attrById("starship") && !ship) resetShip();
+    updateSkaters(dt);
+    updateShip(dt);
+    /* cheap: send a toast or skull to hang at the attractions now and then */
+    if (chance(dt * 0.15) && !weatherHard()) {
+      const a = chance(0.5) ? attrById("bowl") : attrById("starship");
+      const c = pick(citizens);
+      if (a && c && c.state !== "inside" && !c.family && (c.state === "idle" || c.goal === "wander")) {
+        walkTo(c, a.x0 + 12 + rand(0, 16), a.cy + rand(-8, 12), "hang");
+      }
+    }
+  }
+  function attractionObjs(list) {
+    for (let i = 0; i < bowlCrew.length; i++) { const s = bowlCrew[i]; s.sortY = s.y; s.isSkater = true; list.push(s); }
+    if (ship && ship.z <= 140) { ship.sortY = ship.y + 6; ship.isShip = true; list.push(ship); }
+  }
+  function tapAttraction(x, y) {
+    const a = inAttraction(x, y, 4);
+    if (!a) return false;
+    if (a.id === "bowl") { forceBowlSession(); burst(x, y, 14, "#ff4d8a"); return true; }
+    if (a.id === "starship") { forceStarshipLaunch(); burst(x, y, 14, YELLOW); return true; }
+    return false;
+  }
+
+  const _decideAttr = decide;
+  decide = function (c) {
+    if (!c.family && L && L.attractions && L.attractions.length && !weatherHard()) {
+      const r = Math.random();
+      if (r < 0.1) {
+        const a = attrById(c.skull ? "bowl" : (chance(0.5) ? "bowl" : "starship"));
+        if (a) { walkTo(c, a.x0 + rand(8, 24), a.cy + rand(-12, 14), c.skull && a.id === "bowl" ? "hang" : "cheer"); return; }
+      }
+    }
+    _decideAttr(c);
+  };
+
+  const _buildWorldAttr = buildWorld;
+  buildWorld = function () {
+    _buildWorldAttr();
+    resetBowlCrew();
+    resetShip();
+  };
+
   /* ---------- audio: radio analyser + ambient synth (off by default) ---------- */
   const FALLBACK_TRACKS = [
     { id: "9ce7aece-669c-4791-bdd2-ff7ccf2d44a3", title: "Four Handles, One Toaster", by: "TherapyToaster", audio: "https://cdn1.suno.ai/9ce7aece-669c-4791-bdd2-ff7ccf2d44a3.mp4" },
@@ -7319,6 +7833,7 @@
         sayAt(b.doorX, b.y0 - 10, "HOOAH!", 1.8); sfx("hi5"); return;
       }
     }
+    if (typeof tapAttraction === "function" && tapAttraction(x, y)) return;
     if (y < L.hz) { spawnShootingStar(); rings.push({ x: x, y: y, r: 4, life: 0.6, max: 0.6, sp: 120, flat: false }); return; }
     sprinkleAt(x, y, 7); sfx("crumb");
     rings.push({ x: x, y: y, r: 6, life: 0.7, max: 0.7, sp: 200 });
@@ -7512,6 +8027,7 @@
     updateCitizens(dt);
     updateTrucks(dt);
     updateStreet(dt);
+    if (typeof updateAttractions === "function") updateAttractions(dt);
     updateStars(dt);
 
     camApply();
@@ -7530,13 +8046,15 @@
     for (let i = 0; i < props.length; i++) { const p = props[i]; if (p.type === "steam") continue; p.isProp = true; p.sortY = p.y; drawList.push(p); }
     signalObjs(drawList);
     streetObjs(drawList);
+    if (typeof attractionObjs === "function") attractionObjs(drawList);
     drawList.sort(function (a, b) { return a.sortY - b.sortY; });
     const cx0 = camMode ? cam.x - 260 : -1e9, cx1 = camMode ? cam.x + vw / cam.z + 260 : 1e9;
     for (let i = 0; i < drawList.length; i++) {
       const o = drawList[i];
       if (camMode && (o.x < cx0 || o.x > cx1)) continue;
-      if (o.body) drawBuilding(o, time, dt); else if (o.isTruck) drawTruck(o, time); else if (o.isStar) drawStar(o, time); else if (o.isSignal) drawSignal(o); else if (o.isStreet) drawStreetObj(o, time); else if (o.isProp) drawProp(o, time); else drawCitizen(o, time);
+      if (o.body) drawBuilding(o, time, dt); else if (o.isTruck) drawTruck(o, time); else if (o.isStar) drawStar(o, time); else if (o.isSignal) drawSignal(o); else if (o.isStreet) drawStreetObj(o, time); else if (o.isProp) drawProp(o, time); else if (o.isSkater) drawSkater(o, time); else if (o.isShip) drawStarship(o, time); else drawCitizen(o, time);
     }
+    if (typeof drawAttractionFx === "function") drawAttractionFx(time, dt);
     updateDrawVents(dt, time);
     updateDrawBirds(dt, time);
     drawWisps();
@@ -7616,6 +8134,8 @@
   startLoop();
   if (forcedEvent) setTimeout(function () { forcedEvent.split(",").forEach(function (n) { trigger(n.trim()); }); }, 600);
   if (forcedWeather) setTimeout(function () { startWeather(forcedWeather, 28, true); }, 500);
+  if (forcedLaunch && typeof forceStarshipLaunch === "function") setTimeout(function () { forceStarshipLaunch(); }, 700);
+  if (forcedBowl && typeof forceBowlSession === "function") setTimeout(function () { forceBowlSession(); }, 600);
 
   window.ToasterTown = {
     trigger: trigger,
@@ -7629,6 +8149,8 @@
     starList: function () { return stars.map(function (st) { return { id: st.r.id, name: st.r.name, game: st.r.game, role: st.r.role, state: st.state, x: Math.round(st.x), y: Math.round(st.y), h: Math.round(st.H) }; }); },
     startAcid: startAcid,
     startWeather: startWeather,
+    launch: function () { if (typeof forceStarshipLaunch === "function") forceStarshipLaunch(); },
+    bowl: function () { if (typeof forceBowlSession === "function") forceBowlSession(); },
     tagAll: function (sec) { for (let i = 0; i < stars.length; i++) if (stars[i].state !== "inside") stars[i].tag = sec || 12; },
     tagEnemies: function (sec) { for (let i = 0; i < stars.length; i++) if (stars[i].state !== "inside" && stars[i].r.role === "enemy") stars[i].tag = sec || 14; },
     layout: function () { return buildings.map(function (b) { return { id: b.id, x: b.x, by: b.by, k: b.k, cw: b.body && b.body.cw, ch: b.body && b.body.ch, x0: b.x0, x1: b.x1, doorX: b.doorX, doorY: b.doorY }; }); },
