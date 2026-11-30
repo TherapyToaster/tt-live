@@ -1,4 +1,11 @@
-/* TT site header: OOK glitch background v6.22
+/* TT site header: OOK glitch background v6.23
+   v6.23: /skullz (the Mr. Toasty's NFTs tab) uses a new banner photo
+   (site-header/nft-banner-skullz-2400/1200) — Coty's skulls / chart /
+   gold-gun portrait. The picture is shown whole (contain) over a dark
+   blurred fill of the same image so the skulls, headphones, head and
+   gun are not cropped. /mr-toastys-nft-wall keeps the neon shutter
+   mural (nft-banner-2400/1200) and the same nft-banner glitch/veil.
+   Every other mode and page is unchanged from v6.22.
    v6.22: Home Daily Glitch CRT tile plays a single 7.5s square 600x600
    loop (site-header/media/crt-glitchswap.{webm,mp4} + poster) that
    holds Coty's melting-smiley clip, punches through a short RGB-split /
@@ -117,6 +124,8 @@
    - NFT banner (/mr-toastys-nft-wall and /skullz, the "Mr. Toasty's NFTs" tab):
      the neon MR. TOASTY shutter photo is the banner picture; the glitch paints
      on top of it. Banner files live in this folder (nft-banner-2400/1200).
+     v6.23: /skullz uses nft-banner-skullz-2400/1200 (contain + blur fill);
+     /mr-toastys-nft-wall keeps nft-banner-2400/1200.
    - Home overlay (/ and /home): the glitch paints over the #tt-topwall graffiti
      wallpaper and under the nav tabs. Transparent canvas, no opaque fill, so
      the mural stays visible. Does not touch the Tag Wall, embed, or #ttpw-root.
@@ -159,6 +168,7 @@
   var OV_ID='tt-site-ook-ov';
   var CLS='tt-site-ook-header';
   var CLS_NFT='tt-site-ook-nft';
+  var CLS_SKULLZ='tt-site-ook-nft-skullz'; /* v6.23: /skullz banner only */
   var CLS_OVER='tt-site-ook-over';
   var SECTION='6aefb3e0dd29691c2e41cf91';
   var W=window, D=document, KEY='__ttSiteOokHeader';
@@ -175,13 +185,21 @@
     'collection-6af6cf6c71c4ca6f54577e52':1, /* /mr-toastys-nft-wall */
     'collection-6ad2fee94e898d331b4002bf':1  /* /skullz  (nav tab "Mr. Toasty's NFTs") */
   };
+  var SKULLZ_CID={
+    'collection-6ad2fee94e898d331b4002bf':1  /* /skullz only (v6.23 banner) */
+  };
   var HOME_PATH=/^\/(home)?\/?$/i;
   var NFT_PATH=/^\/(mr-toastys-nft-wall|skullz)\/?$/i;
+  var SKULLZ_PATH=/^\/skullz\/?$/i;
   var ASSET='https://therapytoaster.github.io/tt-live/site-header/';
   var BANNER_2400_WEBP=ASSET+'nft-banner-2400.webp';
   var BANNER_2400_JPG=ASSET+'nft-banner-2400.jpg';
   var BANNER_1200_WEBP=ASSET+'nft-banner-1200.webp';
   var BANNER_1200_JPG=ASSET+'nft-banner-1200.jpg';
+  var BANNER_SKULLZ_2400_WEBP=ASSET+'nft-banner-skullz-2400.webp';
+  var BANNER_SKULLZ_2400_JPG=ASSET+'nft-banner-skullz-2400.jpg';
+  var BANNER_SKULLZ_1200_WEBP=ASSET+'nft-banner-skullz-1200.webp';
+  var BANNER_SKULLZ_1200_JPG=ASSET+'nft-banner-skullz-1200.jpg';
   var CLS_OVL='tt-site-ook-ovl'; /* v6: overlay-only on a page's own header */
   var CLS_WALL='tt-site-ook-wall'; /* v6: Home wallpaper swap */
   var WK=W.__ttWallKey||'v2'; /* v6.18 */
@@ -191,7 +209,7 @@
   var TOPWALL_ID='tt-topwall';
 
   var mode='off'; /* off | default | nft-banner | home-overlay | overlay */
-  var bannerImg=null, bannerTried=false, bannerWait=0;
+  var bannerImg=null, bannerTried=false, bannerWait=0, bannerKind='';
 
   function bodyIdClass(){
     var b=D.body;if(!b)return '';
@@ -201,6 +219,9 @@
     var s=bodyIdClass();
     for(var c in map){if(map[c]&&(s.indexOf(c)!==-1))return true;}
     return false;
+  }
+  function isSkullz(){
+    return SKULLZ_PATH.test(location.pathname||'')||hasCid(SKULLZ_CID);
   }
   function pageMode(){
     var b=D.body;
@@ -240,7 +261,7 @@
   function resolveMode(m,wrapEl){
     if(m!=='default')return m;
     var root=D.documentElement,had=root?root.className:'';
-    if(root)root.classList.remove(CLS,CLS_NFT,CLS_OVER,CLS_OVL);
+    if(root)root.classList.remove(CLS,CLS_NFT,CLS_SKULLZ,CLS_OVER,CLS_OVL);
     var own=hasOwnHeaderBg(wrapEl);
     if(root)root.className=had;
     return own?'overlay':'default';
@@ -250,9 +271,9 @@
   function setActive(m){
     var root=D.documentElement;
     if(!root)return;
-    root.classList.remove(CLS,CLS_NFT,CLS_OVER,CLS_OVL,CLS_WALL);
+    root.classList.remove(CLS,CLS_NFT,CLS_SKULLZ,CLS_OVER,CLS_OVL,CLS_WALL);
     if(!m||m==='off')return;
-    if(m==='nft-banner'){root.classList.add(CLS,CLS_NFT);}
+    if(m==='nft-banner'){root.classList.add(CLS,CLS_NFT);if(isSkullz())root.classList.add(CLS_SKULLZ);}
     else if(m==='home-overlay'){root.classList.add(CLS_OVER,CLS_WALL);}
     else if(m==='overlay'){root.classList.add(CLS_OVL);}
     else root.classList.add(CLS);
@@ -311,6 +332,21 @@
       'html.'+CLS+'.'+CLS_NFT+' .header-announcement-bar-wrapper .header-background{'+
         'background:transparent!important;background-color:transparent!important;background-image:none!important;'+
       '}'+
+      /* v6.23 /skullz only: whole new banner, contain, so subjects are not cropped.
+         Dark blurred fill is painted on the canvas; CSS contain is the fallback. */+
+      'html.'+CLS+'.'+CLS_NFT+'.'+CLS_SKULLZ+' .header-announcement-bar-wrapper{'+
+        'background-image:url("'+BANNER_SKULLZ_2400_JPG+'")!important;'+
+        'background-image:-webkit-image-set(url("'+BANNER_SKULLZ_2400_WEBP+'") 1x)!important;'+
+        'background-image:image-set(url("'+BANNER_SKULLZ_2400_WEBP+'") type("image/webp"),url("'+BANNER_SKULLZ_2400_JPG+'") type("image/jpeg"))!important;'+
+        'background-size:contain!important;'+
+        'background-position:50% 50%!important;'+
+        'background-repeat:no-repeat!important;'+
+        'background-color:#000!important;'+
+      '}'+
+      '@media (max-width:800px){html.'+CLS+'.'+CLS_NFT+'.'+CLS_SKULLZ+' .header-announcement-bar-wrapper{'+
+        'background-image:url("'+BANNER_SKULLZ_1200_JPG+'")!important;'+
+        'background-image:image-set(url("'+BANNER_SKULLZ_1200_WEBP+'") type("image/webp"),url("'+BANNER_SKULLZ_1200_JPG+'") type("image/jpeg"))!important;'+
+      '}}'+
       /* Home: glitch over the graffiti wallpaper, under the tabs. Do not paint an opaque header fill. */+
       'html.'+CLS_OVER+' .header-announcement-bar-wrapper{position:relative;}'+
       'html.'+CLS_OVER+' .header-announcement-bar-wrapper .header-background{'+
@@ -380,6 +416,12 @@
     var dw=iw*s,dh=ih*s;
     g.drawImage(img,(w-dw)/2,(h-dh)/2-h*0.02,dw,dh);
   }
+  function drawContain(g,img,w,h){
+    if(!img||!img.naturalWidth){g.fillStyle='#000';g.fillRect(0,0,w,h);return;}
+    var iw=img.naturalWidth,ih=img.naturalHeight,s=Math.min(w/iw,h/ih);
+    var dw=iw*s,dh=ih*s;
+    g.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh);
+  }
 
   function paintBase(){
     if(!bc||!base)return;
@@ -393,7 +435,16 @@
     }
     if(nft){
       bc.fillStyle='#000';bc.fillRect(0,0,width,height);
-      drawCover(bc,bannerImg,width,height);
+      if(isSkullz()){
+        /* Whole picture, no crop. Blurred cover fill hides the letterbox. */
+        try{bc.filter='blur(22px) brightness(.55)';}catch(e){}
+        drawCover(bc,bannerImg,width,height);
+        try{bc.filter='none';}catch(e){}
+        bc.fillStyle='rgba(0,0,0,.20)';bc.fillRect(0,0,width,height);
+        drawContain(bc,bannerImg,width,height);
+      }else{
+        drawCover(bc,bannerImg,width,height);
+      }
       var g=bc.createRadialGradient(width*.5,height*.45,height*.2,width*.5,height*.45,Math.max(width,height)*.75);
       g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');bc.fillStyle=g;bc.fillRect(0,0,width,height);
       bc.fillStyle='rgba(0,0,0,.14)';for(y=0;y<height;y+=3)bc.fillRect(0,y,width,1);
@@ -562,16 +613,21 @@
     }
   }
 
+  function bannerUrls(){
+    if(isSkullz())return mob?[BANNER_SKULLZ_1200_JPG,BANNER_SKULLZ_2400_JPG]:[BANNER_SKULLZ_2400_JPG,BANNER_SKULLZ_1200_JPG];
+    return mob?[BANNER_1200_JPG,BANNER_2400_JPG]:[BANNER_2400_JPG,BANNER_1200_JPG];
+  }
   function loadBanner(done){
-    if(bannerImg&&bannerImg.complete&&bannerImg.naturalWidth){done();return;}
-    if(bannerWait){return;}
-    bannerTried=true;
-    var urls=mob?[BANNER_1200_JPG,BANNER_2400_JPG]:[BANNER_2400_JPG,BANNER_1200_JPG];
+    var kind=isSkullz()?'skullz':'wall';
+    if(bannerImg&&bannerImg.complete&&bannerImg.naturalWidth&&bannerKind===kind){done();return;}
+    if(bannerWait && bannerKind===kind){return;}
+    bannerTried=true;bannerKind=kind;bannerImg=null;
+    var urls=bannerUrls();
     var i=0;
     function tryNext(){
-      if(i>=urls.length){done();return;}
+      if(i>=urls.length){bannerWait=0;done();return;}
       var im=new Image();
-      im.onload=function(){bannerImg=im;bannerWait=0;done();};
+      im.onload=function(){bannerImg=im;bannerKind=kind;bannerWait=0;done();};
       im.onerror=function(){i++;tryNext();};
       bannerWait=im;
       im.src=urls[i];
@@ -602,8 +658,12 @@
     }else wallTry=0;
     if(cv&&cv.isConnected&&cv.parentNode===host&&cvMode===m){
       wrap=host;
-      if(m==='nft-banner'&&!(bannerImg&&bannerImg.naturalWidth)){
-        loadBanner(function(){paintBase();size(true);startLoop();});
+      if(m==='nft-banner'){
+        var kind=isSkullz()?'skullz':'wall';
+        if(bannerKind!==kind||!(bannerImg&&bannerImg.naturalWidth)){
+          bannerImg=null;bannerKind='';bannerWait=0;
+          loadBanner(function(){paintBase();size(true);startLoop();});
+        }else{size(false);startLoop();}
       }else{size(false);startLoop();}
       return;
     }
