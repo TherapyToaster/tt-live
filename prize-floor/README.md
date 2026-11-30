@@ -1,7 +1,10 @@
-# Toasty's Prize Floor: v0.7.1 (six wings, twenty-nine machines, wall TVs, 144 NFT frames)
+# Toasty's Prize Floor: v0.7.2 (six wings, twenty-nine machines, wall TVs, 155 NFT frames)
 
 Live copy: https://therapytoaster.github.io/tt-live/prize-floor/ (also on Toasty's ARTcade).
 Play uses in-game Tokens and Stubs only. There is no real money and no crypto.
+
+## v0.7.2: 11 more framed works (2026-11-30 add-on)
+Eleven new GIFs from Coty's latest holdings were added to the lobby walls (south and east). Two from the same pack were held back under the same brand rules as v0.7.1: *Suffering.* (sexual/suggestive, plus a real Windows UI) and *intextual ➊⓿* (political word cloud). Coty confirmed artist permission for the set. Credits stay on each piece's collection and artist. Previous major backup is still `v0.6/`.
 
 ## v0.7.1: gallery content pull
 Twelve pieces were taken off the walls to follow Coty's brand rules (parody brands only, nothing crude or political): real logos (Campbell's, McDonald's fries, McSnitches), $DRB MFERS token promo, a Pepe, a crucifixion image, profanity ('Lies', 'Ugh. No.', and 'thank you.' which has profanity in the art), and crude or sexual works ('Smoke Meth Eat Ass', 'Use Condom, Mfers.', 'Nymphomaniac.'). The remaining 144 were re-flowed so the rails have no gaps. Previous major build is still `v0.6/`.
