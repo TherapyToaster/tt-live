@@ -16978,7 +16978,7 @@ body.touch.playing #hud{
 (function(){
   const VER='0.21.3';
   const CLOSE=1.15;
-  const GIF_V='251';
+  const GIF_V='251c';
   const BASE=(typeof window!=='undefined'&&window.GIF_BASE)||'gif/';
   const N_WALL=3, N_BOSS=2;
   let PIECES=[], BY_ID={}, GIF_ATLAS=null, META_ON=0, credBuilt=0;
@@ -17135,7 +17135,7 @@ body.touch.playing #hud{
     const out=[];
     for(let i=0;i<n;i++)out.push(q[(start+i)%q.length]);
     // v0.23.0: the 2026-11-30 add-on gets the lead wall slot on every floor, rotating, so a run shows all of them
-    // v0.25.1: newest add-on (2026-11-30b) leads, the 2026-11-30 add-on takes the next slot; both rotate per floor
+    // v0.25.1: newest add-on (2026-11-30c) leads, the previous one (2026-11-30b) takes the next slot; both rotate per floor
     const lead=function(Q,slot){if(!Q.length||n<=slot)return;const pk=Q[((((floor|0)-1)+(sr%Q.length))%Q.length+Q.length)%Q.length];const at=out.indexOf(pk);if(at>=0)out.splice(at,1);else out.pop();out.splice(slot,0,pk)};
     const BATCH=[...new Set(PIECES.filter(function(p){return p.added}).map(function(p){return p.added}))].sort().reverse();
     BATCH.slice(0,2).forEach(function(b,i){lead(PIECES.filter(function(p){return p.added===b}),i)});
@@ -17334,7 +17334,7 @@ body.touch.playing #hud{
     const style='color:#00f0ff;font-size:clamp(6px,1.15vw,8px);line-height:1.45;max-width:min(760px,94vw);margin:6px auto 4px;text-align:center;text-shadow:1px 1px 0 #000';
     // v0.25.1: one line per piece of the newest add-on (name · collection, by artist where known)
     const esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
-    const NEWP=PIECES.filter(function(p){return p.added==='2026-11-30b'});
+    const NEWP=PIECES.filter(function(p){return p.added==='2026-11-30b'||p.added==='2026-11-30c'});
     const newHtml=NEWP.length?('<br><span id="gifnew" style="display:block;margin-top:5px;color:#e3b303">NEW WALL GIFS</span>'+NEWP.map(function(p){return '<span class="gifnewp" style="display:block">'+esc(p.name)+' — '+esc(p.collection)+(p.by_artist?(' · by '+esc(p.by_artist)):'')+'</span>'}).join('')):'';
     const html='MOTION WALLS, SCREENS & GALLERY<br><b style="color:#e3b303">'+ownLine+'</b><br>Also credited to each collection / artist:<br><span style="opacity:.92">'+also+'</span>'+newHtml;
     if(!document.getElementById('gifcred')){

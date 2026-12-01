@@ -16978,7 +16978,7 @@ body.touch.playing #hud{
 (function(){
   const VER='0.21.3';
   const CLOSE=1.15;
-  const GIF_V='251';
+  const GIF_V='252';
   const BASE=(typeof window!=='undefined'&&window.GIF_BASE)||'gif/';
   const N_WALL=3, N_BOSS=2;
   let PIECES=[], BY_ID={}, GIF_ATLAS=null, META_ON=0, credBuilt=0;
@@ -17135,7 +17135,7 @@ body.touch.playing #hud{
     const out=[];
     for(let i=0;i<n;i++)out.push(q[(start+i)%q.length]);
     // v0.23.0: the 2026-11-30 add-on gets the lead wall slot on every floor, rotating, so a run shows all of them
-    // v0.25.1: newest add-on (2026-11-30b) leads, the 2026-11-30 add-on takes the next slot; both rotate per floor
+    // v0.25.1+: newest add-on leads, the previous add-on takes the next slot; both rotate per floor
     const lead=function(Q,slot){if(!Q.length||n<=slot)return;const pk=Q[((((floor|0)-1)+(sr%Q.length))%Q.length+Q.length)%Q.length];const at=out.indexOf(pk);if(at>=0)out.splice(at,1);else out.pop();out.splice(slot,0,pk)};
     const BATCH=[...new Set(PIECES.filter(function(p){return p.added}).map(function(p){return p.added}))].sort().reverse();
     BATCH.slice(0,2).forEach(function(b,i){lead(PIECES.filter(function(p){return p.added===b}),i)});
@@ -17334,7 +17334,7 @@ body.touch.playing #hud{
     const style='color:#00f0ff;font-size:clamp(6px,1.15vw,8px);line-height:1.45;max-width:min(760px,94vw);margin:6px auto 4px;text-align:center;text-shadow:1px 1px 0 #000';
     // v0.25.1: one line per piece of the newest add-on (name · collection, by artist where known)
     const esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
-    const NEWP=PIECES.filter(function(p){return p.added==='2026-11-30b'});
+    const NEWP=PIECES.filter(function(p){return p.added&&p.added>='2026-11-30b'}).sort(function(a,b){return a.added<b.added?1:a.added>b.added?-1:0}); // v0.25.2: newest pack first
     const newHtml=NEWP.length?('<br><span id="gifnew" style="display:block;margin-top:5px;color:#e3b303">NEW WALL GIFS</span>'+NEWP.map(function(p){return '<span class="gifnewp" style="display:block">'+esc(p.name)+' — '+esc(p.collection)+(p.by_artist?(' · by '+esc(p.by_artist)):'')+'</span>'}).join('')):'';
     const html='MOTION WALLS, SCREENS & GALLERY<br><b style="color:#e3b303">'+ownLine+'</b><br>Also credited to each collection / artist:<br><span style="opacity:.92">'+also+'</span>'+newHtml;
     if(!document.getElementById('gifcred')){
@@ -17641,7 +17641,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.25.1';
+  const VER='0.25.2';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17766,7 +17766,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.25.1',SAVE='skullz_run_v0220';
+  const VER='0.25.2',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -18979,7 +18979,7 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // becomes a real voxel-extruded mesh of its own sprite, so it still reads as Coty's character. No blood: deaths crumble.
 (function(){
   'use strict';
-  const GLM={VER:'0.25.1'};window.GLM=GLM;
+  const GLM={VER:'0.25.2'};window.GLM=GLM;
   let T3=null,MAT=null,GEO=null;
   function setup(S){T3=S.THREE;GLM.S=S;GLM.mob=typeof isMob==='function'&&isMob();MAT=new Map();GEO=new Map()}
   GLM.setup=setup;
@@ -19293,7 +19293,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // renderer keeps running. Kill switch: localStorage skullz_gl=0 or ?gl=0. CLOSE stays 1.15, no crosshair, no shake.
 (function(){
   'use strict';
-  const GLR={VER:'0.25.1',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
+  const GLR={VER:'0.25.2',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
   const MOBDEV=(()=>{try{return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)}catch(e){return false}})();GLR.mobdev=MOBDEV;
   let want=!MOBDEV;try{const ls=localStorage.getItem('skullz_gl');if(MOBDEV?ls==='1':ls!=='0')want=true;else if(ls==='0')want=false;if(/[?&]gl=0/.test(location.search))want=false;if(/[?&]gl=1/.test(location.search)){want=true;GLR.forced=true}if(!GLR.forced&&sessionStorage.getItem('skullz_gl_off'))want=false}catch(e){} // v0.24.4: phones/tablets default to the software renderer (3D opt-in: ?gl=1 or MORE OPTIONS toggle); desktop unchanged (3D default)
   const isMob=()=>document.body&&document.body.classList.contains('touch')||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
@@ -19714,7 +19714,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // The lift is still there: ?lift=1 (or localStorage skullz_lift=1) brings back the lift exit; if a studio can't be built
 // the floor falls back to the lift automatically. Special modes keep their own exits. No enemies spawn in the studio.
 (function(){
-  const VER='0.25.1';
+  const VER='0.25.2';
   const S={on:false,R:null,fx:null,ver:VER,built:0,failed:0,lastFail:null};
   window.STUDIO=S;
   const SW=7,SD=7; // interior size
