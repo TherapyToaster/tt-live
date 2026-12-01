@@ -6785,7 +6785,7 @@ THREE.RGBELoader = RGBELoader;
     };
     mat.customProgramCacheKey = function () {
       return "cc0-" + name + (stripes ? "-s" : "") + (wet ? "-w" : "") + (paint ? "-p" : "") +
-        "-g" + gain + "-w" + wrap + (grade ? "-gr" : "");
+        "-g" + gain + "-w" + wrap + (grade ? "-gr" + [grade.r, grade.g, grade.b, grade.mix, grade.sat].join("_") : "");
     };
     return mat;
   };
@@ -7733,7 +7733,7 @@ THREE.RGBELoader = RGBELoader;
     "uniform vec3 sunDir; uniform vec3 soundDeep; uniform vec3 soundShallow;",
     "uniform float waveAmp; uniform vec3 waveCam; uniform float waveHole;",
     "uniform sampler2D shoreMap; uniform float hasShore; uniform vec2 shoreOrigin; uniform vec2 shoreSize;",
-    "uniform vec2 oceanDir;",
+    "uniform vec2 oceanDir; uniform float isSound;",
     "uniform sampler2D waterNormal; uniform float hasWaterN;",
     "varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;",
     "vec3 skySample(vec3 d){",
@@ -7753,7 +7753,10 @@ THREE.RGBELoader = RGBELoader;
     "void main(){",
     "  if (waveHole > 0.0 && length(vWorld.xz - waveCam.xz) < waveHole) discard;",
     "  float seaward = dot(vWorld.xz, oceanDir);",
-    "  float snd = smoothstep(40.0, -120.0, seaward);",
+    "  /* summer31: the old test (distance along oceanDir from the house) painted the",
+    "     ocean right off the beach in dark sound colours: a navy strip in front of",
+    "     teal shallows. Ocean meshes stay ocean; sound meshes stay sound. */",
+    "  float snd = max(isSound, smoothstep(-200.0, -420.0, seaward));",
     "  float amp = mix(1.0, 0.42, snd) * (waveAmp > 0.0 ? waveAmp : 1.0);",
     "  vec2 wp = vWorld.xz * 0.018;",
     "  float n = fbm(wp + vec2(time * 0.04, time * 0.025) * amp);",
@@ -7779,8 +7782,11 @@ THREE.RGBELoader = RGBELoader;
     "      shoreD = texture2D(shoreMap, suv).r * 64.0;",
     "  }",
     "  /* Hide water under remaining land; let it reach the beach itself. */",
-    "  if (hasShore > 0.5 && shoreD < 0.45) discard;",
-    "  float shallowF = 1.0 - smoothstep(0.4, 55.0, shoreD);",
+    "  /* summer31: no discard here. The shore map is ~18 m per texel, so it called",
+    "     the first stretch of surf 'land' while the ground mesh had already cut its",
+    "     own hole there: neither drew, and the dark lower sky showed through as a",
+    "     navy strip between the sand and the shallows. Land occludes water by depth. */",
+    "  float shallowF = pow(1.0 - smoothstep(0.4, 64.0, shoreD), 0.75);",
     "  vec3 col = mix(deepC, shalC, clamp(shallowF * 0.85 + 0.16 + fres * 0.12, 0.0, 1.0));",
     "  col = mix(col, refl, (0.06 + fres * 0.42) * (1.0 - shallowF * 0.78));",
     "  float spec = pow(max(0.0, dot(N, normalize(sunDir + V))), 140.0);",
@@ -7805,8 +7811,8 @@ THREE.RGBELoader = RGBELoader;
 
   G.makeOceanMaterial = function (kind) {
     const T = THREE();
-    const deep = kind === "ocean" ? 0x0a3552 : 0x134858;
-    const shallow = kind === "ocean" ? 0x7ad8d0 : 0x3a8a80;
+    const deep = kind === "ocean" ? 0x1a6683 : 0x134858; /* summer31: was navy 0x0a3552 */
+    const shallow = kind === "ocean" ? 0x4fb0ac : 0x3a8a80;
     const mat = new (T.ShaderMaterial)({
       uniforms: {
         time: { value: 0 },
@@ -7826,6 +7832,7 @@ THREE.RGBELoader = RGBELoader;
         shoreOrigin: { value: new (T.Vector2)(0, 0) },
         shoreSize: { value: new (T.Vector2)(1, 1) },
         oceanDir: { value: new (T.Vector2)(-1, 0) },
+        isSound: { value: kind === "ocean" ? 0 : 1 },
         waterNormal: { value: null },
         hasWaterN: { value: 0 },
       },
@@ -7876,6 +7883,16 @@ THREE.RGBELoader = RGBELoader;
       for (let i = 0; i < G._waterMats.length; i++) {
         const u = G._waterMats[i].uniforms;
         if (u && u.time) u.time.value = t;
+        /* summer31: the near-camera wave patch was built after the shore map was
+           bound, so it had no shore distance and drew deep navy right off the
+           sand, in front of the teal shallows. Late water gets the map too. */
+        if (u && u.hasShore && u.hasShore.value < 0.5 && G.summerWorld && G.summerWorld.shore && !G._waterMats[i].userData.noShore) {
+          const sh = G.summerWorld.shore;
+          u.shoreMap.value = sh.tex; u.hasShore.value = 1;
+          u.shoreOrigin.value.set(sh.ox, sh.oz); u.shoreSize.value.set(sh.sx, sh.sz);
+          const od = (G.SURF_CITY_MAP && G.SURF_CITY_MAP.meta && G.SURF_CITY_MAP.meta.oceanDir) || { x: -1, z: 0 };
+          if (u.oceanDir) u.oceanDir.value.set(od.x, od.z);
+        }
         const sky2d = G._skyMesh && G._skyMesh.material && G._skyMesh.material.map;
         if (u && u.envMap) u.envMap.value = sky2d || null;
         if (u && u.hasEnv) u.hasEnv.value = sky2d ? 1 : 0;
@@ -21347,17 +21364,37 @@ THREE.RGBELoader = RGBELoader;
 (function (G) {
   function THREE() { return window.THREE; }
 
+  /* summer31 root cause of "white plates / lights / sidewalks render black":
+     the scene went into an 8-bit sRGB target and the composite wrote those
+     LINEAR values straight to the canvas with no sRGB encode, so everything
+     below about 50% brightness was crushed toward black (a sRGB-75 concrete
+     photo showed as RGB 22,19,17) and highlights clipped flat at 1.0.
+     Lights had been cranked to fight it. Now: half-float HDR scene + bloom
+     targets (8-bit fallback), exposure -> filmic tone map -> sRGB encode. */
+  function floatOK(renderer) {
+    if (G._postFloatOK != null) return G._postFloatOK;
+    let ok = false;
+    try {
+      const caps = renderer && renderer.capabilities;
+      const ext = renderer && renderer.extensions;
+      ok = !!(caps && caps.isWebGL2 && ext && (ext.has("EXT_color_buffer_float") || ext.has("EXT_color_buffer_half_float")));
+    } catch (e) { ok = false; }
+    G._postFloatOK = ok;
+    return ok;
+  }
+
   function makeRT(w, h, withDepth, hdr) {
     const T = THREE();
+    const useF = !!hdr && floatOK(G._postRenderer || G.renderer);
     const rt = new (T.WebGLRenderTarget)(w, h, {
       minFilter: T.LinearFilter,
       magFilter: T.LinearFilter,
       format: T.RGBAFormat,
-      type: T.UnsignedByteType,
+      type: useF ? T.HalfFloatType : T.UnsignedByteType,
       depthBuffer: !!withDepth,
       stencilBuffer: false,
     });
-    rt.texture.colorSpace = T.SRGBColorSpace;
+    rt.texture.colorSpace = useF ? T.LinearSRGBColorSpace : T.SRGBColorSpace;
     if (withDepth) {
       rt.depthTexture = new (T.DepthTexture)(w, h);
       rt.depthTexture.format = T.DepthFormat;
@@ -21374,6 +21411,7 @@ THREE.RGBELoader = RGBELoader;
     "void main(){",
     "  vec3 c = texture2D(tDiffuse, vUv).rgb;",
     "  float l = luma(c);",
+    "  if (!(l >= 0.0 && l < 60000.0)) { c = vec3(0.0); l = 0.0; }",
     "  float soft = clamp(l - threshold + knee, 0.0, 2.0 * knee);",
     "  soft = (soft * soft) / (4.0 * max(knee, 1e-4));",
     "  float contrib = max(soft, l - threshold) / max(l, 1e-4);",
@@ -21432,8 +21470,9 @@ THREE.RGBELoader = RGBELoader;
     "uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform sampler2D tAO;",
     "uniform vec2 res; uniform float bloomAmt; uniform float vignette; uniform float grade;",
     "uniform float exposure; uniform float useAO; uniform float fxaaOn;",
+    "uniform float toneMode; uniform float saturation; uniform float contrast; uniform vec3 tint;",
     "varying vec2 vUv;",
-    "float luma(vec3 c){ return dot(c, vec3(0.2126,0.7152,0.0722)); }",
+    "float luma(vec3 c){ c = c / (1.0 + c); return dot(c, vec3(0.2126,0.7152,0.0722)); }",
     "vec3 fxaa(sampler2D tex, vec2 uv){",
     "  vec2 px = 1.0 / res;",
     "  vec3 rgbNW = texture2D(tex, uv + vec2(-px.x, -px.y)).rgb;",
@@ -21453,21 +21492,33 @@ THREE.RGBELoader = RGBELoader;
     "  float lumaB = luma(rgbB);",
     "  return (lumaB < lumaMin || lumaB > lumaMax) ? rgbA : rgbB;",
     "}",
+    "vec3 acesFit(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }",
+    "vec3 lin2srgb(vec3 c){ c = max(c, vec3(0.0)); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0/2.4)) - 0.055, step(vec3(0.0031308), c)); }",
     "void main(){",
     "  vec3 col = (fxaaOn > 0.5) ? fxaa(tDiffuse, vUv) : texture2D(tDiffuse, vUv).rgb;",
+    "  float cl = dot(col, vec3(0.3333));",
+    "  if (!(cl >= 0.0 && cl < 60000.0)) col = vec3(0.0);",
     "  vec3 bloom = texture2D(tBloom, vUv).rgb;",
+    "  float bl = dot(bloom, vec3(0.3333));",
+    "  if (!(bl >= 0.0 && bl < 60000.0)) bloom = vec3(0.0);",
     "  col += bloom * bloomAmt;",
     "  if (useAO > 0.5) col *= mix(1.0, texture2D(tAO, vUv).r, 0.75);",
     "  col *= exposure;",
-    "  /* Subtle contrast, warm highs, cool shadows. */",
-    "  /* S-curve on the clamped value: the raw cubic goes NEGATIVE above 1.5, which",
-    "     turned bright HDR pixels (light bars, plates, sun glints) pure black. */",
-    "  vec3 cc = clamp(col, 0.0, 1.0);",
-    "  col = mix(col, cc * cc * (3.0 - 2.0 * cc) + max(col - 1.0, 0.0), 0.16 * grade);",
-    "  float g = dot(col, vec3(0.2126,0.7152,0.0722));",
-    "  col = mix(vec3(g), col, 1.02);",
-    "  col *= vec3(1.03, 1.02, 1.00);",
-    "  col = mix(col * vec3(0.96, 0.98, 1.02), col, smoothstep(0.08, 0.50, g));",
+    "  if (toneMode > 0.5) {",
+    "    /* Filmic shoulder (fitted ACES), then a real sRGB encode. */",
+    "    col = acesFit(col);",
+    "    col = lin2srgb(col);",
+    "    float g0 = dot(col, vec3(0.2126,0.7152,0.0722));",
+    "    col = mix(vec3(g0), col, saturation);",
+    "    col = mix(col, col * col * (3.0 - 2.0 * col), contrast);",
+    "  } else {",
+    "    vec3 cc = clamp(col, 0.0, 1.0);",
+    "    col = mix(col, cc * cc * (3.0 - 2.0 * cc) + max(col - 1.0, 0.0), 0.16 * grade);",
+    "    float g = dot(col, vec3(0.2126,0.7152,0.0722));",
+    "    col = mix(vec3(g), col, 1.02);",
+    "    col = mix(col * vec3(0.96, 0.98, 1.02), col, smoothstep(0.08, 0.50, g));",
+    "  }",
+    "  col *= tint;",
     "  float bx = mod(floor(gl_FragCoord.x), 4.0), by = mod(floor(gl_FragCoord.y), 4.0);",
     "  float biv = bx + by * 4.0;",
     "  float bay = 0.0;",
@@ -21499,6 +21550,7 @@ THREE.RGBELoader = RGBELoader;
 
   G.initRealPost = function (renderer) {
     const T = THREE();
+    G._postRenderer = renderer;
     const w = renderer.domElement.width || 1280;
     const h = renderer.domElement.height || 720;
     const high = G.quality !== "low";
@@ -21507,6 +21559,9 @@ THREE.RGBELoader = RGBELoader;
     const brightRT = makeRT(aw, ah, false, true);
     const blurART = makeRT(aw, ah, false, true);
     const blurBRT = makeRT(Math.max(1, aw >> 1), Math.max(1, ah >> 1), false, true);
+    /* Separate target for the quarter-size horizontal pass: the vertical pass
+       used to read blurBRT while writing blurBRT (GL feedback-loop warning). */
+    const blurCRT = makeRT(Math.max(1, aw >> 1), Math.max(1, ah >> 1), false, true);
     const aoRT = makeRT(aw, ah, false, false);
     const sc = new (T.Scene)();
     const cam = new (T.OrthographicCamera)(-1, 1, 1, -1, 0, 1);
@@ -21521,6 +21576,8 @@ THREE.RGBELoader = RGBELoader;
       res: { value: new (T.Vector2)(w, h) }, bloomAmt: { value: 0.7 },
       vignette: { value: 0.32 }, grade: { value: 1 }, exposure: { value: 1.05 },
       useAO: { value: 0 }, fxaaOn: { value: 1 },
+      toneMode: { value: 1 }, saturation: { value: 1.06 }, contrast: { value: 0.10 },
+      tint: { value: new (T.Vector3)(1, 1, 1) },
     };
     const qBright = makeQuad(BRIGHT, brightU);
     const qBlur = makeQuad(BLUR, blurU);
@@ -21528,7 +21585,7 @@ THREE.RGBELoader = RGBELoader;
     const qComp = makeQuad(COMP, compU);
     sc.add(qComp);
     G._realPost = {
-      renderer, sceneRT, brightRT, blurART, blurBRT, aoRT,
+      renderer, sceneRT, brightRT, blurART, blurBRT, blurCRT, aoRT,
       sc, cam, qBright, qBlur, qAO, qComp,
       brightU, blurU, aoU, compU, w, h, aw, ah,
     };
@@ -21546,6 +21603,7 @@ THREE.RGBELoader = RGBELoader;
     P.brightRT.setSize(aw, ah);
     P.blurART.setSize(aw, ah);
     P.blurBRT.setSize(Math.max(1, aw >> 1), Math.max(1, ah >> 1));
+    P.blurCRT.setSize(Math.max(1, aw >> 1), Math.max(1, ah >> 1));
     P.aoRT.setSize(aw, ah);
     P.compU.res.value.set(w, h);
     P.aoU.res.value.set(aw, ah);
@@ -21577,7 +21635,11 @@ THREE.RGBELoader = RGBELoader;
     /* Bright extract + separable bloom (high: two mip sizes; low: one small blur). */
     P.brightU.tDiffuse.value = P.sceneRT.texture;
     const hdri = !!(G.cc0 && G.cc0.env) && (G.timeOfDay === "day" || !G.timeOfDay);
-    P.brightU.threshold.value = (G.timeOfDay === "night") ? 0.62 : (G.timeOfDay === "dusk" ? 0.78 : (hdri ? 6.0 : 0.90));
+    const SP = G.summerPost || null;
+    const hdrOn = P.sceneRT.texture.type !== THREE().UnsignedByteType;
+    P.brightU.threshold.value = (SP && SP.threshold != null) ? SP.threshold
+      : ((G.timeOfDay === "night") ? 0.62 : (G.timeOfDay === "dusk" ? 0.78 : (hdri ? 6.0 : 0.90)));
+    if (!hdrOn && P.brightU.threshold.value > 0.95) P.brightU.threshold.value = 0.95;
     renderer.setRenderTarget(P.brightRT);
     P.sc.remove(P.qComp);
     P.sc.add(P.qBright);
@@ -21598,9 +21660,9 @@ THREE.RGBELoader = RGBELoader;
       const pxB = 1 / Math.max(P.aw >> 1, 1), pyB = 1 / Math.max(P.ah >> 1, 1);
       P.blurU.tDiffuse.value = P.brightRT.texture;
       P.blurU.dir.value.set(pxB, 0);
-      renderer.setRenderTarget(P.blurBRT);
+      renderer.setRenderTarget(P.blurCRT);
       renderer.render(P.sc, P.cam);
-      P.blurU.tDiffuse.value = P.blurBRT.texture;
+      P.blurU.tDiffuse.value = P.blurCRT.texture;
       P.blurU.dir.value.set(0, pyB);
       renderer.setRenderTarget(P.blurBRT);
       renderer.render(P.sc, P.cam);
@@ -21624,10 +21686,15 @@ THREE.RGBELoader = RGBELoader;
     P.compU.tDiffuse.value = P.sceneRT.texture;
     P.compU.tBloom.value = low ? P.brightRT.texture : P.blurBRT.texture;
     P.compU.tAO.value = P.aoRT.texture;
-    P.compU.bloomAmt.value = boostGlow * (G.timeOfDay === "night" ? 1.15 : 1.0);
-    P.compU.vignette.value = 0.30;
+    P.compU.bloomAmt.value = (SP && SP.bloom != null) ? SP.bloom : boostGlow * (G.timeOfDay === "night" ? 1.15 : 1.0);
+    P.compU.vignette.value = (SP && SP.vignette != null) ? SP.vignette : 0.30;
     P.compU.grade.value = 1;
-    P.compU.exposure.value = 1.0;
+    P.compU.exposure.value = (SP && SP.exposure != null) ? SP.exposure : 1.0;
+    P.compU.toneMode.value = (SP && SP.toneMode != null) ? SP.toneMode : 0;
+    if (SP && SP.saturation != null) P.compU.saturation.value = SP.saturation;
+    if (SP && SP.contrast != null) P.compU.contrast.value = SP.contrast;
+    if (SP && SP.tint) P.compU.tint.value.set(SP.tint[0], SP.tint[1], SP.tint[2]);
+    else P.compU.tint.value.set(1, 1, 1);
     P.compU.useAO.value = useAO;
     P.compU.fxaaOn.value = 1;
     P.sc.add(P.qComp);
@@ -24548,7 +24615,9 @@ window.addEventListener("load", () => {
     if (G._summerCyberMats) return G._summerCyberMats;
     const bs = G.makeBrushSteelMaps ? G.makeBrushSteelMaps() : {};
     const steel = new T.MeshStandardMaterial({
-      color: 0xc9cbcd, metalness: 0.6, roughness: 0.36, envMapIntensity: 0.95, emissive: 0x1a1b1d,
+      /* summer31: was metal 0.6 + a dark emissive hack for the old linear post;
+         brushed stainless reads as light silver from every side now. */
+      color: 0xd3d6d9, metalness: 0.42, roughness: 0.33, envMapIntensity: 1.15, emissive: 0x000000,
       map: bs.map || null, roughnessMap: bs.roughnessMap || null, flatShading: true
     });
     const M = {
@@ -24787,7 +24856,7 @@ window.addEventListener("load", () => {
     /* Plates (THERAPY TOASTER) front + rear. */
     if (G.makeFrontPlateTexture) {
       const tx = G._summerPlateTex || (G._summerPlateTex = G.makeFrontPlateTexture());
-      const pm = new T.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.5, roughness: 0.5, metalness: 0 });
+      const pm = new T.MeshStandardMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.12, roughness: 0.5, metalness: 0 });
       const pf = mesh(new T.PlaneGeometry(0.31, 0.155), pm, false);
       pf.position.set(0, 0.555, zb1 - 0.02); pf.rotation.x = -0.12;
       g.add(pf);
@@ -25653,6 +25722,9 @@ window.addEventListener("load", () => {
     } else if (G._sunFar) {
       G._sunFar.visible = false;
     }
+    /* summer31: one continuous light model (clock-driven) overrides the
+       day / dusk / night presets above so lighting never jumps in steps. */
+    if (G.summerApplyLightModel) G.summerApplyLightModel(px, pz, (typeof S.clockMin === "number") ? S.clockMin : 880);
   }
 
   function bindLook() {
@@ -25760,6 +25832,7 @@ window.addEventListener("load", () => {
     }
     if (G.raySummerLife) G.raySummerLife(consider);
     if (G.raySummerBuild) G.raySummerBuild(consider);
+    if (G.raySummerTown) G.raySummerTown(consider);
     return best;
   }
 
@@ -26085,9 +26158,12 @@ window.addEventListener("load", () => {
       if (shopPrompt) S.prompt = shopPrompt;
       const buildPrompt = G.promptSummerBuild ? G.promptSummerBuild(hit) : "";
       if (buildPrompt) S.prompt = buildPrompt;
+      const townPrompt = G.promptSummerTown ? G.promptSummerTown(hit) : "";
+      if (townPrompt) S.prompt = townPrompt;
       if (G.interactSummerLife) G.interactSummerLife(hit, interactPressed());
       if (G.interactGarageShop) G.interactGarageShop(hit, interactPressed());
       if (G.interactSummerBuild) G.interactSummerBuild(hit, interactPressed());
+      if (G.interactSummerTown) G.interactSummerTown(hit, interactPressed());
       S.alignT = 0;
     } else {
       S.alignT = 0;
@@ -26143,8 +26219,9 @@ window.addEventListener("load", () => {
        understeers instead of spinning. Positive steer = right = yaw DOWN. */
     const isCyber = S.active === "cyber";
     const spec = isCyber
-      ? { max: 24, acc: 8.6, brk: 15, rev: 6, fric: 1.4, drag: 0.0042, wb: 3.81, grip: 9.0, lockMax: 0.62 }
-      : { max: 19, acc: 6.4, brk: 12.5, rev: 5, fric: 1.7, drag: 0.0055, wb: 2.95, grip: 7.6, lockMax: 0.66 };
+      ? { max: 24, acc: 8.6, brk: 15, rev: 6, fric: 1.4, drag: 0.0042, wb: (G.summerCyberDims && G.summerCyberDims.WB) || 3.81, grip: 9.0, lockMax: 0.62 }
+      : { max: 19, acc: 6.4, brk: 12.5, rev: 5, fric: 1.7, drag: 0.0055, wb: (G.summerDims && G.summerDims.WB) || 2.95, grip: 7.6, lockMax: 0.66 };
+    S._wb = spec.wb;
     const hb = !!(G.input && G.input.down("jump"));
     if (st.vx == null || !isFinite(st.vx)) { st.vx = 0; st.vz = 0; }
     let hx = Math.sin(st.yaw), hz = Math.cos(st.yaw);
@@ -26337,9 +26414,18 @@ window.addEventListener("load", () => {
       (cud.steer || []).forEach(function (p) { p.rotation.y = -(st.steer || 0); });
     } else {
       const wids = G.summerWheelIds();
+      const socks = (S.frame && S.frame.userData && S.frame.userData.sockets) || {};
       wids.forEach(function (id) {
         const m = S.meshes[id];
-        if (m && installed(id)) m.rotation.x -= spin;
+        if (!m || !installed(id)) return;
+        /* summer31: the Sandcrab's front wheels steer too. Yaw about the
+           parent first (YXZ), then roll about the axle; wheels mounted with
+           ry = PI roll the other way in that order. */
+        const sk = socks[id] || {};
+        const flip = Math.abs(Math.abs(sk.ry || 0) - Math.PI) < 0.1 ? -1 : 1;
+        if (m.rotation.order !== "YXZ") m.rotation.order = "YXZ";
+        m.rotation.x -= spin * flip;
+        if (id === "lf-wheel" || id === "rf-wheel") m.rotation.y = (sk.ry || 0) - (st.steer || 0);
       });
     }
 
@@ -27406,6 +27492,9 @@ window.addEventListener("load", () => {
 
   function frameShot(name) {
     S.camOverride = null;
+    /* Review / debug frames should not keep the first-load Controls card. */
+    if (typeof dismissHint === "function") dismissHint();
+    else S.showHint = false;
     if (G.scene && G.scene.fog && name !== "aerial" && name !== "overview") {
       G.scene.fog.near = 110; G.scene.fog.far = 560;
     }
@@ -27427,6 +27516,14 @@ window.addEventListener("load", () => {
       S.player.pitch = 0.22;
     } else if (name === "garage" || name === "frame") {
       const home = G.summerWorld.truckHome || { x: 3.5, z: 1.7 };
+      /* summer31: an earlier drive shot left a finished Sandcrab out on the
+         street, so the HUD said BUILD 21/21 over an empty bay. Park it home. */
+      if (Math.hypot(S.truck.x - home.x, S.truck.z - home.z) > 0.6) {
+        S.active = null;
+        S.truck.x = home.x; S.truck.y = home.y || 0; S.truck.z = home.z; S.truck.yaw = home.yaw || 0;
+        S.truck.speed = 0; S.truck.vx = 0; S.truck.vz = 0; S.truck.steer = 0;
+        applyTruckPose();
+      }
       S.player.x = home.x; S.player.z = home.z + 6.8; S.player.y = 0;
       S.player.yaw = Math.PI; S.player.pitch = -0.12;
     } else if (name === "wheel" || name === "install") {
@@ -28305,6 +28402,8 @@ window.addEventListener("load", () => {
       S.camOverride = { x: 3.3, y: 1.55, z: 15.3, lx: 3.2, ly: 0.95, lz: 9.5 };
       if (G.walkCam) { G.walkCam.near = 0.1; G.walkCam.far = 500; G.walkCam.updateProjectionMatrix(); }
       revealAround(3.2, 9.6, 500);
+    } else if (G.frameToasterTown) {
+      G.frameToasterTown(name, S, revealAround);
     }
     if (G.updateSummerWaypoint) G.updateSummerWaypoint(0);
     updateWalkCam();
@@ -31778,7 +31877,10 @@ window.addEventListener("load", () => {
       const F = faces[f];
       const nx = F[0] * c + F[2] * s, nz = -F[0] * s + F[2] * c, ny = F[1];
       const base = b.pos.length / 3;
-      const uws = F[8], vhs = F[9];
+      /* summer31 ROOT CAUSE of the black slabs: this read F[8], F[9]; face rows are
+         [nx, ny, nz, v0, v1, v2, v3, uSpan, vSpan], so F[9] was undefined and every
+         face's top two UVs were NaN. Textured batches sampled NaN -> black. */
+      const uws = F[7], vhs = F[8];
       for (let k = 0; k < 4; k++) {
         const lx = F[3 + k][0], ly = F[3 + k][1], lz = F[3 + k][2];
         b.pos.push(x + lx * c + lz * s, y + ly, z - lx * s + lz * c);
@@ -31816,7 +31918,10 @@ window.addEventListener("load", () => {
       const F = faces[f];
       const N = xn(F[0], F[1], F[2]);
       const base = b.pos.length / 3;
-      const uws = F[8], vhs = F[9];
+      /* summer31 ROOT CAUSE of the black slabs: this read F[8], F[9]; face rows are
+         [nx, ny, nz, v0, v1, v2, v3, uSpan, vSpan], so F[9] was undefined and every
+         face's top two UVs were NaN. Textured batches sampled NaN -> black. */
+      const uws = F[7], vhs = F[8];
       for (let k = 0; k < 4; k++) {
         const P = xf(F[3 + k][0], F[3 + k][1], F[3 + k][2]);
         b.pos.push(P[0], P[1], P[2]);
@@ -31989,7 +32094,7 @@ window.addEventListener("load", () => {
       lineY: std(0xe8c430, { rough: 0.7 }),
       lineW: std(0xf2f0e8, { rough: 0.7 }),
       concrete: (G.photoMat && G.hasPhoto && G.hasPhoto("concrete"))
-        ? G.photoMat("concrete", { color: 0xd8d4cc, repeat: [0.25, 0.25], rough: 0.9, ns: 0.9, envI: 0.2 })
+        ? G.photoMat("concrete", { color: 0xd8d4cc, repeat: [0.25, 0.25], rough: 0.9, ns: 0.9, envI: 0.2, gain: 1.35, grade: { r: 0.70, g: 0.69, b: 0.66, mix: 0.55, sat: 0.30 } })
         : std(0xb8b6b0, { map: concMap, rough: 0.9 }),
       foam: std(0xf0f4f6, { rough: 0.55, alpha: 0.7, side: T.DoubleSide }),
       shrub: std(0x3a5a32, { rough: 0.9 }),
@@ -32434,6 +32539,14 @@ window.addEventListener("load", () => {
       const pz = shop.z + c * (d * 0.55 + 3.5);
       const ch = chunkOf(px, pz);
       pushBox(bucket(ch, M.asphalt, "lot"), w, 0.08, d, px, 0.05, pz, yaw);
+      (G._lotLightSpots = G._lotLightSpots || []).push({ x: px, z: pz, r: Math.max(w, d) * 1.05, y: 0.14 });
+      /* Two lot light poles on the far corners (lit at night by 95-summer-gfx). */
+      [-1, 1].forEach(function (sd) {
+        const lx = sd * (w * 0.5 - 0.6), lz = -(d * 0.5 - 0.6);
+        const qx = px + lx * c + lz * s, qz = pz - lx * s + lz * c;
+        pushBox(bucket(ch, M.pole, "lotPole"), 0.16, 6.4, 0.16, qx, 3.2, qz, yaw);
+        pushBox(bucket(ch, M.lamp, "lotLamp"), 0.5, 0.14, 0.3, qx - sd * 0.25 * c, 6.35, qz + sd * 0.25 * s, yaw);
+      });
       if (lowQ) return;
       const n = Math.max(3, (w / 3.2) | 0);
       for (let i = 0; i < n; i++) {
@@ -32607,6 +32720,7 @@ window.addEventListener("load", () => {
       pushBox(buf, 0.14, 6.2, 0.14, px, 3.1, pz, 0);
       pushBox(buf, 1.1, 0.08, 0.08, px + (-dz) * -0.4, 6.05, pz + dx * -0.4, Math.atan2(dx, dz));
       pushBox(lamp, 0.22, 0.14, 0.22, px, 5.85, pz, 0);
+      (G._lampSpots = G._lampSpots || []).push({ x: px + (-dz) * -0.7, z: pz + dx * -0.7, r: 12 });
     });
     if (!lowQ) {
       alongRoads(["residential"], 42, function (x, z, dx, dz, r) {
@@ -32617,6 +32731,8 @@ window.addEventListener("load", () => {
         const buf = pb(ch, "pole", M.pole);
         pushBox(buf, 0.16, 7.2, 0.16, px, 3.6, pz, 0);
         pushBox(buf, 1.6, 0.08, 0.08, px, 6.9, pz, Math.atan2(dx, dz));
+        pushBox(pb(ch, "lamp", M.lamp), 0.24, 0.12, 0.34, px - dz * 0.72, 6.82, pz + dx * 0.72, Math.atan2(dx, dz));
+        (G._lampSpots = G._lampSpots || []).push({ x: px - dz * 0.8, z: pz + dx * 0.8, r: 11 });
       });
     }
     Object.keys(poleBuf).forEach(function (k) {
@@ -36102,7 +36218,7 @@ window.addEventListener("load", () => {
     const instHits = [];
     const root = G.summerWorld && G.summerWorld.root;
     const T = typeof THREE === "function" ? THREE() : (typeof window !== "undefined" ? window.THREE : null);
-    const SKIP = /grass|card|blade|ai|traffic|ped|gull|pelican|bird|fly|bulb|impostor/;
+    const SKIP = /grass|card|blade|ai|traffic|ped|gull|pelican|bird|fly|bulb|impostor|pool/;
     if (root && T && T.Matrix4) {
       if (root.updateMatrixWorld) root.updateMatrixWorld(true);
       const mat = new T.Matrix4();
@@ -37859,4 +37975,1820 @@ window.addEventListener("load", () => {
     }
     if (G.saveSummerNow) G.saveSummerNow();
   };
+})(window.TK = window.TK || {});
+
+
+/* ==== 95-summer-gfx.js ==== */
+/* summer31 graphics pass: one continuous light model driven by the running
+   clock (no more day / dusk / night steps), darker nights with a dimmed sky,
+   stars and moon, warm window glow, and pools of light under street lamps
+   and over the shop parking lots. Works with the HDR + sRGB post (66). */
+(function (G) {
+  "use strict";
+  const THREE = function () { return window.THREE; };
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function smooth(a, b, x) { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  /* Live-tunable multipliers (probe / devtools). */
+  G.summerGfxTune = G.summerGfxTune || {
+    sun: 1, hemi: 1, amb: 1, fill: 1, exposure: 1, night: 1
+  };
+
+  const SUNRISE = 6 * 60 + 5, SUNSET = 20 * 60 + 10;
+
+  /* Sun elevation proxy: 0 at sunrise / sunset, 1 at solar noon, negative at night. */
+  function elevAt(min) {
+    const m = ((min % 1440) + 1440) % 1440;
+    if (m >= SUNRISE && m <= SUNSET) return Math.sin(Math.PI * (m - SUNRISE) / (SUNSET - SUNRISE));
+    const nightLen = 1440 - (SUNSET - SUNRISE);
+    const k = m > SUNSET ? (m - SUNSET) : (m + 1440 - SUNSET);
+    return -Math.sin(Math.PI * k / nightLen);
+  }
+
+  const C = {};
+  function col(hex) { if (!C[hex]) C[hex] = new (THREE().Color)(hex); return C[hex]; }
+  const tmpA = { c: null };
+  function mixHex(a, b, t, out) {
+    out = out || new (THREE().Color)();
+    return out.copy(col(a)).lerp(col(b), clamp01(t));
+  }
+
+  /* Returns every light / post value for a clock minute. */
+  G.summerLightModel = function (min) {
+    const e = elevAt(min);
+    const day = smooth(-0.06, 0.30, e);          /* 0 night .. 1 full day */
+    const gold = day > 0 ? (1 - smooth(0.06, 0.42, e)) : 0; /* low warm sun */
+    const twi = smooth(-0.22, 0.02, e) * (1 - smooth(0.02, 0.2, e)); /* civil twilight glow */
+    const night = 1 - smooth(-0.20, 0.04, e);
+    const tn = G.summerGfxTune || {};
+    const sunVis = smooth(-0.02, 0.14, e);
+    return {
+      e: e, day: day, gold: gold, twi: twi, night: night,
+      sunI: (lerp(0.0, 2.55, sunVis) * (1 - gold * 0.30) + night * 0.16 * (tn.night || 1)) * (tn.sun || 1),
+      sunCol: night > 0.6 ? 0xa8b8e8 : (gold > 0.35 ? 0xffb070 : 0xfff2d6),
+      sunColT: gold,
+      hemiI: lerp(0.10, 0.62, day) * (tn.hemi || 1) + twi * 0.10,
+      ambI: lerp(0.025, 0.14, day) * (tn.amb || 1),
+      fillI: lerp(0.02, 0.30, day) * (tn.fill || 1),
+      bgI: lerp(0.035, 0.62, smooth(-0.12, 0.22, e)) * (tn.bg || 1),
+      exposure: lerp(1.05, 0.86, day) * (tn.exposure || 1),
+      threshold: lerp(0.75, 2.4, day),
+      bloom: lerp(0.62, 0.07, day),
+      fogNear: lerp(45, 140, day), fogFar: lerp(260, 700, day),
+      lampOn: 1 - smooth(-0.02, 0.16, e)
+    };
+  };
+
+  const tmpCol = { sun: null, hs: null, hg: null, fog: null, amb: null };
+  function c3() { return new (THREE().Color)(); }
+
+  G.summerApplyLightModel = function (px, pz, clockMin) {
+    if (!G.isReal || !G.isReal()) return null;
+    const T = THREE();
+    if (!tmpCol.sun) { tmpCol.sun = c3(); tmpCol.hs = c3(); tmpCol.hg = c3(); tmpCol.fog = c3(); tmpCol.amb = c3(); tmpCol.fill = c3(); }
+    const L = G.summerLightModel(clockMin);
+    G._lightNow = L;
+    const ibl = !!(G.cc0 && G.cc0.env);
+    /* Sun / moon colour. */
+    const sc = tmpCol.sun;
+    if (L.night > 0.5) sc.copy(col(0xa8b8e8));
+    else mixHex(0xfff2d6, 0xffa860, L.gold * 0.9, sc);
+    if (G._sun) { G._sun.color.copy(sc); G._sun.intensity = L.sunI; }
+    if (G._sunFar) { G._sunFar.color.copy(sc); G._sunFar.intensity = L.sunI * 0.10; }
+    /* Sky fill: blue day sky, peach twilight, deep blue night. */
+    const hs = tmpCol.hs, hg = tmpCol.hg;
+    mixHex(0x24345e, 0xdce8f8, L.day, hs);
+    if (L.twi > 0) hs.lerp(col(0xf0a888), L.twi * 0.45);
+    mixHex(0x0c0e14, 0x9a9a7a, L.day, hg);
+    if (G._hemi) { G._hemi.color.copy(hs); G._hemi.groundColor.copy(hg); G._hemi.intensity = L.hemiI; }
+    if (G._amb) { G._amb.color.copy(mixHex(0x3a4a78, 0xfff4e6, L.day, tmpCol.amb)); G._amb.intensity = L.ambI; }
+    if (G._fill) { G._fill.color.copy(mixHex(0x2a3a70, 0xe8f0fa, L.day, tmpCol.fill)); G._fill.intensity = L.fillI; }
+    if (G._key) G._key.intensity = 0.04 + 0.08 * L.day;
+    /* Sun direction: HDRI sun at midday, lower and warmer toward the ends. */
+    if (G._sun && px != null) {
+      let dx = 0.35, dy = 0.62, dz = 0.45;
+      if (ibl && G.cc0.sunDir) { dx = G.cc0.sunDir.x; dy = G.cc0.sunDir.y; dz = G.cc0.sunDir.z; }
+      const hl = Math.hypot(dx, dz) || 1;
+      let elev;
+      if (L.night > 0.5) { elev = 0.75; }
+      else elev = Math.max(0.10, Math.min(Math.asin(Math.min(1, dy)), 0.12 + L.e * 1.1));
+      const ce = Math.cos(elev), se = Math.sin(elev);
+      const dist = 48;
+      G._sun.position.set(px + dx / hl * ce * dist, se * dist, pz + dz / hl * ce * dist);
+      G._sun.target.position.set(px, 0, pz);
+      G._sun.target.updateMatrixWorld();
+      if (G._sunFar) { G._sunFar.position.copy(G._sun.position); }
+      if (G._sun.shadow && G._sun.shadow.intensity != null) G._sun.shadow.intensity = lerp(0.25, 0.62, L.day);
+    }
+    /* Fog + background. */
+    if (G.scene && G.scene.fog) {
+      const fc = tmpCol.fog;
+      mixHex(0x0b0e18, 0xb8cce4, L.day, fc);
+      if (L.twi > 0) fc.lerp(col(0xc08a78), L.twi * 0.55);
+      G.scene.fog.color.copy(fc);
+      G.scene.fog.near = L.fogNear; G.scene.fog.far = L.fogFar;
+      if (G.renderer && G.renderer.setClearColor) G.renderer.setClearColor(fc, 1);
+    }
+    if (G.scene && G.scene.background && G.scene.backgroundIntensity != null) G.scene.backgroundIntensity = L.bgI;
+    /* Stars + moon: show the cheap sky root's points over the dimmed HDRI. */
+    if (G._skyRoot) {
+      const showNight = L.night > 0.15;
+      if (G._skyStars) { G._skyStars.visible = showNight; if (G._skyStars.material) G._skyStars.material.opacity = 0.95 * L.night; }
+      if (G._moon) G._moon.visible = L.night > 0.35;
+      if (G.quality !== "low" && G.scene && G.scene.background) {
+        G._skyRoot.visible = showNight;
+        if (G._skyMesh) G._skyMesh.visible = false;
+        if (G._comicClouds) G._comicClouds.visible = false;
+      }
+    }
+    G.summerPost = {
+      toneMode: 1, exposure: L.exposure, threshold: L.threshold, bloom: L.bloom,
+      vignette: lerp(0.38, 0.26, L.day), saturation: lerp(0.92, 1.14, L.day), contrast: 0.16,
+      tint: L.twi > 0.05 ? [1.0 + 0.04 * L.twi, 1.0, 1.0 - 0.05 * L.twi] : null
+    };
+    tickNightDressing(L);
+    tickEnvScale(L);
+    return L;
+  };
+
+  /* Materials carry their own envMap (the daytime HDRI, via bindEnvToMaterials),
+     so at night they kept full daylight reflections: the truck and roofs
+     glowed under a black sky. Scale every material's env intensity with the
+     daylight, re-walking the scene only when the level moves noticeably. */
+  function tickEnvScale(L) {
+    const k = 0.05 + 0.95 * L.day;
+    if (G._envK != null && Math.abs(G._envK - k) < 0.04 && G._envKScene === G.scene) return;
+    G._envK = k; G._envKScene = G.scene;
+    if (!G.scene) return;
+    G.scene.traverse(function (o) {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        if (!m || m.envMapIntensity == null || m.isShaderMaterial) continue;
+        if (m.userData._envBase == null) m.userData._envBase = m.envMapIntensity;
+        m.envMapIntensity = m.userData._envBase * k;
+      }
+    });
+  }
+
+  /* ---------- Night dressing: window glow, lamp heads, light pools ---------- */
+  function tickNightDressing(L) {
+    const on = L.lampOn;
+    const M = G._coastLookMats;
+    if (M) {
+      if (M.lamp) { M.lamp.emissive.setHex(0xffd9a0); M.lamp.emissiveIntensity = 0.5 + on * 5.0; }
+      if (M.glass) {
+        if (!M.glass.userData._dayEmis) M.glass.userData._dayEmis = M.glass.emissive.getHex();
+        M.glass.emissive.copy(col(M.glass.userData._dayEmis)).lerp(col(0xffc27a), on);
+        M.glass.emissiveIntensity = 0.12 + on * 1.6;
+      }
+    }
+    if (!G._lampPools && !G._lampPoolsTried && G.summerWorld && G.summerWorld.root && G.buildSummerLampPools) {
+      G._lampPoolsTried = true;
+      G.buildSummerLampPools();
+    }
+    const P = G._lampPools;
+    if (P) {
+      P.mesh.visible = on > 0.02;
+      P.mat.opacity = on;
+    }
+  }
+
+  function poolTexture() {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const ctx = c.getContext("2d");
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.35, "rgba(255,255,255,0.55)");
+    g.addColorStop(0.7, "rgba(255,255,255,0.14)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const t = new (THREE().CanvasTexture)(c);
+    t.colorSpace = THREE().SRGBColorSpace;
+    return t;
+  }
+
+  /* Build once after the world exists. Spots come from the street-light
+     placer (89) and the shop lots; each gets a soft additive pool. */
+  G.buildSummerLampPools = function () {
+    const T = THREE();
+    const w = G.summerWorld;
+    if (!w || !w.root || G._lampPools) return G._lampPools;
+    const spots = (G._lampSpots || []).slice();
+    (G._lotLightSpots || []).forEach(function (s) { spots.push(s); });
+    (G._extraLampSpots || []).forEach(function (s) { spots.push(s); });
+    if (!spots.length) return null;
+    const geo = new T.PlaneGeometry(1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new T.MeshBasicMaterial({
+      map: poolTexture(), color: 0xffcf96, transparent: true, opacity: 0,
+      blending: T.AdditiveBlending, depthWrite: false, fog: true, toneMapped: false,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+    });
+    mat.userData.keepBasic = true;
+    const mesh = new T.InstancedMesh(geo, mat, spots.length);
+    const d = new T.Object3D();
+    spots.forEach(function (s, i) {
+      const y = (G.summerHeightAt ? G.summerHeightAt(s.x, s.z) : 0) + (s.y != null ? s.y : 0.16);
+      d.position.set(s.x, y, s.z);
+      const r = s.r || 11;
+      d.scale.set(r, 1, r);
+      d.updateMatrix();
+      mesh.setMatrixAt(i, d.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 2;
+    mesh.name = "LampPools";
+    mesh.userData.noOutline = true;
+    mesh.raycast = function () {};
+    mesh.visible = false;
+    w.root.add(mesh);
+    G._lampPools = { mesh: mesh, mat: mat, n: spots.length };
+    return G._lampPools;
+  };
+})(window.TK = window.TK || {});
+
+
+/* ==== 96-summer-toastertown.js ==== */
+/* Toaster Summer: Toaster Town district (summer32).
+   A neon block built from Coty's other games: the Toasty Diner (Breakfast
+   Rush deliveries), Toasty's ARTcade (Prize Floor cabinets, Tokens and
+   Stubs), The Crypt (opens at night or with five Golden Crumbs), the
+   Toaster Pit (the Breadlord's errands), Toaster HQ, the Vet Hall and
+   Toaster Radio. Art on the walls is Coty's own (see assets/CREDITS.md).
+   Built in a local frame (+Z faces the street) and placed on a clear lot
+   by the 1:1 map; colliders are chains of small boxes so rotated walls
+   don't block the whole lot. */
+(function (G) {
+  function THREE() { return window.THREE; }
+  function box() { return G._mdl.box.apply(null, arguments); }
+  function cyl() { return G._mdl.cyl.apply(null, arguments); }
+
+  /* Picked by tools/probe-js/site.js: no buildings, colliders, water or road
+     inside a 62 x 46 m footprint; the street runs along the local +Z edge. */
+  const SITE = { x: -1092.1, z: 1164.3, yaw: 0.884 };
+  const NEON = "#FFD400";
+
+  const TOWN_FOODS = [
+    { id: "golden-toast", name: "Golden Crumb Toast", price: 5, hunger: 18, shop: "diner", color: 0xe8b850 },
+    { id: "breakfast-stack", name: "Breakfast Stack", price: 9, hunger: 32, shop: "diner", color: 0xc88a48 },
+    { id: "toasty-shake", name: "Toasty Shake", price: 4, hunger: 10, shop: "diner", color: 0xf0e0c8 },
+    { id: "vet-coffee", name: "Vet Hall Coffee", price: 0, hunger: 12, shop: "vet", color: 0x5a3a22 }
+  ];
+  if (G.SUMMER_FOODS) {
+    TOWN_FOODS.forEach(function (f) {
+      if (!G.SUMMER_FOODS.some(function (x) { return x.id === f.id; })) G.SUMMER_FOODS.push(f);
+    });
+  }
+
+  /* Prize Floor cabinets: stop the runner on the crumb. Faster = bigger. */
+  const MACHINES = [
+    { id: "stacker", name: "CRUMB STACKER", speed: 9, jackpot: 10, color: "#ffd400", bg: "#2a1a00" },
+    { id: "glitch", name: "WHACK-A-GLITCH", speed: 12, jackpot: 14, color: "#40f0ff", bg: "#001a24" },
+    { id: "topple", name: "TOWER TOPPLE", speed: 15, jackpot: 18, color: "#ff5ad0", bg: "#22001a" },
+    { id: "rival", name: "RIVAL RUSH", speed: 19, jackpot: 25, color: "#9aff4a", bg: "#0e1a00" }
+  ];
+  const RING = 16;
+  const TOKEN_PACK = { tokens: 3, price: 5 };
+  const PRIZES = [
+    { id: "keychain", name: "Neon Toast Keychain", stubs: 8, color: 0xffd400 },
+    { id: "stickers", name: "Skullz Sticker Sheet", stubs: 20, color: 0x40c8ff },
+    { id: "plush", name: "Mr. Toasty Plush", stubs: 45, color: 0xd8a060 },
+    { id: "spatula", name: "Golden Spatula", stubs: 90, color: 0xf0c040 }
+  ];
+  const ERRANDS = [
+    { kind: "food", id: "toast-loaf", text: "Bring the Breadlord a Toast Loaf", where: "Crumb & Can" },
+    { kind: "food", id: "fried-pickle", text: "Bring the Breadlord a Fried Pickle", where: "Salty Bun Shack" },
+    { kind: "food", id: "golden-toast", text: "Bring the Breadlord Golden Crumb Toast", where: "Toasty Diner" },
+    { kind: "stubs", n: 10, text: "Pay the Breadlord 10 Stubs", where: "ARTcade" },
+    { kind: "relic", text: "Bring the Breadlord the Crumb Relic", where: "The Crypt" }
+  ];
+  const ERRAND_PAY = 25, ERRAND_FINAL = 100;
+  const CRUMBS = [
+    { id: "c1", x: -29.2, z: -7.4, y: 0.32, hint: "by the diner bins" },
+    { id: "c2", x: -10.3, z: -21.7, y: 0.28, hint: "in a dark ARTcade corner" },
+    { id: "c3", x: 26.5, z: 15.0, y: 0.3, hint: "under the radio tower" },
+    { id: "c4", x: 29.4, z: 6.6, y: 0.3, hint: "behind the Toaster Pit" },
+    { id: "c5", x: -29.3, z: 20.4, y: 0.3, hint: "behind the Vet Hall" }
+  ];
+  const RUSH = { stops: 3, time: 240, perStop: 16, bonus: 22 };
+
+  function S() { return G.summer; }
+  function freshTown() {
+    return { crumbs: [], tokens: 0, stubs: 0, prizes: [], relic: false, relicTaken: false, errand: 0, saluteDay: 0, rushDone: 0, visited: false };
+  }
+  function TS() {
+    const s = S();
+    if (!s) return null;
+    if (!s.town) s.town = freshTown();
+    return s.town;
+  }
+  function sanitize(d) {
+    const t = freshTown();
+    if (!d || typeof d !== "object") return t;
+    const ids = CRUMBS.map(function (c) { return c.id; });
+    t.crumbs = Array.isArray(d.crumbs) ? d.crumbs.filter(function (c) { return ids.indexOf(c) >= 0; }) : [];
+    t.tokens = Math.max(0, Math.min(999, d.tokens | 0));
+    t.stubs = Math.max(0, Math.min(9999, d.stubs | 0));
+    const pids = PRIZES.map(function (p) { return p.id; });
+    t.prizes = Array.isArray(d.prizes) ? d.prizes.filter(function (p) { return pids.indexOf(p) >= 0; }) : [];
+    t.relic = !!d.relic;
+    t.relicTaken = !!d.relicTaken;
+    t.errand = Math.max(0, Math.min(ERRANDS.length, d.errand | 0));
+    t.saluteDay = d.saluteDay | 0;
+    t.rushDone = Math.max(0, d.rushDone | 0);
+    t.visited = !!d.visited;
+    return t;
+  }
+
+  /* ---- Save hooks (optional "town" field; v4 and older saves load fine) ---- */
+  const _pack = G.packSummerLife;
+  if (_pack) {
+    G.packSummerLife = function () {
+      const d = _pack.apply(this, arguments) || {};
+      const s = S();
+      if (s && s.town) d.town = sanitize(s.town);
+      return d;
+    };
+  }
+  const _apply = G.applySummerLife;
+  if (_apply) {
+    G.applySummerLife = function (data) {
+      const r = _apply.apply(this, arguments);
+      const s = S();
+      if (s) s.town = sanitize(data && data.town);
+      return r;
+    };
+  }
+  const _init = G.initSummerLife;
+  if (_init) {
+    G.initSummerLife = function (loaded) {
+      const r = _init.apply(this, arguments);
+      const s = S();
+      if (s) {
+        if (!loaded || !s.town) s.town = freshTown();
+        s.townRush = null;
+        s.townGame = null;
+        s.townPanelT = 0;
+      }
+      clearRush();
+      syncTownVisuals();
+      installDebug();
+      return r;
+    };
+  }
+
+  /* ---- Textures ---- */
+  const texCache = {};
+  function canvasTex(key, w, h, paint, rx, ry) {
+    if (texCache[key]) return texCache[key];
+    const T = THREE();
+    const { c, ctx } = G.makeCanvas(w, h);
+    paint(ctx, w, h);
+    const tex = G.texLinear(c);
+    tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    tex.repeat.set(rx || 1, ry || 1);
+    texCache[key] = tex;
+    return tex;
+  }
+  function imgTex(path) {
+    if (texCache[path]) return texCache[path];
+    const T = THREE();
+    const t = new T.TextureLoader().load(path);
+    t.colorSpace = T.SRGBColorSpace;
+    t.anisotropy = 8;
+    texCache[path] = t;
+    return t;
+  }
+  function neonTex(key, lines, opt) {
+    opt = opt || {};
+    const w = opt.w || 1024, h = opt.h || 256;
+    return canvasTex("neon:" + key, w, h, function (ctx) {
+      ctx.fillStyle = opt.bg || "#07070a";
+      ctx.fillRect(0, 0, w, h);
+      if (opt.frame !== false) {
+        ctx.strokeStyle = opt.frameColor || opt.color || NEON;
+        ctx.lineWidth = Math.max(4, h * 0.035);
+        ctx.shadowColor = opt.frameColor || opt.color || NEON;
+        ctx.shadowBlur = h * 0.08;
+        const p = h * 0.08;
+        ctx.strokeRect(p, p, w - p * 2, h - p * 2);
+      }
+      const L = Array.isArray(lines) ? lines : [lines];
+      const sizes = opt.sizes || L.map(function (_, i) { return i === 0 ? h * (L.length > 1 ? 0.42 : 0.56) : h * 0.2; });
+      let total = 0;
+      sizes.forEach(function (s) { total += s * 1.08; });
+      let y = h / 2 - total / 2;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const family = opt.font || "Impact, 'Arial Black', sans-serif";
+      L.forEach(function (line, i) {
+        const col = (opt.colors && opt.colors[i]) || opt.color || NEON;
+        let fs = sizes[i];
+        ctx.font = (opt.weight || "900") + " " + Math.round(fs) + "px " + family;
+        while (ctx.measureText(line).width > w * 0.88 && fs > 8) {
+          fs -= 2;
+          ctx.font = (opt.weight || "900") + " " + Math.round(fs) + "px " + family;
+        }
+        ctx.shadowColor = col;
+        ctx.shadowBlur = fs * 0.35;
+        ctx.fillStyle = col;
+        ctx.fillText(line, w / 2, y);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(255,255,255,0.55)";
+        ctx.fillText(line, w / 2, y);
+        ctx.fillStyle = col;
+        ctx.globalAlpha = 0.6;
+        ctx.fillText(line, w / 2, y);
+        ctx.globalAlpha = 1;
+        y += sizes[i] * 1.08;
+      });
+    });
+  }
+  function paverTex() {
+    return canvasTex("tt-pavers", 512, 512, function (ctx, w, h) {
+      ctx.fillStyle = "#77716a";
+      ctx.fillRect(0, 0, w, h);
+      const s = 64;
+      for (let y = 0; y < h; y += s / 2) {
+        for (let x = 0; x < w; x += s) {
+          const off = ((y / (s / 2)) % 2) * (s / 2);
+          const v = 104 + ((x * 7 + y * 13) % 23);
+          ctx.fillStyle = "rgb(" + v + "," + (v - 6) + "," + (v - 12) + ")";
+          ctx.fillRect(x + off + 2, y + 2, s - 4, s / 2 - 4);
+        }
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.08)";
+      for (let i = 0; i < 400; i++) ctx.fillRect((i * 97) % w, (i * 61) % h, 3, 2);
+    }, 10, 8);
+  }
+  function checkerTex(a, b, key) {
+    return canvasTex("tt-check:" + key, 256, 256, function (ctx, w, h) {
+      const s = w / 8;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        ctx.fillStyle = (x + y) % 2 ? a : b;
+        ctx.fillRect(x * s, y * s, s, s);
+      }
+    }, 4, 4);
+  }
+  function carpetTex() {
+    return canvasTex("tt-carpet", 512, 512, function (ctx, w, h) {
+      ctx.fillStyle = "#140a24";
+      ctx.fillRect(0, 0, w, h);
+      const cols = ["#ffd400", "#40f0ff", "#ff5ad0", "#9aff4a"];
+      for (let i = 0; i < 90; i++) {
+        const x = (i * 131) % w, y = (i * 197) % h;
+        ctx.fillStyle = cols[i % 4];
+        ctx.globalAlpha = 0.75;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(i);
+        if (i % 3 === 0) { ctx.fillRect(-10, -3, 20, 6); ctx.fillRect(-3, -10, 6, 20); }
+        else if (i % 3 === 1) { ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); }
+        else { ctx.fillRect(-12, -2, 24, 4); }
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }, 5, 4);
+  }
+  function stoneTex() {
+    return canvasTex("tt-stone", 512, 512, function (ctx, w, h) {
+      ctx.fillStyle = "#3a3640";
+      ctx.fillRect(0, 0, w, h);
+      const bh = 48;
+      for (let y = 0; y < h; y += bh) {
+        const off = ((y / bh) % 2) * 48;
+        for (let x = -48; x < w; x += 96) {
+          const v = 70 + ((x * 3 + y * 5 + 999) % 26);
+          ctx.fillStyle = "rgb(" + v + "," + (v - 4) + "," + (v + 6) + ")";
+          ctx.fillRect(x + off + 3, y + 3, 90, bh - 6);
+        }
+      }
+    }, 3, 2);
+  }
+  function brickTex(base, key) {
+    return canvasTex("tt-brick:" + key, 512, 512, function (ctx, w, h) {
+      ctx.fillStyle = "#4a4440";
+      ctx.fillRect(0, 0, w, h);
+      const bh = 32;
+      for (let y = 0; y < h; y += bh) {
+        const off = ((y / bh) % 2) * 32;
+        for (let x = -32; x < w; x += 64) {
+          const k = ((x * 7 + y * 11 + 999) % 30) - 15;
+          ctx.fillStyle = "rgb(" + (base[0] + k) + "," + Math.round(base[1] + k * 0.5) + "," + Math.round(base[2] + k * 0.4) + ")";
+          ctx.fillRect(x + off + 2, y + 2, 60, bh - 4);
+        }
+      }
+    }, 3, 2);
+  }
+
+  /* ---- Materials ---- */
+  let M = null;
+  function mats() {
+    if (M) return M;
+    const T = THREE();
+    function std(o) { return new T.MeshStandardMaterial(o); }
+    M = {
+      paver: std({ map: paverTex(), roughness: 0.86, metalness: 0 }),
+      dark: std({ color: 0x17161b, roughness: 0.7, metalness: 0.1 }),
+      black: std({ color: 0x0b0b0e, roughness: 0.55, metalness: 0.2 }),
+      chrome: std({ color: 0xc4c9d0, roughness: 0.24, metalness: 0.85 }),
+      steel: std({ color: 0xa8adb4, roughness: 0.35, metalness: 0.7 }),
+      dinerWall: std({ color: 0xece6da, roughness: 0.5, metalness: 0.25 }),
+      dinerRed: std({ color: 0xc8283a, roughness: 0.45, metalness: 0.1 }),
+      dinerFloor: std({ map: checkerTex("#d6d0c4", "#2a2a30", "diner"), roughness: 0.42 }),
+      ceil: std({ color: 0xe8e2d6, roughness: 0.9, emissive: 0xfff2dc, emissiveIntensity: 0.22 }),
+      arcadeWall: std({ color: 0x24133a, roughness: 0.65 }),
+      arcadeTrim: std({ color: 0x3a1a5a, roughness: 0.5, metalness: 0.2 }),
+      carpet: std({ map: carpetTex(), roughness: 0.95, emissiveMap: carpetTex(), emissive: 0xffffff, emissiveIntensity: 0.05 }),
+      stone: std({ map: stoneTex(), roughness: 0.92 }),
+      stoneDk: std({ color: 0x24222a, roughness: 0.9 }),
+      brick: std({ map: brickTex([150, 62, 48], "red"), roughness: 0.9 }),
+      brickTan: std({ map: brickTex([168, 140, 104], "tan"), roughness: 0.9 }),
+      hq: std({ color: 0x1c1c22, roughness: 0.4, metalness: 0.35 }),
+      glass: new T.MeshPhysicalMaterial({ color: 0x9ab8c8, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.32, emissive: 0xffc27a, emissiveIntensity: 0.06 }),
+      roof: std({ color: 0x2a2a2e, roughness: 0.85 }),
+      wood: std({ color: 0x6a4a30, roughness: 0.75 }),
+      bread: std({ color: 0xd8a060, roughness: 0.8 }),
+      crust: std({ color: 0x8a5428, roughness: 0.85 }),
+      gold: std({ color: 0xf0c040, roughness: 0.25, metalness: 0.9, emissive: 0xb07a10, emissiveIntensity: 0.7 }),
+      neonY: std({ color: 0xffd400, emissive: 0xffd400, emissiveIntensity: 1.6, roughness: 0.4 }),
+      neonP: std({ color: 0xb050ff, emissive: 0xa040ff, emissiveIntensity: 1.6, roughness: 0.4 }),
+      neonG: std({ color: 0x60ff90, emissive: 0x40ff70, emissiveIntensity: 1.4, roughness: 0.4 }),
+      neonR: std({ color: 0xff3040, emissive: 0xff2030, emissiveIntensity: 1.6, roughness: 0.4 }),
+      candle: std({ color: 0xf4ecd8, roughness: 0.6 }),
+      flame: std({ color: 0xffb040, emissive: 0xff9a20, emissiveIntensity: 2.4, roughness: 0.5 }),
+      lampHead: std({ color: 0xfff0c8, emissive: 0xffd9a0, emissiveIntensity: 1.2, roughness: 0.4 }),
+      panel: std({ color: 0xfff6e8, emissive: 0xfff0d8, emissiveIntensity: 0.9, roughness: 0.5 })
+    };
+    M.neonList = [M.neonY, M.neonP, M.neonG, M.neonR, M.lampHead, M.panel, M.flame];
+    M.signs = [];
+    return M;
+  }
+  function signMat(tex, k) {
+    const T = THREE();
+    const m = new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: k || 1.0, roughness: 0.5, metalness: 0 });
+    m.userData.ttSign = k || 1.0;
+    mats().signs.push(m);
+    return m;
+  }
+  function artMat(path, k) {
+    const T = THREE();
+    const tex = imgTex(path);
+    const m = new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: k || 0.35, roughness: 0.6 });
+    m.userData.ttSign = k || 0.35;
+    mats().signs.push(m);
+    return m;
+  }
+  function plane(w, h, mat, x, y, z, ry) {
+    const T = THREE();
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), mat);
+    m.position.set(x, y, z);
+    if (ry) m.rotation.y = ry;
+    return m;
+  }
+
+  /* ---- Placement helpers ---- */
+  let W = null; /* build context */
+  function toWorld(lx, lz) {
+    const c = Math.cos(SITE.yaw), s = Math.sin(SITE.yaw);
+    return { x: SITE.x + lx * c + lz * s, z: SITE.z - lx * s + lz * c };
+  }
+  function toLocal(x, z) {
+    const c = Math.cos(SITE.yaw), s = Math.sin(SITE.yaw);
+    const dx = x - SITE.x, dz = z - SITE.z;
+    return { x: dx * c - dz * s, z: dx * s + dz * c };
+  }
+  G.toasterTownWorld = toWorld;
+  G.toasterTownLocal = toLocal;
+  function pushCol(lx0, lx1, lz0, lz1, y0, y1, tag) {
+    const pts = [toWorld(lx0, lz0), toWorld(lx0, lz1), toWorld(lx1, lz0), toWorld(lx1, lz1)];
+    const xs = pts.map(function (p) { return p.x; }), zs = pts.map(function (p) { return p.z; });
+    const c = {
+      minx: Math.min.apply(null, xs), maxx: Math.max.apply(null, xs), miny: y0, maxy: y1,
+      minz: Math.min.apply(null, zs), maxz: Math.max.apply(null, zs), tag: tag || "tt"
+    };
+    W.cols.push(c);
+    return c;
+  }
+  /* A rotated solid is tiled with small cells, each shrunk so its world AABB
+     stays close to the true outline. */
+  function solid(lx0, lx1, lz0, lz1, y0, y1, tag) {
+    const out = [];
+    const sx = lx1 - lx0, sz = lz1 - lz0;
+    const cell = Math.max(0.3, Math.min(0.9, Math.min(sx, sz)));
+    const cw = Math.min(cell, sx), cd = Math.min(cell, sz);
+    const nx = sx > cw + 1e-6 ? Math.ceil((sx - cw) / (cw * 0.8)) + 1 : 1;
+    const nz = sz > cd + 1e-6 ? Math.ceil((sz - cd) / (cd * 0.8)) + 1 : 1;
+    const sh = 0.15 * Math.min(cw, cd);
+    for (let i = 0; i < nx; i++) {
+      const a = nx > 1 ? lx0 + i * (sx - cw) / (nx - 1) : (lx0 + lx1) / 2 - cw / 2;
+      for (let j = 0; j < nz; j++) {
+        const b = nz > 1 ? lz0 + j * (sz - cd) / (nz - 1) : (lz0 + lz1) / 2 - cd / 2;
+        out.push(pushCol(a + sh, a + cw - sh, b + sh, b + cd - sh, y0, y1, tag));
+      }
+    }
+    return out;
+  }
+  function add(mesh) { W.g.add(mesh); return mesh; }
+  function wallX(x0, x1, z, h, mat, t, y0) {
+    t = t || 0.3; y0 = y0 || 0;
+    add(box(x1 - x0, h, t, mat, (x0 + x1) / 2, y0 + h / 2, z));
+    solid(x0, x1, z - t / 2, z + t / 2, y0, y0 + h, "tt-wall");
+  }
+  function wallZ(z0, z1, x, h, mat, t, y0) {
+    t = t || 0.3; y0 = y0 || 0;
+    add(box(t, h, z1 - z0, mat, x, y0 + h / 2, (z0 + z1) / 2));
+    solid(x - t / 2, x + t / 2, z0, z1, y0, y0 + h, "tt-wall");
+  }
+  function lampSpot(lx, lz, r) {
+    const p = toWorld(lx, lz);
+    (G._extraLampSpots = G._extraLampSpots || []).push({ x: p.x, z: p.z, r: r || 10 });
+  }
+  function lampPost(lx, lz) {
+    const m = mats();
+    add(cyl(0.09, 0.12, 5.2, 8, m.black, lx, 2.6, lz));
+    add(box(0.9, 0.08, 0.14, m.black, lx, 5.15, lz));
+    add(box(0.5, 0.14, 0.32, m.lampHead, lx + 0.35, 5.06, lz));
+    add(box(0.5, 0.14, 0.32, m.lampHead, lx - 0.35, 5.06, lz));
+    add(cyl(0.11, 0.11, 0.16, 8, m.neonY, lx, 3.0, lz));
+    solid(lx - 0.15, lx + 0.15, lz - 0.15, lz + 0.15, 0, 5, "tt-pole");
+    lampSpot(lx, lz, 12);
+  }
+
+  /* ---- Interaction points and live meshes ---- */
+  const H = { hits: [], crumbs: {}, cabinets: [], prizeMeshes: {}, gate: null, gateCols: [], dropGroup: null, beacons: [] };
+  function hit(kind, id, lx, y, lz, r) {
+    const p = toWorld(lx, lz);
+    const h = { kind: kind, id: id, x: p.x, y: y, z: p.z, r: r || 0.6, lx: lx, lz: lz };
+    H.hits.push(h);
+    return h;
+  }
+
+  /* ---- Buildings ---- */
+  function buildPlaza() {
+    const m = mats();
+    const slab = add(box(62, 0.06, 46, m.paver, 0, 0.03, 0));
+    slab.castShadow = false;
+    const T = THREE();
+    const trail = new T.MeshStandardMaterial({ color: 0xffd400, roughness: 0.6, emissive: 0x6a5200, emissiveIntensity: 0.4 });
+    for (let i = 0; i < 9; i++) {
+      const t = add(box(0.7, 0.012, 0.5, trail, Math.sin(i * 0.9) * 0.8, 0.065, 20 - i * 2.0, 0, i * 0.5, 0));
+      t.castShadow = false;
+    }
+  }
+
+  function buildArch() {
+    const m = mats();
+    const z = 20.5;
+    [-8.6, 8.6].forEach(function (x) {
+      add(box(1.1, 7.4, 1.1, m.black, x, 3.7, z));
+      add(box(1.3, 0.3, 1.3, m.chrome, x, 0.15, z));
+      add(box(0.12, 6.6, 0.12, m.neonY, x + (x < 0 ? 0.62 : -0.62), 3.6, z + 0.58));
+      solid(x - 0.55, x + 0.55, z - 0.55, z + 0.55, 0, 7.4, "tt-arch");
+    });
+    add(box(18.4, 2.4, 0.6, m.black, 0, 7.6, z));
+    const sign = signMat(neonTex("arch", ["TOASTER TOWN", "EST. BY MR. TOASTY  ·  THERAPY TOASTER"], { w: 2048, h: 256, sizes: [128, 52] }), 1.4);
+    add(plane(17.6, 2.2, sign, 0, 7.6, z + 0.31));
+    const back = signMat(neonTex("arch-b", ["TOASTER TOWN", "COME BACK SOON"], { w: 2048, h: 256, sizes: [128, 52] }), 1.4);
+    add(plane(17.6, 2.2, back, 0, 7.6, z - 0.31, Math.PI));
+    /* Mr. Toasty neon logo on top (Coty's own art). */
+    const logo = artMat("assets/town/mr-toasty-neon-logo.png", 1.3);
+    logo.transparent = true;
+    logo.alphaTest = 0.05;
+    add(plane(5.6, 2.0, logo, 0, 9.9, z + 0.05));
+    add(plane(5.6, 2.0, logo, 0, 9.9, z - 0.05, Math.PI));
+  }
+
+  function buildDiner() {
+    const m = mats();
+    const x0 = -30, x1 = -14, z0 = -22.5, z1 = -9, h = 3.8;
+    const floor = add(box(x1 - x0, 0.06, z1 - z0, m.dinerFloor, (x0 + x1) / 2, 0.07, (z0 + z1) / 2));
+    floor.castShadow = false;
+    wallX(x0, x1, z0, h, m.dinerWall);
+    wallZ(z0, z1, x0, h, m.dinerWall);
+    wallZ(z0, z1, x1, h, m.dinerWall);
+    /* Front: red low wall, big windows, door gap in the middle. */
+    const dl = -23.5, dr = -20.5;
+    [[x0, dl], [dr, x1]].forEach(function (seg) {
+      add(box(seg[1] - seg[0], 1.0, 0.3, m.dinerRed, (seg[0] + seg[1]) / 2, 0.5, z1));
+      add(box(seg[1] - seg[0], 1.5, 0.06, m.glass, (seg[0] + seg[1]) / 2, 1.75, z1));
+      solid(seg[0], seg[1], z1 - 0.15, z1 + 0.15, 0, h, "tt-wall");
+    });
+    add(box(x1 - x0, h - 2.5, 0.3, m.dinerWall, (x0 + x1) / 2, 2.5 + (h - 2.5) / 2, z1));
+    add(box(x1 - x0 + 0.1, 0.35, 0.34, m.dinerRed, (x0 + x1) / 2, 2.7, z1 + 0.02));
+    add(box(x1 - x0 + 0.8, 0.25, z1 - z0 + 0.8, m.roof, (x0 + x1) / 2, h + 0.12, (z0 + z1) / 2));
+    add(box(x1 - x0 - 0.3, 0.04, z1 - z0 - 0.3, m.ceil, (x0 + x1) / 2, h - 0.02, (z0 + z1) / 2));
+    for (let i = 0; i < 3; i++) add(box(10, 0.06, 0.4, m.panel, (x0 + x1) / 2, h - 0.07, z0 + 3 + i * 4));
+    /* Red chrome-trim band around the inside walls and Mr. Toasty on the back wall */
+    add(box(x1 - x0 - 0.4, 0.3, 0.04, m.dinerRed, (x0 + x1) / 2, 1.25, z0 + 0.17));
+    add(box(0.04, 0.3, z1 - z0 - 0.4, m.dinerRed, x0 + 0.17, 1.25, (z0 + z1) / 2));
+    add(box(0.04, 0.3, z1 - z0 - 0.4, m.dinerRed, x1 - 0.17, 1.25, (z0 + z1) / 2));
+    const dlogo = artMat("assets/town/mr-toasty-neon-logo.png", 0.9);
+    dlogo.transparent = true; dlogo.alphaTest = 0.05;
+    add(plane(3.4, 1.2, dlogo, -27.2, 2.75, z0 + 0.18));
+    add(plane(3.4, 1.2, dlogo, -16.8, 2.75, z0 + 0.18));
+    const sign = signMat(neonTex("diner", ["TOASTY DINER", "BREAKFAST RUSH · GOLDEN CRUMBS · NIGHT WATCH"], { color: "#ff4a5a", colors: ["#ff4a5a", NEON], sizes: [118, 40] }), 1.5);
+    add(box(11.4, 2.6, 0.2, m.black, (x0 + x1) / 2, h + 1.5, z1 - 0.4));
+    add(plane(11.0, 2.4, sign, (x0 + x1) / 2, h + 1.5, z1 - 0.29));
+    /* Counter, stools, kitchen line */
+    const cz = -18.6;
+    add(box(12, 1.05, 0.8, m.dinerRed, -22, 0.55, cz));
+    add(box(12.2, 0.07, 0.95, m.chrome, -22, 1.1, cz));
+    solid(-28, -16, cz - 0.4, cz + 0.4, 0, 1.1, "tt-counter");
+    for (let i = 0; i < 6; i++) {
+      const sx = -27 + i * 2;
+      add(cyl(0.24, 0.24, 0.09, 14, m.dinerRed, sx, 0.78, cz + 1.0));
+      add(cyl(0.04, 0.04, 0.72, 8, m.chrome, sx, 0.38, cz + 1.0));
+    }
+    add(box(12, 1.0, 0.7, m.steel, -22, 0.5, -21.7));
+    add(box(1.4, 0.06, 0.6, m.flame, -25, 1.03, -21.7));
+    add(box(1.2, 1.6, 0.6, m.chrome, -18, 0.8, -21.7));
+    const menu = signMat(neonTex("diner-menu", ["MENU", "Golden Crumb Toast  $5", "Breakfast Stack  $9", "Toasty Shake  $4"], {
+      w: 512, h: 384, sizes: [72, 40, 40, 40], color: NEON, colors: [NEON, "#fff0e0", "#fff0e0", "#fff0e0"], font: "system-ui, sans-serif"
+    }), 0.9);
+    add(plane(3.2, 2.4, menu, -22, 2.5, z0 + 0.17));
+    /* Food on the counter (sold through the normal shop-item flow) */
+    const T = THREE();
+    TOWN_FOODS.filter(function (f) { return f.shop === "diner"; }).forEach(function (f, i) {
+      const fx = -25 + i * 3, fy = 1.2, fz = cz + 0.15;
+      const fm = new T.MeshStandardMaterial({ color: f.color, roughness: 0.6 });
+      if (f.id === "toasty-shake") {
+        add(cyl(0.08, 0.06, 0.26, 12, fm, fx, fy + 0.1, fz));
+        add(cyl(0.012, 0.012, 0.16, 6, m.dinerRed, fx + 0.03, fy + 0.3, fz));
+      } else if (f.id === "breakfast-stack") {
+        for (let k = 0; k < 4; k++) add(cyl(0.16, 0.16, 0.035, 16, fm, fx, fy + k * 0.04, fz));
+        add(box(0.06, 0.03, 0.06, m.gold, fx, fy + 0.17, fz));
+      } else {
+        add(box(0.26, 0.04, 0.24, fm, fx, fy, fz));
+        add(box(0.06, 0.02, 0.06, m.gold, fx, fy + 0.03, fz));
+      }
+      const tag = signMat(neonTex("tag-" + f.id, [f.name, "$" + f.price], { w: 512, h: 192, sizes: [58, 64], color: "#fff0e0", colors: ["#fff0e0", NEON], frame: false, font: "system-ui, sans-serif" }), 0.6);
+      add(plane(0.75, 0.28, tag, fx, fy + 0.42, fz + 0.05));
+      const p = toWorld(fx, fz);
+      W.shopItems.push({ id: f.id, name: f.name, price: f.price, hunger: f.hunger, shop: "diner", x: p.x, y: fy + 0.1, z: p.z });
+    });
+    /* Breakfast Rush ticket rail on the east wall */
+    const rail = signMat(neonTex("rush", ["BREAKFAST RUSH", "3 orders · 4 min · E to start"], { w: 768, h: 256, sizes: [96, 44], color: NEON }), 1.0);
+    add(plane(2.0, 0.66, rail, x1 - 0.17, 1.75, -13.2, -Math.PI / 2));
+    hit("tt-rush", "rush", x1 - 0.3, 1.7, -13.2, 0.8);
+    /* Booths by the windows */
+    [-27.5, -16.5].forEach(function (bx) {
+      add(box(1.6, 0.06, 0.9, m.chrome, bx, 0.78, -10.6));
+      add(cyl(0.05, 0.05, 0.75, 8, m.chrome, bx, 0.38, -10.6));
+      add(box(1.6, 0.5, 0.5, m.dinerRed, bx, 0.25, -11.5));
+      add(box(1.6, 0.9, 0.15, m.dinerRed, bx, 0.7, -11.75));
+      solid(bx - 0.8, bx + 0.8, -11.8, -10.15, 0, 0.9, "tt-booth");
+    });
+    /* Dumpster by the side (Golden Crumb c1 hides by it) */
+    add(box(1.8, 1.2, 1.1, m.steel, -28.6, 0.6, -6.4));
+    solid(-29.5, -27.7, -6.95, -5.85, 0, 1.2, "tt-bin");
+    lampSpot(-22, -15.5, 9);
+    lampSpot(-22, -8.0, 7);
+  }
+
+  function cabinetScreenTex() {
+    const { c, ctx } = G.makeCanvas(256, 200);
+    const tex = G.texLinear(c);
+    tex.userData = { ctx: ctx };
+    return tex;
+  }
+  function drawCabinet(cab, now, game) {
+    const ctx = cab.tex.userData.ctx, w = 256, h = 200, mc = cab.mc;
+    ctx.fillStyle = mc.bg;
+    ctx.fillRect(0, 0, w, h);
+    if (cab.art && cab.art.complete && cab.art.naturalWidth) {
+      ctx.globalAlpha = game ? 0.25 : 0.55;
+      ctx.drawImage(cab.art, 48, 20, 160, 160);
+      ctx.globalAlpha = 1;
+    }
+    const cx = w / 2, cy = h / 2 + 6, R = 74;
+    const pos = game ? game.pos : (now * 3) % RING;
+    for (let k = 0; k < RING; k++) {
+      const a = -Math.PI / 2 + (k / RING) * Math.PI * 2;
+      const x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+      const lit = Math.floor(pos) % RING === k;
+      ctx.beginPath();
+      ctx.arc(x, y, k === 0 ? 11 : 7, 0, Math.PI * 2);
+      ctx.fillStyle = lit ? "#ffffff" : (k === 0 ? NEON : (k === 1 || k === RING - 1 ? "#a08a20" : "#3a3a48"));
+      ctx.shadowColor = mc.color;
+      ctx.shadowBlur = lit ? 16 : 0;
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = mc.color;
+    ctx.font = "900 20px Impact, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(mc.name, cx, 22);
+    ctx.font = "700 13px system-ui, sans-serif";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(game ? (game.phase === "run" ? "PRESS E TO STOP" : game.label) : "1 TOKEN · JACKPOT " + mc.jackpot, cx, h - 8);
+    cab.tex.needsUpdate = true;
+  }
+
+  function buildArcade() {
+    const m = mats();
+    const x0 = -11, x1 = 11, z0 = -22.5, z1 = -9, h = 5.0;
+    const floor = add(box(x1 - x0, 0.06, z1 - z0, m.carpet, 0, 0.07, (z0 + z1) / 2));
+    floor.castShadow = false;
+    wallX(x0, x1, z0, h, m.arcadeWall);
+    wallZ(z0, z1, x0, h, m.arcadeWall);
+    wallZ(z0, z1, x1, h, m.arcadeWall);
+    const dl = -2.6, dr = 2.6;
+    wallX(x0, dl, z1, h, m.arcadeWall);
+    wallX(dr, x1, z1, h, m.arcadeWall);
+    add(box(dr - dl, h - 3.2, 0.3, m.arcadeWall, 0, 3.2 + (h - 3.2) / 2, z1));
+    add(box(x1 - x0 + 0.8, 0.25, z1 - z0 + 0.8, m.roof, 0, h + 0.12, (z0 + z1) / 2));
+    add(box(0.12, 3.2, 0.12, m.neonP, dl, 1.6, z1 + 0.2));
+    add(box(0.12, 3.2, 0.12, m.neonP, dr, 1.6, z1 + 0.2));
+    add(box(dr - dl, 0.12, 0.12, m.neonP, 0, 3.2, z1 + 0.2));
+    /* Billboard: Coty's Arcade Stars art */
+    add(box(12.4, 5.3, 0.3, m.black, 0, h + 2.8, z1 - 0.3));
+    add(plane(12.0, 4.9, artMat("assets/town/arcade-stars.jpg", 0.55), 0, h + 2.8, z1 - 0.13));
+    const sign = signMat(neonTex("artcade", ["TOASTY'S ARTCADE", "PRIZE FLOOR · TOKENS & STUBS · NO REAL MONEY"], { color: "#ff5ad0", colors: ["#ff5ad0", "#40f0ff"], sizes: [118, 40] }), 1.5);
+    add(plane(9.0, 1.5, sign, 0, 4.15, z1 + 0.17));
+    for (let i = 0; i < 3; i++) add(box(16, 0.06, 0.3, m.neonP, 0, h - 0.05, z0 + 3 + i * 4));
+    /* Cabinets */
+    const T = THREE();
+    MACHINES.forEach(function (mc, i) {
+      const cx = -7.5 + i * 5, cz = -21.4;
+      add(box(1.3, 2.2, 1.0, m.black, cx, 1.1, cz));
+      const trim = new T.MeshStandardMaterial({ color: mc.color, emissive: mc.color, emissiveIntensity: 1.2, roughness: 0.4 });
+      m.neonList.push(trim);
+      add(box(0.06, 2.2, 1.02, trim, cx - 0.66, 1.1, cz));
+      add(box(0.06, 2.2, 1.02, trim, cx + 0.66, 1.1, cz));
+      const marq = signMat(neonTex("marq-" + mc.id, [mc.name], { w: 512, h: 128, color: mc.color, bg: mc.bg }), 1.3);
+      add(plane(1.2, 0.3, marq, cx, 2.05, cz + 0.51));
+      const tex = cabinetScreenTex();
+      const scr = new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.3 });
+      const sp = plane(1.0, 0.78, scr, cx, 1.45, cz + 0.52);
+      sp.rotation.x = -0.18;
+      add(sp);
+      add(box(1.3, 0.12, 0.5, m.arcadeTrim, cx, 0.98, cz + 0.62));
+      add(cyl(0.05, 0.05, 0.12, 8, m.neonR, cx - 0.2, 1.08, cz + 0.7));
+      add(cyl(0.06, 0.06, 0.03, 12, m.neonY, cx + 0.2, 1.06, cz + 0.7));
+      solid(cx - 0.65, cx + 0.65, cz - 0.5, cz + 0.85, 0, 2.2, "tt-cabinet");
+      const art = new Image();
+      art.src = "assets/town/skullz-" + (i + 1) + ".jpg";
+      const cab = { mc: mc, tex: tex, art: art, lx: cx, lz: cz };
+      H.cabinets.push(cab);
+      art.onload = function () { drawCabinet(cab, 0, null); };
+      hit("tt-cab", mc.id, cx, 1.35, cz + 0.7, 0.7);
+      drawCabinet(cab, 0, null);
+    });
+    /* Token changer (west wall) */
+    add(box(0.8, 1.8, 0.7, m.steel, -10.2, 0.9, -13));
+    const chg = signMat(neonTex("tokens", ["TOKENS", "3 for $5"], { w: 512, h: 256, sizes: [96, 64], color: NEON }), 1.1);
+    add(plane(0.7, 0.36, chg, -9.79, 1.45, -13, Math.PI / 2));
+    solid(-10.6, -9.8, -13.35, -12.65, 0, 1.8, "tt-changer");
+    hit("tt-token", "token", -9.75, 1.2, -13, 0.6);
+    /* Prize counter (east side) and a trophy shelf for prizes you own */
+    add(box(0.9, 1.05, 5.2, m.arcadeTrim, 8.6, 0.52, -15.2));
+    add(box(1.0, 0.06, 5.3, m.chrome, 8.6, 1.07, -15.2));
+    solid(8.15, 9.05, -17.8, -12.6, 0, 1.1, "tt-prize-counter");
+    const pc = signMat(neonTex("prizes", ["PRIZE COUNTER", "spend Stubs"], { w: 768, h: 256, sizes: [96, 48], color: "#40f0ff" }), 1.2);
+    add(plane(3.2, 1.05, pc, 10.83, 3.2, -15.2, -Math.PI / 2));
+    add(box(0.4, 0.06, 5.2, m.wood, 10.6, 1.62, -15.2));
+    PRIZES.forEach(function (p, i) {
+      const pz = -17.0 + i * 1.2, py = 1.25;
+      const pm = new T.MeshStandardMaterial({ color: p.color, roughness: 0.4, metalness: p.id === "spatula" ? 0.85 : 0.1, emissive: p.color, emissiveIntensity: 0.15 });
+      const g = new T.Group();
+      if (p.id === "spatula") {
+        g.add(box(0.06, 0.3, 0.03, pm, 0, 0.15, 0));
+        g.add(box(0.16, 0.14, 0.02, pm, 0, 0.36, 0));
+      } else if (p.id === "plush") {
+        g.add(box(0.26, 0.24, 0.12, pm, 0, 0.14, 0));
+        g.add(box(0.2, 0.06, 0.13, m.crust, 0, 0.29, 0));
+      } else if (p.id === "stickers") {
+        g.add(box(0.24, 0.3, 0.01, pm, 0, 0.16, 0));
+      } else {
+        g.add(box(0.1, 0.1, 0.03, pm, 0, 0.08, 0));
+        g.add(cyl(0.02, 0.02, 0.06, 6, m.chrome, 0, 0.16, 0));
+      }
+      g.position.set(8.6, py - 0.15, pz);
+      g.rotation.y = -Math.PI / 2;
+      add(g);
+      const tag = signMat(neonTex("ptag-" + p.id, [p.name, p.stubs + " STUBS"], { w: 512, h: 192, sizes: [46, 60], color: "#ffffff", colors: ["#ffffff", "#40f0ff"], frame: false, font: "system-ui, sans-serif" }), 0.6);
+      add(plane(0.7, 0.26, tag, 8.12, 0.85, pz, -Math.PI / 2));
+      const own = g.clone();
+      own.position.set(10.55, 1.66, pz);
+      own.scale.setScalar(1.3);
+      own.visible = false;
+      add(own);
+      H.prizeMeshes[p.id] = own;
+      hit("tt-prize", p.id, 8.2, py, pz, 0.5);
+    });
+    /* Coty's Skullz art on the west wall */
+    [5, 6].forEach(function (n, i) {
+      add(box(0.06, 1.7, 1.7, m.black, -10.8, 2.4, -19.5 + i * 3.2));
+      add(plane(1.5, 1.5, artMat("assets/town/skullz-" + n + ".jpg", 0.5), -10.76, 2.4, -19.5 + i * 3.2, Math.PI / 2));
+    });
+    const credit = signMat(neonTex("credit-arcade", ["Wall art: Coty Lake", "GLITCHED SKULLZ · Mr. Toasty's Skullz · Arcade Stars"], { w: 1024, h: 160, sizes: [56, 34], color: "#f4f0e4", frame: false, font: "system-ui, sans-serif" }), 0.4);
+    add(plane(2.6, 0.4, credit, -10.76, 1.15, -17.9, Math.PI / 2));
+    lampSpot(0, -15.5, 11);
+    lampSpot(0, -8.0, 7);
+  }
+
+  function buildCrypt() {
+    const m = mats();
+    const x0 = 14, x1 = 30, z0 = -22.5, z1 = -9, h = 4.6;
+    const floor = add(box(x1 - x0, 0.06, z1 - z0, m.stoneDk, (x0 + x1) / 2, 0.07, (z0 + z1) / 2));
+    floor.castShadow = false;
+    wallX(x0, x1, z0, h, m.stone, 0.5);
+    wallZ(z0, z1, x0, h, m.stone, 0.5);
+    wallZ(z0, z1, x1, h, m.stone, 0.5);
+    const dl = 20.5, dr = 23.5;
+    wallX(x0, dl, z1, h, m.stone, 0.5);
+    wallX(dr, x1, z1, h, m.stone, 0.5);
+    add(box(dr - dl, h - 3.0, 0.5, m.stone, 22, 3.0 + (h - 3.0) / 2, z1));
+    add(box(x1 - x0 + 0.6, 0.3, z1 - z0 + 0.6, m.stoneDk, (x0 + x1) / 2, h + 0.15, (z0 + z1) / 2));
+    for (let i = 0; i < 8; i++) add(box(1.0, 0.8, 0.6, m.stone, x0 + 1 + i * 2, h + 0.6, z1));
+    add(box(4.2, 0.7, 0.62, m.stone, 22, h + 0.55, z1));
+    add(box(2.8, 0.7, 0.62, m.stone, 22, h + 1.25, z1));
+    add(box(1.4, 0.7, 0.62, m.stone, 22, h + 1.95, z1));
+    const sign = signMat(neonTex("crypt", ["THE CRYPT", "MR. TOASTY'S"], { color: "#b050ff", colors: ["#b050ff", "#60ff90"], sizes: [128, 48] }), 1.5);
+    add(plane(6.4, 1.6, sign, 22, 3.75, z1 + 0.27));
+    /* Gate: sealed until night or five Golden Crumbs */
+    const T = THREE();
+    const gate = new T.Group();
+    for (let i = 0; i < 7; i++) gate.add(box(0.07, 2.9, 0.07, m.black, dl + 0.2 + i * 0.43, 1.45, 0));
+    gate.add(box(dr - dl, 0.1, 0.1, m.black, 22, 2.8, 0));
+    gate.add(box(dr - dl, 0.1, 0.1, m.black, 22, 0.4, 0));
+    gate.add(box(0.5, 0.5, 0.12, m.gold, 22, 1.5, 0.02));
+    gate.position.z = z1 + 0.32;
+    add(gate);
+    H.gate = gate;
+    H.gateCols = solid(dl, dr, z1 - 0.2, z1 + 0.45, 0, 3.0, "tt-gate");
+    hit("tt-gate", "gate", 22, 1.5, z1 + 0.6, 0.9);
+    [dl - 0.7, dr + 0.7].forEach(function (tx) {
+      add(box(0.12, 0.5, 0.12, m.black, tx, 2.1, z1 + 0.4));
+      add(box(0.18, 0.24, 0.18, m.flame, tx, 2.45, z1 + 0.4));
+    });
+    /* Interior: candles, Coty's art, the relic */
+    for (let i = 0; i < 10; i++) {
+      const cx = x0 + 1.2 + (i % 5) * 3.3, cz = i < 5 ? z0 + 0.8 : z1 - 0.9;
+      add(cyl(0.07, 0.08, 0.5, 8, m.candle, cx, 0.3, cz));
+      add(box(0.06, 0.12, 0.06, m.flame, cx, 0.62, cz));
+    }
+    [1, 2, 3, 4].forEach(function (n, i) {
+      const fx = x0 + 2.5 + i * 3.7;
+      add(box(1.9, 1.9, 0.08, m.gold, fx, 2.4, z0 + 0.3));
+      add(plane(1.7, 1.7, artMat("assets/town/skullz-" + n + ".jpg", 0.55), fx, 2.4, z0 + 0.36));
+    });
+    add(box(0.08, 2.0, 2.0, m.gold, x1 - 0.3, 2.4, -15.5));
+    add(plane(1.8, 1.8, artMat("assets/town/skullz-6.jpg", 0.55), x1 - 0.36, 2.4, -15.5, -Math.PI / 2));
+    const credit = signMat(neonTex("credit-crypt", ["Art: Coty Lake — GLITCHED SKULLZ & Mr. Toasty's Skullz"], { w: 1024, h: 96, sizes: [40], color: "#f4f0e4", frame: false, font: "system-ui, sans-serif" }), 0.4);
+    add(plane(3.4, 0.32, credit, 22, 1.1, z0 + 0.36));
+    add(cyl(0.55, 0.7, 1.0, 12, m.stone, 22, 0.5, -16.5));
+    const relic = new T.Group();
+    relic.add(box(0.42, 0.46, 0.12, m.gold, 0, 0.23, 0));
+    relic.add(box(0.5, 0.1, 0.14, m.gold, 0, 0.5, 0));
+    for (let k = 0; k < 3; k++) relic.add(box(0.08, 0.16, 0.08, m.gold, -0.16 + k * 0.16, 0.62, 0));
+    relic.position.set(22, 1.02, -16.5);
+    add(relic);
+    H.relic = relic;
+    solid(21.4, 22.6, -17.1, -15.9, 0, 1.0, "tt-pedestal");
+    hit("tt-relic", "relic", 22, 1.3, -16.5, 0.7);
+    lampSpot(22, -16.5, 6);
+  }
+
+  function buildHQ() {
+    const m = mats();
+    const x0 = -30, x1 = -20, z0 = -5, z1 = 7, h = 10;
+    add(box(x1 - x0, h, z1 - z0, m.hq, (x0 + x1) / 2, h / 2, (z0 + z1) / 2));
+    solid(x0, x1, z0, z1, 0, h, "tt-hq");
+    for (let y = 1.2; y < h - 0.5; y += 1.6) add(box(0.04, 0.5, z1 - z0 - 1.2, m.glass, x1 + 0.01, y + 0.6, 1));
+    /* Crown tower: a beacon you can see from the road */
+    add(box(3, 4, 3, m.hq, -25, h + 2, 1));
+    add(box(3.2, 0.2, 3.2, m.neonY, -25, h + 4.1, 1));
+    const T = THREE();
+    const crown = add(new T.Mesh(new T.OctahedronGeometry(0.9, 0), m.neonY));
+    crown.position.set(-25, h + 5.2, 1);
+    H.crown = crown;
+    const logo = artMat("assets/town/mr-toasty-neon-logo.png", 1.3);
+    add(plane(8.4, 3.1, m.black, x1 + 0.03, 7.2, 1, Math.PI / 2));
+    add(plane(8.0, 2.85, logo, x1 + 0.05, 7.2, 1, Math.PI / 2));
+    const sign = signMat(neonTex("hq", ["TOASTER HQ", "THERAPY TOASTER · TOWN DIRECTORY"], { sizes: [128, 42] }), 1.4);
+    add(plane(7.0, 1.75, sign, x1 + 0.05, 4.6, 1, Math.PI / 2));
+    add(box(0.08, 2.6, 2.4, m.glass, x1 + 0.03, 1.3, 1));
+    add(box(0.1, 0.1, 2.6, m.neonY, x1 + 0.06, 2.65, 1));
+    add(box(0.5, 1.4, 1.2, m.black, -18.9, 0.7, 4.2));
+    const dir = signMat(neonTex("dir", ["DIRECTORY", "E · see what's left to do"], { w: 512, h: 256, sizes: [80, 40] }), 1.1);
+    add(plane(1.1, 0.55, dir, -18.64, 1.15, 4.2, Math.PI / 2));
+    solid(-19.15, -18.65, 3.6, 4.8, 0, 1.4, "tt-kiosk");
+    hit("tt-hq", "hq", -18.6, 1.1, 4.2, 0.7);
+    lampSpot(-19, 1, 9);
+  }
+
+  function buildVetHall() {
+    const m = mats();
+    const x0 = -30, x1 = -21, z0 = 10, z1 = 19, h = 4.2;
+    add(box(x1 - x0, h, z1 - z0, m.brickTan, (x0 + x1) / 2, h / 2, (z0 + z1) / 2));
+    solid(x0, x1, z0, z1, 0, h, "tt-vet");
+    add(box(x1 - x0 + 0.6, 0.3, z1 - z0 + 0.6, m.roof, (x0 + x1) / 2, h + 0.15, (z0 + z1) / 2));
+    add(box(0.1, 2.4, 1.6, m.wood, x1 + 0.02, 1.2, 14.5));
+    const sign = signMat(neonTex("vet", ["VET HALL", "PROUDLY VETERAN-OWNED"], { color: "#ff3040", colors: ["#ffffff", "#ff3040"], sizes: [118, 52] }), 1.4);
+    add(plane(6.0, 1.5, sign, x1 + 0.04, 3.3, 14.5, Math.PI / 2));
+    add(cyl(0.06, 0.08, 8, 8, m.chrome, -19.5, 4, 18.2));
+    const pen = signMat(neonTex("pennant", ["TT"], { w: 256, h: 160, color: NEON, bg: "#1a2a5a" }), 0.5);
+    pen.side = THREE().DoubleSide;
+    const flag = add(plane(1.6, 1.0, pen, -18.7, 7.3, 18.2));
+    H.flag = flag;
+    solid(-19.65, -19.35, 18.05, 18.35, 0, 8, "tt-pole");
+    add(box(0.3, 1.2, 0.9, m.wood, -20.3, 0.6, 12.4));
+    const pl = signMat(neonTex("plaque", ["THANK YOU", "E · salute"], { w: 512, h: 256, sizes: [84, 44], color: "#f4f0e4" }), 0.8);
+    add(plane(0.85, 0.42, pl, -20.13, 1.05, 12.4, Math.PI / 2));
+    solid(-20.45, -20.15, 11.95, 12.85, 0, 1.2, "tt-plaque");
+    hit("tt-vet", "vet", -20.1, 1.0, 12.4, 0.7);
+    lampSpot(-19.5, 14.5, 8);
+  }
+
+  function buildPit() {
+    const m = mats();
+    const x0 = 21, x1 = 30, z0 = -5, z1 = 5, h = 3.6;
+    add(box(x1 - x0, h, z1 - z0, m.brick, (x0 + x1) / 2, h / 2, (z0 + z1) / 2));
+    solid(x0, x1, z0, z1, 0, h, "tt-pit");
+    add(box(x1 - x0 + 0.5, 0.3, z1 - z0 + 0.5, m.roof, (x0 + x1) / 2, h + 0.15, 0));
+    add(box(0.1, 2.5, 1.8, m.black, x0 - 0.02, 1.25, 0));
+    add(box(0.12, 0.12, 2.0, m.neonR, x0 - 0.05, 2.55, 0));
+    const down = signMat(neonTex("down", ["DOWN TO THE PIT"], { w: 768, h: 128, color: "#ff3040" }), 1.3);
+    add(plane(1.8, 0.3, down, x0 - 0.08, 2.0, 0, -Math.PI / 2));
+    add(box(0.2, 1.9, 7.2, m.black, x0 - 0.05, h + 1.1, 0));
+    const sign = signMat(neonTex("pit", ["TOASTER PIT", "THERAPY SESSIONS · BASEMENT"], { color: "#ff7a2a", colors: ["#ff7a2a", NEON], sizes: [118, 44] }), 1.5);
+    add(plane(7.0, 1.75, sign, x0 - 0.16, h + 1.1, 0, -Math.PI / 2));
+    /* The Breadlord (statue) and his errands board */
+    const T = THREE();
+    const lord = new T.Group();
+    lord.add(box(1.6, 1.3, 1.0, m.bread, 0, 1.25, 0));
+    lord.add(box(1.7, 0.3, 1.1, m.crust, 0, 1.95, 0));
+    lord.add(box(0.2, 0.2, 0.05, m.black, -0.35, 1.4, 0.52));
+    lord.add(box(0.2, 0.2, 0.05, m.black, 0.35, 1.4, 0.52));
+    lord.add(box(0.6, 0.08, 0.05, m.black, 0, 1.0, 0.52));
+    for (let k = 0; k < 5; k++) lord.add(box(0.16, 0.36, 0.16, m.gold, -0.6 + k * 0.3, 2.28, 0));
+    lord.add(box(1.9, 0.6, 1.3, m.stoneDk, 0, 0.3, 0));
+    lord.position.set(17.8, 0, -3.2);
+    lord.rotation.y = -Math.PI / 2;
+    add(lord);
+    solid(17.15, 18.45, -4.15, -2.25, 0, 2.4, "tt-lord");
+    add(box(0.2, 1.8, 2.2, m.wood, 19.6, 1.3, 2.6));
+    const board = signMat(neonTex("errands", ["BREADLORD'S ERRANDS", "pay off your crumb debt", "E · check the board"], { w: 768, h: 512, sizes: [72, 44, 40], color: "#ff7a2a", colors: ["#ff7a2a", "#f4f0e4", NEON] }), 0.9);
+    add(plane(2.0, 1.4, board, 19.48, 1.5, 2.6, -Math.PI / 2));
+    solid(19.45, 19.75, 1.5, 3.7, 0, 2.2, "tt-board");
+    hit("tt-pit", "errands", 19.4, 1.4, 2.6, 0.9);
+    lampSpot(19, 0, 9);
+  }
+
+  function buildRadio() {
+    const m = mats();
+    const x0 = 20.5, x1 = 24, z0 = 9, z1 = 13, h = 3.0;
+    add(box(x1 - x0, h, z1 - z0, m.dark, (x0 + x1) / 2, h / 2, (z0 + z1) / 2));
+    solid(x0, x1, z0, z1, 0, h, "tt-radio");
+    add(box(0.1, 1.1, 2.1, m.panel, x0 - 0.01, 1.6, 11));
+    add(box(0.15, 1.1, 4.2, m.black, x0 - 0.05, h + 0.6, 11));
+    const sign = signMat(neonTex("radio", ["TOASTER RADIO", "MUSIC · 24/7"], { color: "#40f0ff", colors: ["#40f0ff", NEON], sizes: [112, 52] }), 1.4);
+    add(plane(4.0, 1.0, sign, x0 - 0.14, h + 0.6, 11, -Math.PI / 2));
+    hit("radio", "radio", x0 - 0.2, 1.4, 11, 0.8);
+    const tx = 26.5, tz = 15.0, th = 20;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (o) {
+      add(cyl(0.07, 0.1, th, 6, m.steel, tx + o[0] * 1.1, th / 2, tz + o[1] * 1.1));
+      solid(tx + o[0] * 1.1 - 0.15, tx + o[0] * 1.1 + 0.15, tz + o[1] * 1.1 - 0.15, tz + o[1] * 1.1 + 0.15, 0, 3, "tt-tower");
+    });
+    for (let y = 2; y < th; y += 2.5) {
+      const s = 1.1;
+      add(box(s * 2, 0.06, 0.06, m.steel, tx, y, tz - s));
+      add(box(s * 2, 0.06, 0.06, m.steel, tx, y, tz + s));
+      add(box(0.06, 0.06, s * 2, m.steel, tx - s, y, tz));
+      add(box(0.06, 0.06, s * 2, m.steel, tx + s, y, tz));
+    }
+    const T = THREE();
+    const bea = add(new T.Mesh(new T.SphereGeometry(0.35, 12, 8), m.neonR.clone()));
+    bea.position.set(tx, th + 0.4, tz);
+    H.beacon = bea;
+    add(box(2.0, 0.5, 0.1, m.neonY, tx, th - 2, tz + 1.15));
+    lampSpot(22, 11, 8);
+  }
+
+  function buildStatue() {
+    const m = mats();
+    /* A giant chrome toaster: the plaza's meeting spot. */
+    add(box(4.4, 0.7, 2.8, m.stoneDk, 0, 0.35, 3));
+    add(box(3.4, 2.2, 1.9, m.chrome, 0, 1.8, 3));
+    add(box(3.5, 0.18, 2.0, m.black, 0, 2.95, 3));
+    const t1 = add(box(1.0, 1.1, 0.18, m.bread, -0.75, 3.3, 3));
+    const t2 = add(box(1.0, 1.1, 0.18, m.bread, 0.75, 3.3, 3));
+    H.toast = [t1, t2];
+    add(box(0.25, 0.5, 0.2, m.black, 1.85, 1.9, 3));
+    const plq = signMat(neonTex("statue", ["MR. TOASTY", "everything's gonna be toast-y"], { w: 768, h: 256, sizes: [90, 40] }), 0.9);
+    add(plane(2.6, 0.5, plq, 0, 0.42, 4.42));
+    solid(-2.2, 2.2, 1.6, 4.4, 0, 3.2, "tt-statue");
+    [[-6, 3], [6, 3]].forEach(function (b) {
+      add(box(0.6, 0.08, 2.4, m.wood, b[0], 0.48, b[1]));
+      add(box(0.5, 0.45, 0.1, m.black, b[0], 0.23, b[1] - 1.0));
+      add(box(0.5, 0.45, 0.1, m.black, b[0], 0.23, b[1] + 1.0));
+      solid(b[0] - 0.3, b[0] + 0.3, b[1] - 1.2, b[1] + 1.2, 0, 0.55, "tt-bench");
+    });
+  }
+
+  function buildCrumbs() {
+    const m = mats();
+    const T = THREE();
+    CRUMBS.forEach(function (c) {
+      const g = new T.Group();
+      g.add(box(0.3, 0.32, 0.07, m.gold, 0, 0, 0));
+      g.add(box(0.34, 0.08, 0.08, m.gold, 0, 0.18, 0));
+      g.position.set(c.x, c.y, c.z);
+      add(g);
+      H.crumbs[c.id] = g;
+      hit("tt-crumb", c.id, c.x, c.y, c.z, 0.55);
+    });
+  }
+
+  function buildSignpost(root) {
+    /* A neon pointer at the Crumb & Can lot so the district is findable. */
+    const shop = G.summerWorld.shops && G.summerWorld.shops.crumb;
+    if (!shop) return;
+    const yaw = shop.yaw || 0;
+    let px = shop.x + Math.sin(yaw) * 11 + Math.cos(yaw) * 6;
+    let pz = shop.z + Math.cos(yaw) * 11 - Math.sin(yaw) * 6;
+    if (G.nudgeOffRoad) { const n = G.nudgeOffRoad(px, pz, 1.0, 20); px = n.x; pz = n.z; }
+    const m = mats();
+    const T = THREE();
+    const g = new T.Group();
+    g.add(cyl(0.08, 0.1, 4.2, 8, m.black, 0, 2.1, 0));
+    const dist = Math.round(Math.hypot(SITE.x - px, SITE.z - pz) / 10) * 10;
+    const sign = signMat(neonTex("pointer", ["TOASTER TOWN", dist + " m  ·  diner · artcade · crypt"], { w: 1024, h: 256, sizes: [110, 46] }), 1.3);
+    g.add(box(2.7, 0.75, 0.1, m.black, 0, 3.7, 0));
+    g.add(plane(2.6, 0.65, sign, 0, 3.7, 0.06));
+    g.add(plane(2.6, 0.65, sign, 0, 3.7, -0.06, Math.PI));
+    g.position.set(px, 0, pz);
+    g.rotation.y = Math.atan2(SITE.x - px, SITE.z - pz) + Math.PI / 2;
+    root.add(g);
+    W.cols.push({ minx: px - 0.12, maxx: px + 0.12, miny: 0, maxy: 4.2, minz: pz - 0.12, maxz: pz + 0.12, tag: "tt-pointer" });
+    G.summerWorld.toasterTownPointer = { x: px, z: pz };
+  }
+
+  G.buildToasterTown = function (root, matsIn, cols, hs) {
+    if (!G.SURF_CITY_MAP || !G.summerWorld) return null;
+    const T = THREE();
+    M = null;
+    H.hits = []; H.crumbs = {}; H.cabinets = []; H.prizeMeshes = {};
+    const g = new T.Group();
+    g.name = "ToasterTown";
+    g.position.set(SITE.x, 0, SITE.z);
+    g.rotation.y = SITE.yaw;
+    W = { g: g, cols: cols, hs: hs, shopItems: G.summerWorld.shopItems || (G.summerWorld.shopItems = []) };
+    mats();
+    buildPlaza();
+    buildArch();
+    buildDiner();
+    buildArcade();
+    buildCrypt();
+    buildHQ();
+    buildVetHall();
+    buildPit();
+    buildRadio();
+    buildStatue();
+    buildCrumbs();
+    lampPost(-14, 13); lampPost(14, 13); lampPost(-14, -4); lampPost(14, -4); lampPost(-4.5, 17.5); lampPost(4.5, 17.5);
+    root.add(g);
+    buildSignpost(root);
+    g.traverse(function (o) { if (o.isMesh && o.geometry && o.geometry.type === "PlaneGeometry") o.castShadow = false; });
+    G.summerWorld.toasterTown = { x: SITE.x, z: SITE.z, yaw: SITE.yaw, group: g, front: toWorld(0, 26), hits: H.hits };
+    if (G.summerWorld.landmarks) G.summerWorld.landmarks.toasterTown = { x: SITE.x, z: SITE.z, yaw: SITE.yaw };
+    W = null;
+    gateWasOpen = null;
+    syncTownVisuals();
+    return G.summerWorld.toasterTown;
+  };
+
+  const _buildTown = G.buildSummerTown;
+  G.buildSummerTown = function () {
+    const r = _buildTown ? _buildTown.apply(this, arguments) : undefined;
+    try { G.buildToasterTown.apply(this, arguments); }
+    catch (e) { console.error("toaster town build failed", e); }
+    return r;
+  };
+
+  /* ---- State-driven visuals ---- */
+  function cryptOpen() {
+    const s = S(), t = TS();
+    if (!s || !t) return false;
+    if (t.crumbs.length >= CRUMBS.length) return true;
+    return s.tod === "night";
+  }
+  G.toasterTownCryptOpen = cryptOpen;
+  let gateWasOpen = null;
+  function syncTownVisuals() {
+    const t = TS();
+    if (!t) return;
+    CRUMBS.forEach(function (c) {
+      const m = H.crumbs[c.id];
+      if (m) m.visible = t.crumbs.indexOf(c.id) < 0;
+    });
+    PRIZES.forEach(function (p) {
+      const m = H.prizeMeshes[p.id];
+      if (m) m.visible = t.prizes.indexOf(p.id) >= 0;
+    });
+    if (H.relic) H.relic.visible = !t.relicTaken;
+    const open = cryptOpen();
+    if (open !== gateWasOpen && H.gate) {
+      gateWasOpen = open;
+      H.gate.position.y = open ? 2.85 : 0;
+      H.gateCols.forEach(function (c) {
+        if (c._y1 == null) c._y1 = c.maxy;
+        c.maxy = open ? -5 : c._y1;
+      });
+    }
+  }
+  G.syncToasterTown = syncTownVisuals;
+
+  /* ---- Small helpers ---- */
+  function say(msg, t) { const s = S(); if (!s) return; s.prompt = msg; s.promptT = t || 2.2; }
+  function beep(k) { if (G.audio && G.audio.beep) G.audio.beep(k); }
+  function save() { if (G.saveSummerNow) G.saveSummerNow(); }
+  function payOut(n, title) {
+    const s = S();
+    s.cash = (s.cash || 0) + n;
+    s.lastPay = { title: title, pay: n, late: false };
+    s.payFlashT = 3.2;
+    beep("3");
+    save();
+  }
+  function celebrate(title, sub) {
+    const s = S();
+    s.celebrateT = 5.2; s.celebrateTitle = title; s.celebrateSub = sub;
+  }
+  function bagIndex(id) {
+    const s = S();
+    for (let i = 0; i < (s.bag || []).length; i++) if (s.bag[i].id === id) return i;
+    return -1;
+  }
+  function foodName(id) { const f = G.summerFoodById && G.summerFoodById(id); return f ? f.name : id; }
+  function errandText(i) {
+    const e = ERRANDS[i];
+    return e ? e.text + " (" + e.where + ")" : "Debt cleared";
+  }
+  function machine(id) { for (let i = 0; i < MACHINES.length; i++) if (MACHINES[i].id === id) return MACHINES[i]; return null; }
+  function prize(id) { for (let i = 0; i < PRIZES.length; i++) if (PRIZES[i].id === id) return PRIZES[i]; return null; }
+
+  /* ---- Breakfast Rush ---- */
+  function pickRushStops() {
+    const map = G.SURF_CITY_MAP;
+    const s = S();
+    const seed = ((s && s.day) || 1) * 7 + ((TS() && TS().rushDone) || 0) * 13;
+    const cands = [];
+    (map.buildings || []).forEach(function (b) {
+      const d = Math.hypot(b.x - SITE.x, b.z - SITE.z);
+      if (d < 70 || d > 330) return;
+      if ((b.w || 8) * (b.d || 8) > 520) return;
+      cands.push(b);
+    });
+    if (!cands.length) return [];
+    cands.sort(function (a, b) { return (a.x - b.x) || (a.z - b.z); });
+    const out = [];
+    for (let k = 0; k < cands.length && out.length < RUSH.stops; k++) {
+      const b = cands[(seed * 31 + k * 17) % cands.length];
+      if (out.some(function (o) { return Math.hypot(o.bx - b.x, o.bz - b.z) < 45; })) continue;
+      const dx = SITE.x - b.x, dz = SITE.z - b.z, L = Math.hypot(dx, dz) || 1;
+      let off = Math.max(b.w || 8, b.d || 8) * 0.5 + 2.5;
+      let px = b.x + dx / L * off, pz = b.z + dz / L * off;
+      for (let n = 0; n < 12; n++) {
+        const cs = G.querySummerCols ? G.querySummerCols(px, pz, 1.2) : [];
+        const blocked = cs.some(function (c) { return c.tag !== "map-edge" && c.maxy > 0.3 && px > c.minx - 0.8 && px < c.maxx + 0.8 && pz > c.minz - 0.8 && pz < c.maxz + 0.8; });
+        const wet = G.summerInWater && G.summerInWater(px, pz);
+        if (!blocked && !wet) break;
+        off += 1.2;
+        px = b.x + dx / L * off; pz = b.z + dz / L * off;
+      }
+      out.push({ x: px, z: pz, bx: b.x, bz: b.z, done: false });
+    }
+    return out;
+  }
+  function clearRush() {
+    if (H.dropGroup && H.dropGroup.parent) H.dropGroup.parent.remove(H.dropGroup);
+    H.dropGroup = null;
+    H.beacons = [];
+  }
+  function showRush(r) {
+    clearRush();
+    if (!r || !G.summerWorld || !G.summerWorld.root) return;
+    const T = THREE();
+    const m = mats();
+    const g = new T.Group();
+    g.name = "RushDrops";
+    const beamM = new T.MeshBasicMaterial({ color: 0xffd400, transparent: true, opacity: 0.32, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+    beamM.userData.keepBasic = true;
+    r.stops.forEach(function (st, i) {
+      const y = G.summerHeightAt ? G.summerHeightAt(st.x, st.z) : 0;
+      const beam = new T.Mesh(new T.CylinderGeometry(0.5, 0.5, 40, 12, 1, true), beamM);
+      beam.position.set(st.x, y + 20, st.z);
+      beam.userData.noOutline = true;
+      g.add(beam);
+      const ring = new T.Mesh(new T.TorusGeometry(1.1, 0.07, 8, 24), m.neonY);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(st.x, y + 0.1, st.z);
+      g.add(ring);
+      const bag = box(0.4, 0.45, 0.3, m.dinerRed, st.x, y + 1.0, st.z);
+      g.add(bag);
+      H.beacons.push({ beam: beam, ring: ring, bag: bag, i: i });
+    });
+    G.summerWorld.root.add(g);
+    H.dropGroup = g;
+    syncRushVisuals(r);
+  }
+  function syncRushVisuals(r) {
+    H.beacons.forEach(function (b) {
+      const done = r.stops[b.i].done;
+      b.beam.visible = !done; b.ring.visible = !done; b.bag.visible = !done;
+    });
+  }
+  function startRush() {
+    const s = S(), t = TS();
+    if (!s || !t) return { ok: false, reason: "none" };
+    if (s.townRush) return { ok: false, reason: "busy" };
+    const stops = pickRushStops();
+    if (stops.length < RUSH.stops) return { ok: false, reason: "nostops" };
+    s.townRush = { stops: stops, timeLeft: RUSH.time, timeLimit: RUSH.time, have: 0 };
+    showRush(s.townRush);
+    say("Breakfast Rush! " + RUSH.stops + " orders — follow the yellow beams", 3.4);
+    beep("2");
+    return { ok: true, stops: stops.map(function (p) { return { x: +p.x.toFixed(1), z: +p.z.toFixed(1) }; }) };
+  }
+  function deliverRush(i) {
+    const s = S(), t = TS();
+    const r = s && s.townRush;
+    if (!r || !r.stops[i] || r.stops[i].done) return { ok: false };
+    r.stops[i].done = true;
+    r.have++;
+    let pay = RUSH.perStop;
+    syncRushVisuals(r);
+    if (r.have >= r.stops.length) {
+      const onTime = r.timeLeft > 0;
+      if (onTime) pay += RUSH.bonus;
+      t.rushDone = (t.rushDone || 0) + 1;
+      s.townRush = null;
+      clearRush();
+      payOut(pay, "Breakfast Rush" + (onTime ? " · on time" : " · late"));
+      celebrate("BREAKFAST RUSH", onTime ? "All orders hot. Tip included." : "Delivered (a little cold).");
+      return { ok: true, done: true, pay: pay };
+    }
+    payOut(pay, "Order " + r.have + "/" + r.stops.length);
+    return { ok: true, have: r.have, pay: pay };
+  }
+
+  /* ---- Arcade game ---- */
+  function startGame(mid) {
+    const s = S(), t = TS();
+    const mc = machine(mid);
+    if (!mc) return { ok: false, reason: "unknown" };
+    if (t.tokens < 1) return { ok: false, reason: "tokens" };
+    t.tokens -= 1;
+    s.townGame = { id: mid, pos: Math.random() * RING, t: 0, speed: mc.speed, phase: "run" };
+    beep("2");
+    return { ok: true };
+  }
+  function stopGame() {
+    const s = S(), t = TS();
+    const gm = s.townGame;
+    if (!gm || gm.phase !== "run") return null;
+    const mc = machine(gm.id);
+    const k = Math.floor(gm.pos) % RING;
+    let win = 1, label = "1 Stub";
+    if (k === 0) { win = mc.jackpot; label = "JACKPOT! " + win + " Stubs"; }
+    else if (k === 1 || k === RING - 1) { win = Math.max(3, Math.round(mc.jackpot / 3)); label = "Close! " + win + " Stubs"; }
+    t.stubs += win;
+    gm.phase = "done"; gm.t = 0; gm.win = win; gm.label = label; gm.k = k;
+    say(mc.name + ": " + label, 2.6);
+    beep(k === 0 ? "go" : "3");
+    save();
+    return { k: k, win: win, stubs: t.stubs };
+  }
+
+  /* ---- Ray / prompt / interact (wired from 82-summer-play) ---- */
+  G.raySummerTown = function (consider) {
+    const s = S();
+    if (!s || !G.summerWorld || !G.summerWorld.toasterTown) return;
+    const p = s.player;
+    if (Math.hypot(p.x - SITE.x, p.z - SITE.z) < 60) {
+      const t = TS();
+      H.hits.forEach(function (h) {
+        if (h.kind === "tt-crumb" && t.crumbs.indexOf(h.id) >= 0) return;
+        if (h.kind === "tt-relic" && t.relicTaken) return;
+        consider(h.kind, h.id, h.x, h.y, h.z, h.r);
+      });
+    }
+    const r = s.townRush;
+    if (r) r.stops.forEach(function (st, i) {
+      if (!st.done) consider("tt-drop", String(i), st.x, (G.summerHeightAt ? G.summerHeightAt(st.x, st.z) : 0) + 1.0, st.z, 1.4);
+    });
+  };
+
+  G.promptSummerTown = function (hit) {
+    const s = S(), t = TS();
+    if (!s || !t || !hit) return "";
+    const k = hit.kind;
+    if (k === "tt-crumb") return "E  Take the Golden Crumb  (" + (t.crumbs.length + 1) + "/" + CRUMBS.length + ")";
+    if (k === "tt-rush") {
+      if (s.townRush) return "Breakfast Rush in progress  " + s.townRush.have + "/" + s.townRush.stops.length;
+      return "E  Start Breakfast Rush  ·  $" + (RUSH.perStop * RUSH.stops) + " + $" + RUSH.bonus + " on-time tip";
+    }
+    if (k === "tt-drop") return "E  Hand over the order";
+    if (k === "tt-token") return "E  Buy " + TOKEN_PACK.tokens + " Tokens  $" + TOKEN_PACK.price + "   (you have " + t.tokens + ")";
+    if (k === "tt-cab") {
+      const mc = machine(hit.id);
+      const gm = s.townGame;
+      if (gm && gm.id === hit.id && gm.phase === "run") return "E  STOP!";
+      if (t.tokens < 1) return mc.name + "  —  needs 1 Token (changer by the door)";
+      return "E  Play " + mc.name + "  ·  1 Token  ·  jackpot " + mc.jackpot + " Stubs";
+    }
+    if (k === "tt-prize") {
+      const p = prize(hit.id);
+      if (t.prizes.indexOf(p.id) >= 0) return p.name + "  —  yours (on the trophy shelf)";
+      if (t.stubs < p.stubs) return p.name + "  ·  " + p.stubs + " Stubs  (you have " + t.stubs + ")";
+      return "E  Trade " + p.stubs + " Stubs for " + p.name;
+    }
+    if (k === "tt-gate") {
+      if (cryptOpen()) return "The Crypt is open";
+      return "Sealed. Opens at night, or bring " + CRUMBS.length + " Golden Crumbs (" + t.crumbs.length + "/" + CRUMBS.length + ")";
+    }
+    if (k === "tt-relic") return "E  Lift the Crumb Relic";
+    if (k === "tt-pit") {
+      if (t.errand >= ERRANDS.length) return "Breadlord: \"Your crumb debt is paid. Go enjoy summer.\"";
+      const e = ERRANDS[t.errand];
+      let can = false;
+      if (e.kind === "food") can = bagIndex(e.id) >= 0;
+      else if (e.kind === "stubs") can = t.stubs >= e.n;
+      else if (e.kind === "relic") can = t.relic;
+      return (can ? "E  " : "") + "Errand " + (t.errand + 1) + "/" + ERRANDS.length + ": " + errandText(t.errand);
+    }
+    if (k === "tt-hq") return "E  Read the Toaster Town directory";
+    if (k === "tt-vet") return (t.saluteDay === (s.day || 1)) ? "E  Salute" : "E  Salute  ·  coffee's on the house";
+    return "";
+  };
+
+  G.interactSummerTown = function (hit, pressed) {
+    const s = S(), t = TS();
+    if (!s || !t || !hit || !pressed) return false;
+    const k = hit.kind;
+    if (k === "tt-crumb") {
+      if (t.crumbs.indexOf(hit.id) < 0) {
+        t.crumbs.push(hit.id);
+        syncTownVisuals();
+        beep("3");
+        if (t.crumbs.length >= CRUMBS.length) celebrate("ALL 5 GOLDEN CRUMBS", "The Crypt gate is unsealed.");
+        else say("Golden Crumb " + t.crumbs.length + "/" + CRUMBS.length, 2.4);
+        save();
+      }
+      return true;
+    }
+    if (k === "tt-rush") {
+      const r = startRush();
+      if (!r.ok && r.reason === "busy") say("Finish the orders you have first", 1.8);
+      return true;
+    }
+    if (k === "tt-drop") { deliverRush(parseInt(hit.id, 10)); return true; }
+    if (k === "tt-token") {
+      if (s.cash < TOKEN_PACK.price) { say("Not enough cash", 1.6); return true; }
+      s.cash -= TOKEN_PACK.price;
+      t.tokens += TOKEN_PACK.tokens;
+      say("+" + TOKEN_PACK.tokens + " Tokens  (" + t.tokens + ")", 2.0);
+      beep("2");
+      save();
+      return true;
+    }
+    if (k === "tt-cab") {
+      const gm = s.townGame;
+      if (gm && gm.id === hit.id && gm.phase === "run") { stopGame(); return true; }
+      if (gm && gm.phase === "run") return true;
+      const r = startGame(hit.id);
+      if (!r.ok) say("Out of Tokens — the changer is by the door", 2.0);
+      return true;
+    }
+    if (k === "tt-prize") {
+      const p = prize(hit.id);
+      if (!p || t.prizes.indexOf(p.id) >= 0) return true;
+      if (t.stubs < p.stubs) { say("Need " + p.stubs + " Stubs", 1.6); return true; }
+      t.stubs -= p.stubs;
+      t.prizes.push(p.id);
+      syncTownVisuals();
+      celebrate("PRIZE!", p.name + " is on your trophy shelf.");
+      beep("go");
+      save();
+      return true;
+    }
+    if (k === "tt-relic") {
+      if (!t.relicTaken) {
+        t.relicTaken = true;
+        t.relic = true;
+        syncTownVisuals();
+        payOut(40, "Crypt coins");
+        celebrate("CRUMB RELIC", "The Breadlord will want to see this.");
+      }
+      return true;
+    }
+    if (k === "tt-pit") {
+      if (t.errand >= ERRANDS.length) return true;
+      const e = ERRANDS[t.errand];
+      let ok = false;
+      if (e.kind === "food") {
+        const i = bagIndex(e.id);
+        if (i >= 0) { s.bag.splice(i, 1); ok = true; }
+        else say("You need " + foodName(e.id) + " in your bag (" + e.where + ")", 2.4);
+      } else if (e.kind === "stubs") {
+        if (t.stubs >= e.n) { t.stubs -= e.n; ok = true; }
+        else say("You need " + e.n + " Stubs (ARTcade)", 2.2);
+      } else if (e.kind === "relic") {
+        if (t.relic) { t.relic = false; ok = true; }
+        else say("The relic is in The Crypt", 2.2);
+      }
+      if (ok) {
+        t.errand++;
+        if (t.errand >= ERRANDS.length) {
+          payOut(ERRAND_PAY + ERRAND_FINAL, "Breadlord's errands");
+          celebrate("CRUMB DEBT CLEARED", "Therapy session complete. The Breadlord nods.");
+        } else {
+          payOut(ERRAND_PAY, "Errand " + t.errand + "/" + ERRANDS.length);
+        }
+      }
+      return true;
+    }
+    if (k === "tt-hq") { s.townPanelT = 7; beep("2"); return true; }
+    if (k === "tt-vet") {
+      const day = s.day || 1;
+      if (t.saluteDay !== day && G.buySummerFood) {
+        const r = G.buySummerFood("vet-coffee");
+        if (r.ok) { t.saluteDay = day; say("Thank you for your service. Coffee's on the house.", 3.0); save(); }
+        else say("Thank you for your service. (Your bag is full.)", 2.6);
+      } else say("Thank you for your service.", 2.2);
+      beep("2");
+      return true;
+    }
+    return false;
+  };
+
+  /* ---- Tick (rides on tickSummerLife) ---- */
+  let lightT = 0, night = 0, scrT = 0, tickWarned = false;
+  const _tick = G.tickSummerLife;
+  G.tickSummerLife = function (dt, flags) {
+    const r = _tick ? _tick.apply(this, arguments) : { block: false };
+    try { tickTown(dt || 0); }
+    catch (e) { if (!tickWarned) { tickWarned = true; console.warn("toaster town tick", e); } }
+    return r;
+  };
+  function vehicle(s) { return s.active === "cyber" ? s.cyber : s.truck; }
+  function tickTown(dt) {
+    if (G.debug && G.debug.summer && !G.debug.summer.town) installDebug();
+    const s = S();
+    const tt = G.summerWorld && G.summerWorld.toasterTown;
+    if (!s || !tt || !s.player) return;
+    const t = TS();
+    const now = performance.now() * 0.001;
+    const v = (s.mode === "drive" && vehicle(s)) || s.player;
+    const d = Math.hypot(v.x - SITE.x, v.z - SITE.z);
+    tt.group.visible = d < 900;
+    if (d < 40 && !t.visited) {
+      t.visited = true;
+      celebrate("TOASTER TOWN", "Diner · ARTcade · Crypt · Toaster Pit · HQ");
+      save();
+    }
+    lightT -= dt;
+    if (lightT <= 0) {
+      lightT = 0.25;
+      const L = G.summerLightModel ? G.summerLightModel(typeof s.clockMin === "number" ? s.clockMin : 880) : null;
+      night = L ? (L.night || 0) : 0;
+      const k = 1 + night * 1.6;
+      if (M) {
+        M.neonList.forEach(function (m) {
+          if (m.userData.ttBase == null) m.userData.ttBase = m.emissiveIntensity;
+          m.emissiveIntensity = m.userData.ttBase * k;
+        });
+        M.signs.forEach(function (m) { m.emissiveIntensity = m.userData.ttSign * (0.75 + night * 1.1); });
+        M.glass.emissiveIntensity = 0.06 + night * 1.2;
+      }
+      syncTownVisuals();
+    }
+    if (d < 150 || s.townRush) {
+      CRUMBS.forEach(function (c) {
+        const m = H.crumbs[c.id];
+        if (m && m.visible) { m.rotation.y += dt * 2.2; m.position.y = c.y + Math.sin(now * 2.6 + c.x) * 0.06; }
+      });
+      if (H.relic && H.relic.visible) H.relic.rotation.y += dt * 0.8;
+      if (H.beacon) H.beacon.material.emissiveIntensity = (Math.sin(now * 3.0) > 0.2 ? 3.0 : 0.2) * (0.5 + night);
+      if (H.crown) H.crown.rotation.y += dt * 0.9;
+      if (H.toast) {
+        const pop = Math.max(0, Math.sin(now * 0.9)) * 0.35;
+        H.toast[0].position.y = 3.3 + pop; H.toast[1].position.y = 3.3 + pop * 0.8;
+      }
+      if (H.flag) H.flag.rotation.y = Math.sin(now * 1.7) * 0.25;
+    }
+    const gm = s.townGame;
+    if (gm) {
+      gm.t += dt;
+      if (gm.phase === "run") {
+        gm.pos = (gm.pos + gm.speed * dt) % RING;
+        let cab = null;
+        H.cabinets.forEach(function (c) { if (c.mc.id === gm.id) cab = c; });
+        const cp = cab ? toWorld(cab.lx, cab.lz + 0.7) : null;
+        if (cp && Math.hypot(s.player.x - cp.x, s.player.z - cp.z) > 3.5) {
+          t.tokens += 1;
+          s.townGame = null;
+          say("Walked away — Token refunded", 1.8);
+        }
+      } else if (gm.t > 2.2) s.townGame = null;
+    }
+    scrT -= dt;
+    if (d < 40 && scrT <= 0) {
+      scrT = 0.12;
+      H.cabinets.forEach(function (c) {
+        const g2 = s.townGame && s.townGame.id === c.mc.id ? s.townGame : null;
+        drawCabinet(c, now, g2);
+      });
+    }
+    const r = s.townRush;
+    if (r) {
+      if (r.timeLeft > 0) r.timeLeft = Math.max(0, r.timeLeft - dt);
+      H.beacons.forEach(function (b) {
+        b.ring.rotation.z += dt * 1.5;
+        b.bag.rotation.y += dt * 1.8;
+      });
+      if (s.mode === "drive") {
+        const st = vehicle(s) || {};
+        r.stops.forEach(function (p, i) {
+          if (s.townRush && !p.done && Math.hypot(st.x - p.x, st.z - p.z) < 5.5 && Math.abs(st.speed || 0) < 4) deliverRush(i);
+        });
+      }
+    }
+    if (s.townPanelT > 0) s.townPanelT -= dt;
+  }
+
+  /* ---- HUD ---- */
+  const _hud = G.drawSummerLifeHud;
+  G.drawSummerLifeHud = function (ctx, Wd, Hd, touch) {
+    if (_hud) _hud.apply(this, arguments);
+    const s = S(), t = s && s.town;
+    if (!s || !t || !s.player || G._hideHud) return;
+    const near = G.summerWorld && G.summerWorld.toasterTown && Math.hypot(s.player.x - SITE.x, s.player.z - SITE.z) < 90;
+    ctx.save();
+    if (near || t.tokens || t.stubs) {
+      const line = "Tokens " + t.tokens + "  ·  Stubs " + t.stubs + "  ·  Golden Crumbs " + t.crumbs.length + "/" + CRUMBS.length;
+      ctx.font = (touch ? "600 11px" : "600 12px") + " system-ui,sans-serif";
+      ctx.textAlign = "right";
+      const tw = ctx.measureText(line).width;
+      const x = Wd - (touch ? 10 : 18), y = touch ? 96 : 92;
+      ctx.fillStyle = "rgba(10,10,14,0.6)";
+      ctx.fillRect(x - tw - 10, y - 13, tw + 20, 20);
+      ctx.fillStyle = NEON;
+      ctx.fillText(line, x, y + 2);
+    }
+    const r = s.townRush;
+    if (r) {
+      const mm = Math.floor(r.timeLeft / 60), ss = Math.floor(r.timeLeft % 60);
+      const line = "Breakfast Rush  " + r.have + "/" + r.stops.length + "  ·  " + (r.timeLeft > 0 ? mm + ":" + (ss < 10 ? "0" : "") + ss : "late") + "  ·  follow the yellow beams";
+      ctx.font = (touch ? "600 11px" : "600 13px") + " system-ui,sans-serif";
+      ctx.textAlign = "center";
+      const tw = ctx.measureText(line).width;
+      const y = touch ? 132 : 92;
+      ctx.fillStyle = "rgba(10,10,14,0.6)";
+      ctx.fillRect(Wd / 2 - tw / 2 - 10, y - 13, tw + 20, 20);
+      ctx.fillStyle = r.timeLeft > 0 ? NEON : "#e8c050";
+      ctx.fillText(line, Wd / 2, y + 2);
+    }
+    const gm = s.townGame;
+    if (gm) {
+      const mc = machine(gm.id);
+      const cx = Wd / 2, cy = Hd * 0.6, R = Math.min(Wd, Hd) * 0.11;
+      ctx.fillStyle = "rgba(8,6,14,0.72)";
+      ctx.beginPath(); ctx.arc(cx, cy, R + 34, 0, Math.PI * 2); ctx.fill();
+      for (let k = 0; k < RING; k++) {
+        const a = -Math.PI / 2 + (k / RING) * Math.PI * 2;
+        const lit = Math.floor(gm.pos) % RING === k;
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, k === 0 ? 10 : 6, 0, Math.PI * 2);
+        ctx.fillStyle = lit ? "#ffffff" : (k === 0 ? NEON : ((k === 1 || k === RING - 1) ? "#a08a20" : "#3a3a48"));
+        ctx.fill();
+      }
+      ctx.textAlign = "center";
+      ctx.fillStyle = mc.color;
+      ctx.font = "900 16px Impact, sans-serif";
+      ctx.fillText(mc.name, cx, cy - 4);
+      ctx.font = "600 12px system-ui,sans-serif";
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(gm.phase === "run" ? "E  stop on the crumb" : gm.label, cx, cy + 14);
+    }
+    if (s.townPanelT > 0) {
+      const left = CRUMBS.filter(function (c) { return t.crumbs.indexOf(c.id) < 0; });
+      const lines = [
+        "TOASTER TOWN DIRECTORY",
+        "Golden Crumbs  " + t.crumbs.length + "/" + CRUMBS.length + (left.length ? "   (hint: " + left[0].hint + ")" : "   ✓"),
+        "The Crypt  " + (cryptOpen() ? "open" : "sealed — opens at night or with 5 crumbs") + (t.relicTaken ? "  ·  relic found" : ""),
+        "Breadlord's errands  " + Math.min(t.errand, ERRANDS.length) + "/" + ERRANDS.length + (t.errand < ERRANDS.length ? "  ·  next: " + errandText(t.errand) : "  ✓"),
+        "ARTcade prizes  " + t.prizes.length + "/" + PRIZES.length + "  ·  Tokens " + t.tokens + "  ·  Stubs " + t.stubs,
+        "Breakfast Rush runs  " + (t.rushDone || 0) + "  ·  ticket rail in the Toasty Diner",
+        "Vet Hall  ·  salute for a free coffee once a day"
+      ];
+      ctx.globalAlpha = Math.min(1, s.townPanelT / 0.6);
+      ctx.font = (touch ? "600 12px" : "600 14px") + " system-ui,sans-serif";
+      let w = 0;
+      lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
+      const bx = Wd / 2 - w / 2 - 18, by = Hd * 0.24, bh = lines.length * 22 + 20;
+      ctx.fillStyle = "rgba(8,8,12,0.82)";
+      ctx.fillRect(bx, by, w + 36, bh);
+      ctx.strokeStyle = NEON;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bx, by, w + 36, bh);
+      ctx.textAlign = "left";
+      lines.forEach(function (l, i) {
+        ctx.fillStyle = i === 0 ? NEON : "#f4f0e4";
+        ctx.fillText(l, bx + 18, by + 26 + i * 22);
+      });
+    }
+    ctx.restore();
+  };
+
+  /* ---- Review frames (debug.summer.frame('toaster-town') etc.) ---- */
+  G.frameToasterTown = function (name, Sx, reveal) {
+    if (String(name).indexOf("tt-") === 0 || name === "toaster-town") {
+      const t0 = TS();
+      if (t0) t0.visited = true;
+      Sx.celebrateT = 0;
+    }
+    function at(lx, lz, ly, tlx, tly, tlz) {
+      const p = toWorld(lx, lz), q = toWorld(tlx, tlz);
+      Sx.player.x = p.x; Sx.player.z = p.z; Sx.player.y = 0;
+      Sx.player.yaw = Math.atan2(q.x - p.x, q.z - p.z);
+      Sx.camOverride = { x: p.x, y: ly, z: p.z, lx: q.x, ly: tly, lz: q.z };
+      if (reveal) reveal(p.x, p.z, 900);
+      return true;
+    }
+    if (name === "toaster-town" || name === "tt-arch") { G._hideHud = true; return at(0, 42, 2.0, 0, 5.0, 0); }
+    if (name === "tt-plaza") { G._hideHud = true; return at(12, 16, 1.7, -8, 3.0, -12); }
+    if (name === "tt-arcade") { G._hideHud = true; return at(-3.5, -11.2, 1.65, 1.0, 1.3, -21.4); }
+    if (name === "tt-diner") { G._hideHud = true; return at(-18.6, -10.4, 1.65, -23.5, 1.3, -19.5); }
+    if (name === "tt-crypt") {
+      G._hideHud = true;
+      const t = TS();
+      if (t) CRUMBS.forEach(function (c) { if (t.crumbs.indexOf(c.id) < 0) t.crumbs.push(c.id); });
+      syncTownVisuals();
+      return at(22, -10.2, 1.65, 22, 1.6, -21);
+    }
+    if (name === "tt-pit") { G._hideHud = true; return at(10, 8, 1.7, 22, 2.4, -1); }
+    if (name === "tt-hq") { G._hideHud = true; return at(-6, 9, 1.7, -22, 5.5, 1); }
+    if (name === "tt-pointer") {
+      const pt = G.summerWorld.toasterTownPointer;
+      if (!pt) return false;
+      G._hideHud = true;
+      const dx = SITE.x - pt.x, dz = SITE.z - pt.z, L = Math.hypot(dx, dz) || 1;
+      const ex = pt.x - dz / L * 7 - dx / L * 2, ez = pt.z + dx / L * 7 - dz / L * 2;
+      Sx.player.x = ex; Sx.player.z = ez; Sx.player.y = 0;
+      Sx.camOverride = { x: ex, y: 2.0, z: ez, lx: pt.x, ly: 3.2, lz: pt.z };
+      if (reveal) reveal(ex, ez, 900);
+      return true;
+    }
+    return false;
+  };
+
+  /* ---- Debug API: TOASTYKART.debug.summer.town ---- */
+  function installDebug() {
+    const D = G.debug && G.debug.summer;
+    if (!D || D.town) return;
+    D.town = {
+      info: function () {
+        const tt = G.summerWorld && G.summerWorld.toasterTown;
+        return tt ? { x: SITE.x, z: SITE.z, yaw: SITE.yaw, hits: H.hits.length, cabinets: H.cabinets.length, pointer: G.summerWorld.toasterTownPointer || null } : null;
+      },
+      state: function () {
+        const s = S();
+        return { town: sanitize(TS()), rush: s && s.townRush ? { have: s.townRush.have, n: s.townRush.stops.length, timeLeft: s.townRush.timeLeft } : null, cryptOpen: cryptOpen(), cash: s && s.cash };
+      },
+      hits: function () { return H.hits.map(function (h) { return { kind: h.kind, id: h.id, x: +h.x.toFixed(2), y: h.y, z: +h.z.toFixed(2) }; }); },
+      use: function (kind, id) {
+        let h = null;
+        H.hits.forEach(function (x) { if (!h && x.kind === kind && (id == null || x.id === id)) h = x; });
+        if (!h && kind === "tt-drop") h = { kind: kind, id: String(id || 0) };
+        if (!h) return { ok: false, reason: "nohit" };
+        const prompt = G.promptSummerTown(h);
+        const done = G.interactSummerTown(h, true);
+        return { ok: !!done, prompt: prompt };
+      },
+      playGame: function (id, stopAt) {
+        const s = S();
+        const r = startGame(id);
+        if (!r.ok) return r;
+        s.townGame.pos = stopAt == null ? 0.5 : stopAt;
+        return stopGame();
+      },
+      startRush: startRush,
+      deliver: deliverRush,
+      sync: syncTownVisuals,
+      local: toLocal,
+      world: toWorld
+    };
+  }
+  installDebug();
 })(window.TK = window.TK || {});

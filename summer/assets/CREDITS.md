@@ -137,3 +137,28 @@ Existing game credits (truck photos, OSM, etc.) remain in the repo-root `CREDITS
 - All sound (engine, surf, wind, gulls, tools, garage radio) is synthesized at
   runtime with the Web Audio API in `src/11-summer-audio.js`. No recorded
   audio files are used.
+
+---
+
+# Toaster Town art (summer32) — Coty Lake's own work
+
+These are not CC0. They are Coty Lake's own art (Therapy Toaster / Mr. Toasty),
+used here with his permission, and are credited in game on plaques in the
+ARTcade and The Crypt.
+
+## Mr. Toasty neon logo
+- Source: Toaster Town (`tt-live/town/assets/mr-toasty-neon-logo-official.png`)
+- Artist: Coty Lake
+- Packed as: `assets/town/mr-toasty-neon-logo.png` (arch, Toaster HQ, Toasty Diner)
+
+## Arcade Stars
+- Source: Toaster Town (`tt-live/town/assets/arcade-stars.webp`), resized to 1024 px
+- Artist: Coty Lake
+- Packed as: `assets/town/arcade-stars.jpg` (ARTcade billboard)
+
+## GLITCHED SKULLZ and Mr. Toasty's Skullz (still frames)
+- Source: Coty's GIF pack (own-art collections), one still frame each, 256 px
+- Artist: Coty Lake
+- Pieces: GLITCHED SKULLZ #011, #036, #054, #058, #079 and Mr. Toasty Skullz
+- Packed as: `assets/town/skullz-1.jpg` … `skullz-6.jpg` (ARTcade cabinets and walls, The Crypt)
+- Only Coty's own-art pieces were used. No third-party GIF-pack art is in this build.
