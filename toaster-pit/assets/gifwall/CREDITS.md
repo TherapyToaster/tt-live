@@ -201,3 +201,9 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g194 | Restricted Territory | Threshold Protocols | (collection creator; see link) | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0xdD1c846bcB6c6E7a6c94fF8B32d2C631dB30E08C/1 | (not shown: adult-content age-gate text in the art ("ARE YOU OVER 18? CONTENT WARNING: ADULT MATERIAL"))
 | g195 | I don't want to be a good person | Unexpressed Fractality of Progress | yoshiromare.eth | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x4D5b7cB6e39C1306a5C6218789e836721a18EeCD/29 |
 | g196 | Endless return | Unidentified | arlekin-julia.eth | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x46bb9989E569CD6e55aF7A4e8DbD7e3Ca10b5756/7 | (not shown: nude female figure (artistic, non-explicit nudity))
+| g197 | GLITCHED SKULLZ #028 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-01b | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/21 |
+| g198 | Wings of the Static Soul | Chromatown | (collection creator; see link) | ethereum | 2026-12-01b | https://opensea.io/assets/ethereum/0x0B43d304B4D025d5f3B2029dc742D9e9665dc1da/4 |
+| g199 | Rain of Fire | Cityscape | (collection creator; see link) | ethereum | 2026-12-01b | https://opensea.io/assets/ethereum/0x89def8aD628B2c7409c47e66D5621FA505150CC1/3 |
+| g200 | quiere llorar, quiere llorar | re:vacio | mechsicko.eth | ethereum | 2026-12-01b | https://opensea.io/assets/ethereum/0x8A81b0c9BBDED1a9D729ce45729b114bC7cce7a3/1 |
+| g201 | Skulls #3 | Skull | (collection creator; see link) | tezos | 2026-12-01b | https://objkt.com/tokens/KT1QdwNiXSQr19GPjF9vPVcK6UHRMbAHzy6e/2 |
+| g202 | TherapyToaster🔥 | Soul Flare | (collection creator; see link) | ethereum | 2026-12-01b | https://opensea.io/assets/ethereum/0xa18d0487cB5fB57113650878416c6D9c7695ed1a/2 |

@@ -1,4 +1,4 @@
-# Toaster Pit v0.8.4
+# Toaster Pit v0.8.5
 
 A Mr. Toasty slot-machine roguelike. You're in the basement for a therapy session, and you owe crumbs to the Breadlord. Pull the cursed 3×5 Toaster Slot, buy charms from the vending fridge, and pay each deadline — or get burnt.
 
@@ -9,6 +9,10 @@ Rebuild after editing `src/` or `vendor/`:
     python3 build.py
 
 CloverPit is a gameplay-loop reference only. Every name, symbol, charm, and line is original. This is not real-money gambling.
+
+## v0.8.5 — 6 more wall pieces (Dec 1 midday pack)
+
+Coty added 6 more NFT GIFs (Dec 1 midday pack) and says he has every artist's permission. They went through the same pipeline as ids g197–g202. Every frame was screened, and all six are shown: g197 GLITCHED SKULLZ #028 (Coty's own, credited to Coty Lake), g198 "Wings of the Static Soul" (Chromatown), g199 "Rain of Fire" (Cityscape), g200 "quiere llorar, quiere llorar" (re:vacio, by mechsicko.eth), g201 "Skulls #3" (Skull) and g202 "TherapyToaster🔥" (Soul Flare). No artist name could be found for Chromatown, Cityscape, Skull or Soul Flare, so those are credited to the collection. The newest pack leads: all six are in the first hang, and Coty's new skull takes the first own-art frame. In rotation: 194 of 202 (the same 8 held back).
 
 ## v0.8.4 — 17 more wall pieces (Dec 1 pack)
 
