@@ -1,4 +1,4 @@
-# Toaster Pit v0.8.3
+# Toaster Pit v0.8.4
 
 A Mr. Toasty slot-machine roguelike. You're in the basement for a therapy session, and you owe crumbs to the Breadlord. Pull the cursed 3×5 Toaster Slot, buy charms from the vending fridge, and pay each deadline — or get burnt.
 
@@ -9,6 +9,10 @@ Rebuild after editing `src/` or `vendor/`:
     python3 build.py
 
 CloverPit is a gameplay-loop reference only. Every name, symbol, charm, and line is original. This is not real-money gambling.
+
+## v0.8.4 — 17 more wall pieces (Dec 1 pack)
+
+Coty added 17 NFT GIFs (Dec 1 pack): four new GLITCHED SKULLZ of his own (#027, #037, #064, #081, ids g180–g183, credited to Coty Lake) and 13 pieces by other artists, who Coty says gave permission (g184–g196). They went through the same pipeline. Every frame was screened. Two are held back: g194 "Restricted Territory" (Threshold Protocols) shows "ARE YOU OVER 18? CONTENT WARNING: ADULT MATERIAL" age-gate text, and g196 "Endless return" (by arlekin-julia.eth) shows a nude figure. Credits: meteor burger (akceditions, by lineofakc.eth); 5 O'Clock and Under Construction (Cityscape, credited to the collection); Not in Control (Digital Art, credited to the collection); × BΛD × and ◤◢ MΞLTINԌ ◣◥ (DRK☠ΞVʘ, by SoLjinN); Despair. (Heathens., by Grims.); intextual ➊➐ (INTEXTUAL, by tzdigi); The Quiet Between Us (Just Failed Fantasy, by failure001.tez); Crimson Static Revenant (Pixeltopia, by XYZ_Madness); I don't want to be a good person (Unexpressed Fractality of Progress, by yoshiromare.eth). The newest pack leads: the first hang is all Dec 1 pieces, with Coty's four new skulls in the own-art frames. In rotation: 188 of 196 (8 held back).
 
 ## v0.8.3 — 6 more wall pieces
 

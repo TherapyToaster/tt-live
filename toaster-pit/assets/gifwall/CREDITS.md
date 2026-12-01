@@ -1,7 +1,7 @@
 # Toaster Pit: animated NFT wall credits
 
 Every animated piece on the Toaster Pit walls, credited to its collection and artist. Coty Lake's own work (GLITCHED SKULLZ, Mr. Toasty's Skullz) is credited to Coty Lake.
-Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
+Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30 and Dec 1 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
 
 | # | Piece | Collection | Artist | Chain | Added | Link |
 |---|---|---|---|---|---|---|
@@ -184,3 +184,20 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g177 | REQUIEM (426) | REQUIEM | scamart.eth | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/426 |
 | g178 | REQUIEM (427) | REQUIEM | scamart.eth | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0xED53f98d51be0319e95E3D5C6F59a82C43F7C24b/427 |
 | g179 | Burning | VELKAR | (collection creator; see link) | ethereum | 2026-11-30c | https://opensea.io/assets/ethereum/0x50F8177A7Ce83EE6AA64f205111D1AC8F4226981/9 |
+| g180 | GLITCHED SKULLZ #027 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/19 |
+| g181 | GLITCHED SKULLZ #037 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/20 |
+| g182 | GLITCHED SKULLZ #064 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/17 |
+| g183 | GLITCHED SKULLZ #081 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/18 |
+| g184 | meteor burger | akceditions | lineofakc.eth | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0xF4b023c33e3334d691860952EEB8aC2bC0C8b549/4 |
+| g185 | 5 O’Clock | Cityscape | (collection creator; see link) | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x89def8aD628B2c7409c47e66D5621FA505150CC1/2 |
+| g186 | Under Construction | Cityscape | (collection creator; see link) | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x89def8aD628B2c7409c47e66D5621FA505150CC1/1 |
+| g187 | Not in Control | Digital Art | (collection creator; see link) | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0xA43E13187bB90146de59Bd52A11AD3578852C7Fa/2 |
+| g188 | × BΛD × | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/13 |
+| g189 | ◤◢ MΞLTINԌ ◣◥ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/2 |
+| g190 | Despair. | Heathens. | Grims. | tezos | 2026-12-01 | https://objkt.com/tokens/KT1H3SjQ6hphjHRFZRD6pHfqoDVuds6ZENyN/110 |
+| g191 | intextual ➊➐ | INTEXTUAL | tzdigi | tezos | 2026-12-01 | https://objkt.com/tokens/KT1KwXUyzqg9N28DuGtu9ng3hnRkBMAY6u8U/18 |
+| g192 | The Quiet Between Us | Just Failed Fantasy | failure001.tez | tezos | 2026-12-01 | https://objkt.com/tokens/KT1Rg7tKPgJ7Z42rKdHJcjzfXGgEqTaqnepp/105 |
+| g193 | Crimson Static Revenant | Pixeltopia | XYZ_Madness | tezos | 2026-12-01 | https://objkt.com/tokens/KT1CY8nu5yjJCpapLaFLu9pKcgYSuiRuGVak/63 |
+| g194 | Restricted Territory | Threshold Protocols | (collection creator; see link) | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0xdD1c846bcB6c6E7a6c94fF8B32d2C631dB30E08C/1 | (not shown: adult-content age-gate text in the art ("ARE YOU OVER 18? CONTENT WARNING: ADULT MATERIAL"))
+| g195 | I don't want to be a good person | Unexpressed Fractality of Progress | yoshiromare.eth | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x4D5b7cB6e39C1306a5C6218789e836721a18EeCD/29 |
+| g196 | Endless return | Unidentified | arlekin-julia.eth | ethereum | 2026-12-01 | https://opensea.io/assets/ethereum/0x46bb9989E569CD6e55aF7A4e8DbD7e3Ca10b5756/7 | (not shown: nude female figure (artistic, non-explicit nudity))
