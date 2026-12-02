@@ -1,7 +1,10 @@
-# Toasty's Prize Floor: v0.7.6 (six wings, twenty-nine machines, wall TVs, 182 NFT frames)
+# Toasty's Prize Floor: v0.7.7 (six wings, twenty-nine machines, wall TVs, 183 NFT frames)
 
 Live copy: https://therapytoaster.github.io/tt-live/prize-floor/ (also on Toasty's ARTcade).
 Play uses in-game Tokens and Stubs only. There is no real money and no crypto.
+
+## v0.7.7: GLITCHED SKULLZ #094 (2026-12-02 add-on)
+Coty's GLITCHED SKULLZ #094 joins his other fifteen on the lobby north upper wall. Eight other pieces from this pack were held back under the brand rules: the four *clown show* works (CoinGecko credit and real token price tickers), *Fuck War Make Art* (profane title, plus a Marlboro pack and the same slogan on the helmet), *Dead soldier* (war/political; not gore), *Energy for death* (Red Bull), and *Breakfast for some* (a grenade presented as breakfast). The *quiere llorar, quiere llorar* credit is now mechsicko.eth (re:vacio). Previous major backup is still `v0.6/`.
 
 ## v0.7.6: 5 more framed works (2026-12-01b add-on)
 GLITCHED SKULLZ #028, credited to Coty Lake, joins his other fourteen on the lobby north upper wall. Four more pieces from artists who gave permission hang in the lobby. TherapyToaster🔥 (Soul Flare, not Coty's own art) was held back: it depicts a Tesla Cybertruck, and the cap uses a NASA meatball logo. Previous major backup is still `v0.6/`.

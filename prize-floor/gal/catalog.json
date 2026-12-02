@@ -1,8 +1,8 @@
 {
-  "ver": "0.7.6",
-  "count": 182,
-  "src": "gif-pack-2026-11-29/web + gal-add-2026-11-30 + gal-add-2026-11-30b + gal-add-2026-11-30c + gal-add-2026-12-01 + gal-add-2026-12-01b",
-  "credit_note": "Coty Lake owns GLITCHED SKULLZ and Mr. Toasty's Skullz. Every other piece is credited to its collection/artist. All 156 were approved for game use on 2026-11-29. Twelve pieces are flagged excluded (real brand logos, profanity, crude or sexual content, token promo, Pepe, crucifixion imagery) and should be skipped by other games. Skullz in-game credits stay on collection names. 2026-11-30b add-on: 4 pieces appended (added='2026-11-30b', permission confirmed by Coty); 1 flagged excluded (skip in games). 2026-11-30c add-on: 6 pieces appended (added='2026-11-30c', permission confirmed by Coty); 0 flagged excluded (skip in games). 2026-12-01 add-on: 17 pieces appended (added='2026-12-01', permission confirmed by Coty); 4 flagged excluded (skip in games). 2026-12-01b add-on: 6 pieces appended (added='2026-12-01b', permission confirmed by Coty); 1 flagged excluded (skip in games).",
+  "ver": "0.7.7",
+  "count": 183,
+  "src": "gif-pack-2026-11-29/web + gal-add-2026-11-30 + gal-add-2026-11-30b + gal-add-2026-11-30c + gal-add-2026-12-01 + gal-add-2026-12-01b + gal-add-2026-12-02",
+  "credit_note": "Coty Lake owns GLITCHED SKULLZ and Mr. Toasty's Skullz. Every other piece is credited to its collection/artist. All 156 were approved for game use on 2026-11-29. Twelve pieces are flagged excluded (real brand logos, profanity, crude or sexual content, token promo, Pepe, crucifixion imagery) and should be skipped by other games. Skullz in-game credits stay on collection names. 2026-11-30b add-on: 4 pieces appended (added='2026-11-30b', permission confirmed by Coty); 1 flagged excluded (skip in games). 2026-11-30c add-on: 6 pieces appended (added='2026-11-30c', permission confirmed by Coty); 0 flagged excluded (skip in games). 2026-12-01 add-on: 17 pieces appended (added='2026-12-01', permission confirmed by Coty); 4 flagged excluded (skip in games). 2026-12-01b add-on: 6 pieces appended (added='2026-12-01b', permission confirmed by Coty); 1 flagged excluded (skip in games). 2026-12-02 add-on: 9 pieces appended (added='2026-12-02', permission confirmed by Coty 6:36 AM ET); 8 flagged excluded (skip in games). quiere llorar credit corrected to mechsicko.eth.",
   "pieces": [
     {
       "zone": "lobby",
@@ -336,6 +336,28 @@
     },
     {
       "zone": "lobby",
+      "x": 14.24,
+      "y": 3.42,
+      "z": -6.74,
+      "nx": 0,
+      "nz": 1,
+      "id": "gif-glitched-skullz-094",
+      "file": "glitched-skullz-094.mp4",
+      "name": "GLITCHED SKULLZ #094",
+      "collection": "GLITCHED SKULLZ",
+      "artist": "Coty Lake",
+      "credit": "GLITCHED SKULLZ #094 · GLITCHED SKULLZ by Coty Lake",
+      "plaque": "COTY LAKE",
+      "own": true,
+      "w": 176,
+      "h": 176,
+      "dur": 3.375,
+      "fw": 0.62,
+      "fh": 0.62,
+      "rail": "lobby-N-upper"
+    },
+    {
+      "zone": "lobby",
       "x": -11.948,
       "y": 3.42,
       "z": -6.74,
@@ -358,8 +380,8 @@
     },
     {
       "zone": "lobby",
-      "x": 14.26,
-      "y": 3.42,
+      "x": -14.76,
+      "y": 2.12,
       "z": -6.74,
       "nx": 0,
       "nz": 1,
@@ -376,11 +398,11 @@
       "dur": 1.438,
       "fw": 0.62,
       "fh": 0.62,
-      "rail": "lobby-N-upper"
+      "rail": "lobby-N-mid"
     },
     {
       "zone": "lobby",
-      "x": -14.76,
+      "x": -14.01,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -402,7 +424,7 @@
     },
     {
       "zone": "lobby",
-      "x": -14.01,
+      "x": -13.26,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -424,7 +446,7 @@
     },
     {
       "zone": "lobby",
-      "x": -13.26,
+      "x": -12.51,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -446,7 +468,7 @@
     },
     {
       "zone": "lobby",
-      "x": -12.51,
+      "x": -5.86,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -468,7 +490,7 @@
     },
     {
       "zone": "lobby",
-      "x": -5.86,
+      "x": -5.11,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -490,7 +512,7 @@
     },
     {
       "zone": "lobby",
-      "x": -5.11,
+      "x": -4.36,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -512,7 +534,7 @@
     },
     {
       "zone": "lobby",
-      "x": -4.36,
+      "x": -3.61,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -534,7 +556,7 @@
     },
     {
       "zone": "lobby",
-      "x": -3.61,
+      "x": -2.86,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -556,7 +578,7 @@
     },
     {
       "zone": "lobby",
-      "x": -2.86,
+      "x": -2.11,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -578,7 +600,7 @@
     },
     {
       "zone": "lobby",
-      "x": -2.11,
+      "x": 1.89,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -600,7 +622,7 @@
     },
     {
       "zone": "lobby",
-      "x": 1.89,
+      "x": 2.64,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -622,7 +644,7 @@
     },
     {
       "zone": "lobby",
-      "x": 2.64,
+      "x": 3.39,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -644,7 +666,7 @@
     },
     {
       "zone": "lobby",
-      "x": 3.39,
+      "x": 4.14,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -666,7 +688,7 @@
     },
     {
       "zone": "lobby",
-      "x": 4.063,
+      "x": 4.813,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -688,7 +710,7 @@
     },
     {
       "zone": "lobby",
-      "x": 4.736,
+      "x": 5.486,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -710,7 +732,7 @@
     },
     {
       "zone": "lobby",
-      "x": 5.486,
+      "x": 6.236,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -732,7 +754,7 @@
     },
     {
       "zone": "lobby",
-      "x": 6.236,
+      "x": 6.986,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -754,7 +776,7 @@
     },
     {
       "zone": "lobby",
-      "x": 6.986,
+      "x": 7.736,
       "y": 2.12,
       "z": -6.74,
       "nx": 0,
@@ -3733,8 +3755,8 @@
       "file": "quiere-llorar-quiere-llorar.mp4",
       "name": "quiere llorar, quiere llorar",
       "collection": "re:vacio",
-      "artist": "re:vacio",
-      "credit": "quiere llorar, quiere llorar · re:vacio",
+      "artist": "mechsicko.eth",
+      "credit": "quiere llorar, quiere llorar · re:vacio by mechsicko.eth",
       "plaque": "RE:VACIO",
       "own": false,
       "w": 224,
