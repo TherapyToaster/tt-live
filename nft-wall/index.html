@@ -60,7 +60,7 @@ html.tt-wall-share #ttwall .tw-note,body.tt-wall-standalone #ttwall .tw-note{mar
   <button type="button" class="tsc-share" id="tt-share-btn">Share</button>
 </header>
 
-<!-- TT NFT WALL v21 START -->
+<!-- TT NFT WALL v22 START -->
 <style>
 #ttwall{--y:#FFD400;--k:#05070d;--r:#ff2a2a;--c:#00e5ff;box-sizing:border-box;position:relative;width:100%;max-width:1100px;margin:40px auto;padding:0 0 6px;color:#fff;font-family:Epilogue,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center}
 #ttwall *{box-sizing:border-box}
@@ -143,12 +143,12 @@ var used=(ch?ch.offsetHeight:0)+(lg?lg.offsetHeight:0)+(nt?nt.offsetHeight:0)+28
 vp.style.height=Math.max(280,Math.round((window.innerHeight||document.documentElement.clientHeight)-used))+'px';}
 if(STAND){sizeVp();window.addEventListener('resize',function(){sizeVp();if(typeof fit==='function')fit(false);});}
 /* ===== DATA =====
-   Live thumbs + holdings are at tt-live a/20/ (commit 4951b1b3edd7a750621482e3348ddc82c8ebf399). Sprites at a/20s/.
-   Cache-bust with ?c=4951b1b. Preview pages may set window.TTWALL_BASE / TTWALL_SPRITE / TTWALL_CB to override. */
-var CB=window.TTWALL_CB||'?c=4951b1b';
-var BASE=window.TTWALL_BASE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@4951b1b3edd7a750621482e3348ddc82c8ebf399/a/20/';
+   Live thumbs + holdings are at tt-live a/21/ (commit a501f785dab6d397a1cffb1a0e1225a48e62f5c1). Sprites at a/21s/.
+   Cache-bust with ?c=a501f78. Preview pages may set window.TTWALL_BASE / TTWALL_SPRITE / TTWALL_CB to override. */
+var CB=window.TTWALL_CB||'?c=a501f78';
+var BASE=window.TTWALL_BASE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@a501f785dab6d397a1cffb1a0e1225a48e62f5c1/a/21/';
 if(BASE.slice(-1)!=='/')BASE+='/';
-var SPR=window.TTWALL_SPRITE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@4951b1b3edd7a750621482e3348ddc82c8ebf399/a/20s/';if(SPR.slice(-1)!=='/')SPR+='/';
+var SPR=window.TTWALL_SPRITE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@a501f785dab6d397a1cffb1a0e1225a48e62f5c1/a/21s/';if(SPR.slice(-1)!=='/')SPR+='/';
 var SPC=24,spCell=0,spDead=false,near=false,DPR=Math.min(3,window.devicePixelRatio||1);
 var G={};
 var CS=72,GAP=4,PI=CS+GAP,COLS=36;
@@ -256,7 +256,7 @@ function ttNear(el,fn,m){var d=0,io,t;function go(){if(d)return;d=1;if(io)io.dis
 ttNear(R,function(){fetch(BASE+'holdings.json'+CB).then(function(r){if(!r.ok)throw 0;return r.json();}).then(boot).catch(function(){boot(null);}).then(goNear);},600);
 })();
 </script>
-<!-- TT NFT WALL v21 END -->
+<!-- TT NFT WALL v22 END -->
 
 <script>
 
