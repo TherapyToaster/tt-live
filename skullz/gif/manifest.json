@@ -1,16 +1,16 @@
 {
-  "ver": "0.25.3",
-  "count": 182,
+  "ver": "0.26.1",
+  "count": 183,
   "cell": 96,
   "atlases": [
     {
       "file": "thumbs.webp",
       "w": 1536,
       "h": 1152,
-      "bytes": 358504
+      "bytes": 357144
     }
   ],
-  "credit_note": "Coty Lake owns GLITCHED SKULLZ and Mr. Toasty's Skullz. Every other piece is credited to its collection/artist. v0.21.4 ships 144 of the original 156; 12 were pulled for brand rules (parody brands only, nothing crude or political). v0.23.0 adds 11 pieces from the 2026-11-30 add-on (artist permission confirmed by Coty); 2 held back under the same brand rules. v0.25.1 adds 3 pieces from the 2026-11-30b add-on (permission confirmed by Coty); 1 held back under the same brand rules. v0.25.1 adds 6 pieces from the 2026-11-30c add-on (permission confirmed by Coty); 0 held back under the same brand rules. v0.25.2 adds 13 pieces from the 2026-12-01 add-on (permission confirmed by Coty); 4 held back under the same brand rules. v0.25.3 adds 5 pieces from the 2026-12-01b add-on (permission confirmed by Coty); 1 held back under the same brand rules.",
+  "credit_note": "Coty Lake owns GLITCHED SKULLZ and Mr. Toasty's Skullz. Every other piece is credited to its collection/artist. v0.21.4 ships 144 of the original 156; 12 were pulled for brand rules (parody brands only, nothing crude or political). v0.23.0 adds 11 pieces from the 2026-11-30 add-on (artist permission confirmed by Coty); 2 held back under the same brand rules. v0.25.1 adds 3 pieces from the 2026-11-30b add-on (permission confirmed by Coty); 1 held back under the same brand rules. v0.25.1 adds 6 pieces from the 2026-11-30c add-on (permission confirmed by Coty); 0 held back under the same brand rules. v0.25.2 adds 13 pieces from the 2026-12-01 add-on (permission confirmed by Coty); 4 held back under the same brand rules. v0.25.3 adds 5 pieces from the 2026-12-01b add-on (permission confirmed by Coty); 1 held back under the same brand rules. v0.26.1 adds 1 pieces from the 2026-12-02 add-on (permission confirmed by Coty 6:36 AM ET); 8 held back under the content rules. quiere llorar, quiere llorar credited to mechsicko.eth.",
   "base": "gif/",
   "pieces": [
     {
@@ -3378,8 +3378,8 @@
       "id": "gif-quiere-llorar-quiere-llorar",
       "name": "quiere llorar, quiere llorar",
       "collection": "re:vacio",
-      "artist": "re:vacio",
-      "credit": "quiere llorar, quiere llorar · re:vacio",
+      "artist": "mechsicko.eth",
+      "credit": "quiere llorar, quiere llorar · re:vacio by mechsicko.eth",
       "plaque": "RE:VACIO",
       "own": false,
       "file": "quiere-llorar-quiere-llorar.mp4",
@@ -3393,7 +3393,8 @@
       "duration": 0.312,
       "added": "2026-12-01b",
       "src_collection": "re:vacio",
-      "src_name": "quiere llorar, quiere llorar"
+      "src_name": "quiere llorar, quiere llorar",
+      "by_artist": "mechsicko.eth"
     },
     {
       "id": "gif-skulls-3",
@@ -3415,6 +3416,28 @@
       "added": "2026-12-01b",
       "src_collection": "Skull",
       "src_name": "Skulls #3"
+    },
+    {
+      "id": "gif-glitched-skullz-094",
+      "name": "GLITCHED SKULLZ #094",
+      "collection": "GLITCHED SKULLZ",
+      "artist": "Coty Lake",
+      "credit": "GLITCHED SKULLZ #094 · GLITCHED SKULLZ by Coty Lake",
+      "plaque": "COTY LAKE",
+      "own": true,
+      "file": "glitched-skullz-094.mp4",
+      "w": 240,
+      "h": 240,
+      "atlas": 0,
+      "x": 576,
+      "y": 1056,
+      "tw": 96,
+      "th": 96,
+      "duration": 3.375,
+      "added": "2026-12-02",
+      "src_collection": "G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭",
+      "src_name": "GLITCHED SKULLZ #094",
+      "by_artist": "Coty Lake"
     }
   ]
 }
