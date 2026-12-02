@@ -1,4 +1,4 @@
-# Toaster Pit v0.8.5
+# Toaster Pit v0.8.6
 
 A Mr. Toasty slot-machine roguelike. You're in the basement for a therapy session, and you owe crumbs to the Breadlord. Pull the cursed 3×5 Toaster Slot, buy charms from the vending fridge, and pay each deadline — or get burnt.
 
@@ -9,6 +9,10 @@ Rebuild after editing `src/` or `vendor/`:
     python3 build.py
 
 CloverPit is a gameplay-loop reference only. Every name, symbol, charm, and line is original. This is not real-money gambling.
+
+## v0.8.6 — 9 more wall pieces (Dec 2 pack)
+
+Coty added 9 NFT GIFs (Dec 2 pack) and says he has every artist's permission. They went through the same pipeline as ids g203–g211. Every frame was screened. Three are held back: g211 "Fuck War Make Art" (Glitch, by dadaist) for profanity in the title, plus anti-war messaging; g209 "Dead soldier" (same artist) shows a skeleton in a military helmet holding a rifle; and g208 "Breakfast for some" (same artist) is a grenade on a picnic cloth, a violent pun. Six are shown: g203 GLITCHED SKULLZ #094 (Coty's own, credited to Coty Lake), the four clown show pieces (burning clown, jester's seed, pie rekt, whale ringmaster, credited to anzomez.eth from the contract-owner ENS lookup), and g210 "Energy for death" (Glitch, by dadaist), a Grim Reaper with a cart of energy drinks — flagged for the title and Reaper, but not gore or war. burning clown is flagged because the figure is wrapped in fire-colored glitch; it is not a gore depiction of a person burning. The newest pack leads: all six shown pieces are in the first hang, and Coty's new skull takes the first own-art frame. In rotation: 200 of 211 (11 held back).
 
 ## v0.8.5 — 6 more wall pieces (Dec 1 midday pack)
 

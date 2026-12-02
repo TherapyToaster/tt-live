@@ -1,7 +1,7 @@
 # Toaster Pit: animated NFT wall credits
 
 Every animated piece on the Toaster Pit walls, credited to its collection and artist. Coty Lake's own work (GLITCHED SKULLZ, Mr. Toasty's Skullz) is credited to Coty Lake.
-Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30 and Dec 1 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
+Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30, Dec 1, and Dec 2 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
 
 | # | Piece | Collection | Artist | Chain | Added | Link |
 |---|---|---|---|---|---|---|
@@ -207,3 +207,12 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g200 | quiere llorar, quiere llorar | re:vacio | mechsicko.eth | ethereum | 2026-12-01b | https://opensea.io/assets/ethereum/0x8A81b0c9BBDED1a9D729ce45729b114bC7cce7a3/1 |
 | g201 | Skulls #3 | Skull | (collection creator; see link) | tezos | 2026-12-01b | https://objkt.com/tokens/KT1QdwNiXSQr19GPjF9vPVcK6UHRMbAHzy6e/2 |
 | g202 | TherapyToaster🔥 | Soul Flare | (collection creator; see link) | ethereum | 2026-12-01b | https://opensea.io/assets/ethereum/0xa18d0487cB5fB57113650878416c6D9c7695ed1a/2 |
+| g203 | GLITCHED SKULLZ #094 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/23 |
+| g204 | burning clown | clown show | anzomez.eth | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0x7897c130B5c925A2864b3ef432699F97E09D393B/12 |
+| g205 | jester's seed | clown show | anzomez.eth | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0x7897c130B5c925A2864b3ef432699F97E09D393B/11 |
+| g206 | pie rekt | clown show | anzomez.eth | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0x7897c130B5c925A2864b3ef432699F97E09D393B/7 |
+| g207 | whale ringmaster | clown show | anzomez.eth | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0x7897c130B5c925A2864b3ef432699F97E09D393B/14 |
+| g208 | Breakfast for some | Glitch | dadaist | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/628 | (not shown: grenade (weapon / war imagery); title is a violent pun)
+| g209 | Dead soldier | Glitch | dadaist | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/656 | (not shown: skeleton soldier with a rifle (death + war/weapon imagery))
+| g210 | Energy for death | Glitch | dadaist | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/421 |
+| g211 | Fuck War Make Art | Glitch | dadaist | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/667 | (not shown: profanity in the title ('Fuck War Make Art'), plus anti-war messaging)
