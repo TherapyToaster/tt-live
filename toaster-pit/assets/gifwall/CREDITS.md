@@ -1,7 +1,7 @@
 # Toaster Pit: animated NFT wall credits
 
 Every animated piece on the Toaster Pit walls, credited to its collection and artist. Coty Lake's own work (GLITCHED SKULLZ, Mr. Toasty's Skullz) is credited to Coty Lake.
-Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30, Dec 1, and Dec 2 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
+Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30, Dec 1, Dec 2, and Dec 3 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
 
 | # | Piece | Collection | Artist | Chain | Added | Link |
 |---|---|---|---|---|---|---|
@@ -216,3 +216,42 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g209 | Dead soldier | Glitch | dadaist | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/656 | (not shown: skeleton soldier with a rifle (death + war/weapon imagery))
 | g210 | Energy for death | Glitch | dadaist | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/421 |
 | g211 | Fuck War Make Art | Glitch | dadaist | ethereum | 2026-12-02 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/667 | (not shown: profanity in the title ('Fuck War Make Art'), plus anti-war messaging)
+| g212 | GLITCHED SKULLZ #008 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/31 |
+| g213 | GLITCHED SKULLZ #012 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/30 |
+| g214 | GLITCHED SKULLZ #076 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/29 |
+| g215 | bubble clown | clown show | anzomez.eth | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0x7897c130B5c925A2864b3ef432699F97E09D393B/10 |
+| g216 | crash accordion | clown show | anzomez.eth | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0x7897c130B5c925A2864b3ef432699F97E09D393B/5 |
+| g217 | CMP_23_I | CMP | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1MdXLxgwk4Z5dZR7ogmcZMw93VsMZ9x2YH/30 |
+| g218 | Last cigarette | dadAIst | Dadaist | tezos | 2026-12-03 | https://objkt.com/tokens/KT1NdTWecFXmCnhXRcW7nf9HFNJ4xQJ8p1mx/24 |
+| g219 | ETERNAL ERROR | DEATH IS A GLITCH | pseudonym478.eth | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0x7F67670D5d1f4027ED2E11D4bFfE3017726Eb119/2 |
+| g220 | ⁝. CL⊙NΞ .⁝ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/22 |
+| g221 | ☩ INΞRTIA ☩ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/7 |
+| g222 | ⚡︎ BЯΛINSTOЯM ⚡︎ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/24 |
+| g223 | ✦ FØRTUNΞ ✦ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/10 |
+| g224 | ⧓⧔ ESCΛPΞ ⧕⧓ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/9 |
+| g225 | ⨂⪧ ΛLIΞN ⪦⨂ | DRK☠ΞVʘ | SoLjinN | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xCc45E1CB445eFB7Bedfad254C7Eb98E1A04979E3/12 |
+| g226 | Bildrauschen | Flashing Aesthetics | Ecore | tezos | 2026-12-03 | https://objkt.com/tokens/KT1SdSMm4UFKcYHV4JXc8G3xJ9Ubetp6XtJp/1 |
+| g227 | Living / Ending | FLECT | causasui.eth | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xC6FDf90eAB4C08451F3b09612c80c3892C87682D/14 |
+| g228 | DEGEN S0up  | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/4 |
+| g229 | Dissection 3.0 | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/74 |
+| g230 | IMMORTAL | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/99 |
+| g231 | Moth329 | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/15 |
+| g232 | ONESOMESHIT // ATH | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/79 | (not shown: profanity in the title ('ONESOMESHIT // ATH'))
+| g233 | problem exe | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/96 |
+| g234 | PROCESSED WORLD  | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/80 |
+| g235 | Thinking <adapt or die> | Genetix | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/97 |
+| g236 | GLC_01 | GLC | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1BW3dH3S8vRoTJBApeLMtFohnJyy82vsKJ/0 |
+| g237 | GLC_13 | GLC | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1BW3dH3S8vRoTJBApeLMtFohnJyy82vsKJ/12 |
+| g238 | GLC_20 | GLC | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1BW3dH3S8vRoTJBApeLMtFohnJyy82vsKJ/19 |
+| g239 | Nfts are not dead | Glitch | dadaist | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xeE3a38220cd044b00D68b7a1c58d0E705888E456/650 |
+| g240 | Moon - GDV3x02 | Glitch Life | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1WhDRFN639E1mQkHyNBPBV51dECy8XPe5w/43 |
+| g241 | DELUSION UNBOUND | Hallucination Field | Cinzia Gabriel (@CinziaGabrielPH) and Muriel London (@muriellondon) | tezos | 2026-12-03 | https://objkt.com/tokens/KT192e5KvKnsxs1pfLj2grgHeNkm14partxz/17 |
+| g242 | ArCh1 | I-GL1TCH3D | (collection creator; see link) | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xe6c371dcf2C9b26144eC1F22aD3C67bb601E07D7/3 |
+| g243 | I-GL1TCH3D | I-GL1TCH3D | (collection creator; see link) | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xe6c371dcf2C9b26144eC1F22aD3C67bb601E07D7/1 |
+| g244 | Weird Eye | ICONÆ | ObliqueHead | tezos | 2026-12-03 | https://objkt.com/tokens/KT1FoTrsVjDTmLbxmLgGwd9u7xW8itdzYQ8h/78 |
+| g245 | ENL-DRM | SE VSP | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1MWABgh5KGyppsNHAgJ738pqJNeC5e24mY/104 |
+| g246 | Birds of the Coming Storm | Somnium | causasui.eth | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xa1866b85182584b507B875eB19b06e2679c5EF9a/2 |
+| g247 | ℭ𝔬𝔡𝔢𝔡 ℜ𝔢𝔡 | Special Editions | frankiehigh.eth | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xeE3009BFEd700aD837618808352Dd1F4d4D74E46/7 |
+| g248 | ​Echoes of Innocence | The Happy Valley | VYDRØ | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VHoxXoYX9LYEKe1AjPHaRq3zPZ4cZd6my/11014 | (not shown: politics / war imagery (gas-masked figure in a ruined city, PEACE graffiti, rubble))
+| g249 | T_HEAD_BW_RND.GIF | Vesper things | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VSGtCXL6Sx6XhpaiMhQ9L96ZM6j2dWMbp/25 |
+| g250 | Together Alone | What We Burn | (collection creator; see link) | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xd817ebc7EE28259C9163E7417c2E266C6e251845/5 |
