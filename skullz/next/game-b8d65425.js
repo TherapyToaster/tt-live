@@ -16978,7 +16978,7 @@ body.touch.playing #hud{
 (function(){
   const VER='0.21.3';
   const CLOSE=1.15;
-  const GIF_V='253';
+  const GIF_V='262';
   const BASE=(typeof window!=='undefined'&&window.GIF_BASE)||'gif/';
   const N_WALL=3, N_BOSS=2;
   let PIECES=[], BY_ID={}, GIF_ATLAS=null, META_ON=0, credBuilt=0;
@@ -17641,7 +17641,7 @@ body.attract #title h1.tth{
 // no camera drift: the game never moves your pitch for you on desktop. Touch has an optional
 // AUTO-LEVEL (settings, on by default) that eases back to level only while you walk and aren't aiming.
 (function(){
-  const VER='0.26.0';
+  const VER='0.26.2';
   const CLOSE=1.15;
   const LOOK_MAX=Math.atan(LOOK_CAP/LOOK_SHEAR); // pitch where the shear hits its cap (~0.48 rad)
   const LOOK_RATE=1.5;
@@ -17766,7 +17766,7 @@ body.attract #title h1.tth{
 // Each arrival writes a checkpoint; the title shows CONTINUE.
 // Special modes (errands, salvage, cybertoaster, static) keep their own exits.
 (function(){
-  const VER='0.26.0',SAVE='skullz_run_v0220';
+  const VER='0.26.2',SAVE='skullz_run_v0220';
   const T_CLOSE=.42,T_RIDE=1.05,T_OPEN=.42,T_SWAP=.12;
   const L={on:false,cabs:[],ride:null,arriving:null,altar:null,cards:3,sealed:false,lastSave:0,stats:null};
   window.LIFT=L;
@@ -18980,7 +18980,7 @@ var GRNDA=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // becomes a real voxel-extruded mesh of its own sprite, so it still reads as Coty's character. No blood: deaths crumble.
 (function(){
   'use strict';
-  const GLM={VER:'0.26.0'};window.GLM=GLM;
+  const GLM={VER:'0.26.2'};window.GLM=GLM;
   let T3=null,MAT=null,GEO=null;
   function setup(S){T3=S.THREE;GLM.S=S;GLM.mob=typeof isMob==='function'&&isMob();MAT=new Map();GEO=new Map()}
   GLM.setup=setup;
@@ -19343,7 +19343,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // renderer keeps running. Kill switch: localStorage skullz_gl=0 or ?gl=0. CLOSE stays 1.15, no crosshair, no shake.
 (function(){
   'use strict';
-  const GLR={VER:'0.26.0',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
+  const GLR={VER:'0.26.2',optin:false,active:false,ready:false,failed:null,tier:2,auto:true,stats:{fps:0,ms:0,calls:0,tris:0},CLOSE:1.15,GP:[.06,-.25,-.74,.1,-.6,.12,.74]};window.GLR=GLR;
   const MOBDEV=(()=>{try{return /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent)||(navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches)}catch(e){return false}})();GLR.mobdev=MOBDEV;
   let want=!MOBDEV;try{const ls=localStorage.getItem('skullz_gl');if(MOBDEV?ls==='1':ls!=='0')want=true;else if(ls==='0')want=false;if(/[?&]gl=0/.test(location.search))want=false;if(/[?&]gl=1/.test(location.search)){want=true;GLR.forced=true}if(!GLR.forced&&sessionStorage.getItem('skullz_gl_off'))want=false}catch(e){} // v0.24.4: phones/tablets default to the software renderer (3D opt-in: ?gl=1 or MORE OPTIONS toggle); desktop unchanged (3D default)
   const isMob=()=>document.body&&document.body.classList.contains('touch')||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent);
@@ -19764,7 +19764,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // The lift is still there: ?lift=1 (or localStorage skullz_lift=1) brings back the lift exit; if a studio can't be built
 // the floor falls back to the lift automatically. Special modes keep their own exits. No enemies spawn in the studio.
 (function(){
-  const VER='0.26.0';
+  const VER='0.26.2';
   const S={on:false,R:null,fx:null,ver:VER,built:0,failed:0,lastFail:null};
   window.STUDIO=S;
   const SW=7,SD=7; // interior size
@@ -20141,7 +20141,7 @@ var GRNDB=(()=>{let g=0x9e3779b9;return()=>{g^=g<<13;g^=g>>>17;g^=g<<5;return((g
 // Rewards are in-run TICKETS only: no real money, no wallets, no tokens, not
 // pay-to-win. Tickets cash out to small capped perks or a cosmetic trail.
 (function(){
-  const VER='0.26.0';
+  const VER='0.26.2';
   const GAMES=[
     {id:'pusher', n:'CRUMB PUSHER',  full:"TOASTY'S CRUMB PUSHER", col:'#FFD400', kind:'pusher'},
     {id:'skee',   n:'SKULL-BALL',    full:'SKULL-BALL LANE',       col:'#ff4fd8', kind:'skee'},
