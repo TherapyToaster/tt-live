@@ -1,6 +1,6 @@
 {
-  "ver": "0.26.2",
-  "count": 215,
+  "ver": "0.26.3",
+  "count": 214,
   "cell": 96,
   "atlases": [
     {
@@ -10,7 +10,7 @@
       "bytes": 440176
     }
   ],
-  "credit_note": "Coty Lake owns GLITCHED SKULLZ and Mr. Toasty's Skullz. Every other piece is credited to its collection/artist. v0.21.4 ships 144 of the original 156; 12 were pulled for brand rules (parody brands only, nothing crude or political). v0.23.0 adds 11 pieces from the 2026-11-30 add-on (artist permission confirmed by Coty); 2 held back under the same brand rules. v0.25.1 adds 3 pieces from the 2026-11-30b add-on (permission confirmed by Coty); 1 held back under the same brand rules. v0.25.1 adds 6 pieces from the 2026-11-30c add-on (permission confirmed by Coty); 0 held back under the same brand rules. v0.25.2 adds 13 pieces from the 2026-12-01 add-on (permission confirmed by Coty); 4 held back under the same brand rules. v0.25.3 adds 5 pieces from the 2026-12-01b add-on (permission confirmed by Coty); 1 held back under the same brand rules. v0.26.1 adds 1 pieces from the 2026-12-02 add-on (permission confirmed by Coty 6:36 AM ET); 8 held back under the content rules. quiere llorar, quiere llorar credited to mechsicko.eth. v0.26.2 adds 32 pieces from the 2026-12-03 add-on (permission confirmed by Coty); 7 held back under the content rules.",
+  "credit_note": "Coty Lake owns GLITCHED SKULLZ and Mr. Toasty's Skullz. Every other piece is credited to its collection/artist. v0.21.4 ships 144 of the original 156; 12 were pulled for brand rules (parody brands only, nothing crude or political). v0.23.0 adds 11 pieces from the 2026-11-30 add-on (artist permission confirmed by Coty); 2 held back under the same brand rules. v0.25.1 adds 3 pieces from the 2026-11-30b add-on (permission confirmed by Coty); 1 held back under the same brand rules. v0.25.1 adds 6 pieces from the 2026-11-30c add-on (permission confirmed by Coty); 0 held back under the same brand rules. v0.25.2 adds 13 pieces from the 2026-12-01 add-on (permission confirmed by Coty); 4 held back under the same brand rules. v0.25.3 adds 5 pieces from the 2026-12-01b add-on (permission confirmed by Coty); 1 held back under the same brand rules. v0.26.1 adds 1 pieces from the 2026-12-02 add-on (permission confirmed by Coty 6:36 AM ET); 8 held back under the content rules. quiere llorar, quiere llorar credited to mechsicko.eth. v0.26.2 adds 32 pieces from the 2026-12-03 add-on (permission confirmed by Coty); 7 held back under the content rules. v0.26.3 pulls gif-inertia (INERTIA, DRK by SoLjinN) after a closer frame check: official Ethereum logo on the door below the button. Same rule as gif-alien.",
   "base": "gif/",
   "pieces": [
     {
@@ -3676,28 +3676,6 @@
       "added": "2026-12-03",
       "src_collection": "DRK☠ΞVʘ",
       "src_name": "⧓⧔ ESCΛPΞ ⧕⧓",
-      "by_artist": "SoLjinN"
-    },
-    {
-      "id": "gif-inertia",
-      "name": "☩ INΞRTIA ☩",
-      "collection": "DRK☠ΞVʘ",
-      "artist": "SoLjinN",
-      "credit": "☩ INΞRTIA ☩ · DRK☠ΞVʘ by SoLjinN",
-      "plaque": "DRK☠ΞVʘ",
-      "own": false,
-      "file": "inertia.mp4",
-      "w": 240,
-      "h": 240,
-      "atlas": 0,
-      "x": 192,
-      "y": 1152,
-      "tw": 96,
-      "th": 96,
-      "duration": 0.5,
-      "added": "2026-12-03",
-      "src_collection": "DRK☠ΞVʘ",
-      "src_name": "☩ INΞRTIA ☩",
       "by_artist": "SoLjinN"
     },
     {
