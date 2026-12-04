@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>The Toaster Art Gallery 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,7 +10,7 @@
 <style>
 :root{--y:#FFD400;--ac:#FFD400;--bg:#000;--dim:#bdb07a;--line:rgba(255,212,0,.25)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;color:var(--y);font-family:"Space Mono",ui-monospace,monospace;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#000;color:var(--y);font-family:"Space Mono",ui-monospace,monospace;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;touch-action:none;user-select:none;-webkit-user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);mix-blend-mode:screen;z-index:5}
 .hide{display:none!important}
@@ -48,22 +48,86 @@ button:hover,a.btn:hover{background:var(--y);color:#000}
 #cross.hot{border-color:var(--ac);transform:scale(1.4);background:rgba(255,212,0,.15)}
 #prompt{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#000c;border:1px solid var(--ac);padding:8px 14px;font-size:12px;max-width:80vw;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #prompt b{color:#fff;font-weight:400}
-#roomtag{position:absolute;left:12px;bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--dim);letter-spacing:.1em;background:#000a;padding:6px 8px;border-left:3px solid var(--ac);max-width:46vw}
-#map{position:absolute;right:10px;bottom:10px;border:1px solid var(--line);background:#000b;image-rendering:pixelated}
 #enter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:auto;background:#000d;border:2px solid var(--ac);padding:22px 26px;max-width:90vw}
 #enter h3{font-family:Anton,Impact,sans-serif;font-size:34px;margin:0 0 6px;text-transform:uppercase;color:var(--y);text-shadow:3px 0 var(--ac)}
 #enter p{font-size:12px;color:#ddd;margin:6px 0 14px;line-height:1.6}
 #toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:Anton,Impact,sans-serif;font-size:clamp(28px,6vw,64px);text-transform:uppercase;text-shadow:3px 0 #ff2bd6,-3px 0 #19f2f2;opacity:0;transition:opacity .6s;text-align:center;white-space:nowrap}
 /* touch */
-#joy{position:absolute;left:18px;bottom:18px;width:124px;height:124px;border-radius:50%;border:2px solid var(--line);background:#0006;pointer-events:auto;touch-action:none}
-#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--y);opacity:.85;box-shadow:0 0 14px var(--ac)}
-#tview{position:absolute;right:18px;bottom:150px;pointer-events:auto;font-size:13px;padding:12px 14px;background:var(--ac);color:#000;border-color:var(--ac);font-weight:700}
-body.touch #roomtag{left:10px;right:auto;top:50px;bottom:auto;max-width:55vw}
-@media(max-width:600px){body.touch #roomtag{top:86px}}
-body.touch #map{bottom:auto;top:96px}
-@media(max-width:600px){#hud .top{padding:8px;gap:4px}#hud .mname{width:100%;font-size:18px}#hud button{font-size:10px;padding:5px 7px}}
 #rot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.15em;background:#000c;border:1px solid var(--line);padding:6px 10px;display:none;white-space:nowrap}
 @media(orientation:portrait){body.touch #rot.show{display:block}}
+
+/* ---- controls v2 ---- */
+:root{--sai-t:env(safe-area-inset-top,0px);--sai-r:env(safe-area-inset-right,0px);--sai-b:env(safe-area-inset-bottom,0px);--sai-l:env(safe-area-inset-left,0px)}
+#hud .top{padding:calc(8px + var(--sai-t)) calc(10px + var(--sai-r)) 8px calc(10px + var(--sai-l))}
+#hud .top .mname small{display:inline-block}
+#roomnav{position:absolute;left:calc(12px + var(--sai-l));bottom:calc(12px + var(--sai-b));display:flex;align-items:stretch;gap:4px;pointer-events:auto;max-width:52vw}
+#roomnav button{padding:0 11px;font-size:14px;min-width:36px}
+#roomtag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--dim);letter-spacing:.08em;background:#000a;padding:7px 9px;border-left:3px solid var(--ac);min-width:0;cursor:pointer;display:flex;align-items:center}
+#map{position:absolute;right:calc(10px + var(--sai-r));bottom:calc(10px + var(--sai-b));border:1px solid var(--line);background:#000b;image-rendering:pixelated;pointer-events:auto;cursor:crosshair;touch-action:none}
+#joy{position:absolute;left:calc(16px + var(--sai-l));bottom:calc(16px + var(--sai-b));width:148px;height:148px;border-radius:50%;border:3px solid rgba(255,212,0,.55);background:radial-gradient(circle,#0008 0,#000a 60%,#0004 100%);pointer-events:auto;touch-action:none;box-shadow:0 0 18px #000a}
+#joy::before{content:"▲";position:absolute;left:50%;top:5px;transform:translateX(-50%);font-size:12px;color:rgba(255,212,0,.7)}
+#joy::after{content:"▼";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font-size:12px;color:rgba(255,212,0,.7)}
+#joy b{position:absolute;top:50%;font-size:12px;color:rgba(255,212,0,.7);font-weight:400;transform:translateY(-50%)}
+#joy b.l{left:8px}#joy b.r{right:8px}
+#joy i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--y);opacity:.9;box-shadow:0 0 16px var(--ac);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#000;font-weight:700;letter-spacing:.08em}
+#joy.pulse{animation:jp 1.6s infinite}
+@keyframes jp{0%,100%{box-shadow:0 0 18px #000a,0 0 0 0 rgba(255,212,0,.6)}50%{box-shadow:0 0 18px #000a,0 0 0 14px rgba(255,212,0,0)}}
+#tview{position:absolute;right:calc(18px + var(--sai-r));bottom:calc(30px + var(--sai-b));pointer-events:auto;width:92px;height:92px;border-radius:50%;font-size:14px;padding:0;background:var(--ac);color:#000;border:3px solid #000;box-shadow:0 0 0 2px var(--ac),0 0 22px var(--ac);font-weight:700;letter-spacing:.1em}
+body.touch #hud button{min-height:44px;min-width:44px;font-size:11px;padding:6px 9px}
+body.touch #hud #bFs{font-size:0;padding:6px 12px}body.touch #hud #bFs::before{content:"⛶";font-size:20px}
+body.touch #bHelp{font-size:16px}
+body.touch #hud .top{gap:5px}
+body.touch #hud .top [data-go]{display:none}
+body.touch #roomnav{bottom:auto;top:calc(var(--tbh,64px) + 6px);left:calc(10px + var(--sai-l));max-width:calc(100vw - 150px)}
+body.touch #roomnav button{min-width:44px}
+body.touch #roomtag{padding:8px 9px}
+body.touch #map{bottom:auto;top:calc(var(--tbh,64px) + 6px);right:calc(10px + var(--sai-r));width:104px;height:104px}
+@media(max-width:600px){#hud .top{gap:5px}#hud .mname{width:100%;font-size:17px}}
+.nofs #bFs{display:none}
+#prompt{bottom:calc(16% + var(--sai-b))}
+body.touch #prompt{bottom:calc(24% + var(--sai-b))}
+/* first-time hint + help modal */
+#hint{position:fixed;inset:0;z-index:12;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;padding:0 12px 24px}
+#hint.modal{pointer-events:auto;align-items:center;background:#000a;z-index:35}
+#hint .hbox{position:relative;pointer-events:none;max-width:560px;width:100%;background:#000d;border:2px solid var(--ac);padding:14px 16px 12px;box-shadow:0 0 28px #000;margin-bottom:calc(var(--hb,0px))}
+#hint.modal .hbox{pointer-events:auto;max-height:90vh;overflow:auto}
+#hint h4{margin:0 0 8px;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em;text-transform:uppercase;color:var(--y);text-shadow:2px 0 var(--ac)}
+#hint .row{display:flex;gap:12px;align-items:center;margin:7px 0;font-size:13px;line-height:1.4;color:#eee}
+#hint .row .ic{flex:none;min-width:58px;text-align:center;font-size:12px;font-weight:700;color:#000;background:var(--y);padding:6px 4px;letter-spacing:.06em}
+#hint .row b{color:var(--y);font-weight:700}
+#hint .hx{display:none;margin-top:10px;width:100%;min-height:46px}
+#hint.modal .hx{display:block}
+#hint .tiny{font-size:11px;color:var(--dim);margin-top:6px}
+body.touch #hint{align-items:center;padding-bottom:0}
+body.touch #hint .row{font-size:12.5px;margin:5px 0}body.touch #hint h4{font-size:19px}
+body.touch #hint.modal{align-items:center}
+#dragdot{position:fixed;right:22%;top:46%;width:46px;height:46px;border-radius:50%;border:3px solid var(--y);background:rgba(255,212,0,.25);z-index:13;pointer-events:none;animation:dd 2.2s infinite ease-in-out}
+@keyframes dd{0%{transform:translate(-70px,0);opacity:0}15%{opacity:1}70%{transform:translate(70px,0);opacity:1}100%{transform:translate(70px,0);opacity:0}}
+/* menus */
+.ovl{position:fixed;inset:0;z-index:34;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:14px;touch-action:pan-y;overscroll-behavior:contain}
+.ovl .box{position:relative;max-width:520px;width:100%;max-height:calc(100dvh - 28px);overflow:auto;border:2px solid var(--ac);background:#050505;padding:16px;touch-action:pan-y;overscroll-behavior:contain;box-shadow:0 0 30px #000}
+.ovl h3{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:28px;margin:0 0 10px;text-transform:uppercase;color:var(--y);text-shadow:2px 0 var(--ac)}
+.ovl .btns{display:grid;gap:8px}
+.ovl button{min-height:46px;font-size:13px;text-align:left}
+.ovl button.pri{background:var(--ac);color:#000;border-color:var(--ac);font-weight:700}
+.ovl .sw{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 10px}
+.ovl .sw button{text-align:center;padding:6px 4px}
+.ovl .sw button.on{background:var(--ac);color:#000;border-color:var(--ac)}
+.ovl .list{display:grid;gap:6px;max-height:50vh;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;margin:8px 0}
+.ovl .list button{display:flex;gap:10px;align-items:center;font-size:12px;letter-spacing:.04em;text-transform:none}
+.ovl .list button i{font-style:normal;flex:none;color:var(--ac);font-weight:700}
+.ovl .list button.cur{border-color:var(--ac);box-shadow:inset 3px 0 var(--ac)}
+.ovl .xx{position:absolute;right:8px;top:8px;min-height:40px;min-width:40px;padding:6px 10px}
+/* close-up card: big, always-reachable close + prev/next */
+#card{padding:calc(12px + var(--sai-t)) calc(12px + var(--sai-r)) calc(12px + var(--sai-b)) calc(12px + var(--sai-l));overscroll-behavior:contain}
+#card .box{max-height:calc(100dvh - 24px - var(--sai-t) - var(--sai-b));margin-top:0;touch-action:pan-y;overscroll-behavior:contain}
+#card .x{position:fixed;right:calc(12px + var(--sai-r));top:calc(12px + var(--sai-t));z-index:5;min-height:46px;min-width:96px;font-size:14px;font-weight:700;background:#000;border-width:2px;padding:8px 16px;box-shadow:0 0 0 2px #000}
+#card .row button,#card .row a.btn{min-height:46px;display:inline-flex;align-items:center}
+#card .art img,#card .art video{max-height:min(78vh,calc(100dvh - 120px))}
+@media(max-width:760px){#card .box{padding:12px;padding-top:62px;gap:12px}#card .art{min-height:200px;max-height:52vh}#card .art img,#card .art video{max-height:50vh}}
+@media(max-height:480px) and (min-width:600px){#card .box{padding-right:120px}#card .art{max-height:calc(100dvh - 60px)}#card .art img,#card .art video{max-height:calc(100dvh - 70px)}}
+#card .swh{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:10px;letter-spacing:.14em;color:var(--dim);pointer-events:none;background:#000a;padding:2px 8px;display:none}
+body.touch #card .swh{display:block}
 /* card */
 #card{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px;touch-action:pan-y}
 #card .box{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;max-width:1100px;width:100%;max-height:94vh;border:2px solid var(--ac);background:#050505;padding:16px;box-shadow:0 0 40px rgba(0,0,0,.8),0 0 18px var(--ac)}
@@ -80,7 +144,6 @@ body.touch #map{bottom:auto;top:96px}
 #card dd{margin:0;color:#fff;word-break:break-word}
 #card .own{display:inline-block;background:var(--y);color:#000;font-weight:700;font-size:11px;padding:3px 8px;letter-spacing:.15em}
 #card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
-#card .x{position:absolute;right:-2px;top:-40px;font-size:13px}
 #card .mk{background:var(--ac);color:#000;border-color:var(--ac);font-weight:700}
 #load{position:fixed;inset:0;z-index:40;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 #load .bar{width:240px;height:6px;border:1px solid var(--y)}#load .bar i{display:block;height:100%;width:0;background:var(--y);transition:width .2s}
@@ -103,22 +166,26 @@ body.touch #map{bottom:auto;top:96px}
   <div class="top">
     <div class="mname" id="mname"></div>
     <button data-go="eth">ETH</button><button data-go="tez">TEZOS</button><button data-go="sol">SOL</button>
-    <button id="bLobby" title="Leave the gallery and go back outside">⏏ Exit</button><button id="bMap">Map</button><button id="bFs">Full screen</button>
+    <button id="bRooms" title="Jump to any room or other gallery">☰ Rooms</button><button id="bMap">Map</button><button id="bFs">Full screen</button><button id="bHelp" title="Controls help" aria-label="Controls help">?</button><button id="bLobby" title="Leave the gallery and go back outside">⏏ Exit</button>
   </div>
   <div id="cross"></div>
   <div id="prompt" class="hide"></div>
-  <div id="roomtag"></div>
-  <canvas id="map" width="150" height="150"></canvas>
+  <div id="roomnav"><button id="rprev" aria-label="Previous room" title="Previous room ( [ )">◀</button><div id="roomtag" title="Jump to a room"></div><button id="rnext" aria-label="Next room" title="Next room ( ] )">▶</button></div>
+  <canvas id="map" width="150" height="150" title="Tap the map to jump there"></canvas>
   <div id="toast"></div><div id="rot">↻ TURN SIDEWAYS FOR A WIDER VIEW</div>
-  <div id="joy" class="hide"><i></i></div>
+  <div id="joy" class="hide"><b class="l">◀</b><b class="r">▶</b><i>MOVE</i></div>
   <button id="tview" class="hide">VIEW</button>
   <div id="enter" class="hide"><h3 id="eh"></h3><p id="ep"></p><button id="ebtn">Click to walk in</button></div>
 </div>
 
+<div id="hint" class="hide"><div class="hbox"><h4 id="hh"></h4><div id="hb"></div><div class="tiny" id="ht"></div><button class="hx" id="hx">Got it</button></div></div>
+<div id="dragdot" class="hide"></div>
+<div id="menu" class="ovl hide"><div class="box"><h3>Paused</h3><div class="btns"><button class="pri" id="mResume">▶ Resume</button><button id="mRooms">☰ Rooms &amp; other galleries</button><button id="mHelp">? Controls</button><button id="mExit">⏏ Exit to the street</button></div></div></div>
+<div id="rooms" class="ovl hide"><div class="box"><button class="xx" id="rClose">✕</button><h3>Rooms</h3><div class="sw" id="rSw"></div><div class="list" id="rList"></div></div></div>
 <div id="card" class="hide">
   <div class="box">
-    <button class="x" id="cx">Close ✕</button>
-    <div class="art"><img id="cimg" alt=""><video id="cvid" class="hide" muted loop playsinline></video><div class="anim hide" id="canim"></div></div>
+    <button class="x" id="cx" aria-label="Close close-up">✕ Close</button>
+    <div class="art"><img id="cimg" alt=""><video id="cvid" class="hide" muted loop playsinline></video><div class="anim hide" id="canim"></div><div class="swh">◀ SWIPE ▶</div></div>
     <div class="info">
       <div class="tag" id="ctag"></div>
       <h2 id="ctitle"></h2>
@@ -454,7 +521,7 @@ function pickAt(ndcX,ndcY){
   return world.pieces[hit.object.userData.k];
 }
 function updateFocus(){
-  let f=isTouch?null:pickAt(0,0);
+  let f=touchMode?null:pickAt(0,0);
   if(!f){ // nearest piece you are standing in front of
     let best=null;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
     for(const p of world.pieces){if(p.d2>2.6*2.6)continue;const dx=p.pos.x-P.x,dz=p.pos.z-P.z,d=Math.sqrt(p.d2)||1;
@@ -464,9 +531,9 @@ function updateFocus(){
   if(!f&&world.exit&&world.exit.d2<3*3){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),dx=world.exit.pos.x-P.x,dz=world.exit.pos.z-P.z,d=Math.sqrt(world.exit.d2)||1;if((dx*fx+dz*fz)/d>0.5)f=world.exit}
   focus=f;
   const pr=$('prompt');
-  if(f&&f.exit){pr.innerHTML=`<b>EXIT</b> · back out to the street — ${isTouch?'tap VIEW':'click or press E'}`;pr.classList.remove('hide');$('cross').classList.add('hot');$('tview').classList.toggle('hide',!isTouch);if(isTouch)$('tview').textContent='EXIT';return}
+  if(f&&f.exit){pr.innerHTML=`<b>EXIT</b> · back out to the street — ${touchMode?'tap EXIT':'click or press E'}`;pr.classList.remove('hide');$('cross').classList.add('hot');$('tview').classList.toggle('hide',!touchMode);if(touchMode)$('tview').textContent='EXIT';return}
   if($('tview').textContent!=='VIEW')$('tview').textContent='VIEW';
-  if(f){const it=world.items[f.k];pr.innerHTML=`<b>${esc(it[0])}</b> · ${esc(DATA[world.key].colls[it[1]])} — ${isTouch?'tap VIEW':'click or press E'}`;pr.classList.remove('hide');$('cross').classList.add('hot');$('tview').classList.toggle('hide',!isTouch)}
+  if(f){const it=world.items[f.k];pr.innerHTML=`<b>${esc(it[0])}</b> · ${esc(DATA[world.key].colls[it[1]])} — ${touchMode?'tap VIEW':'click or press E'}`;pr.classList.remove('hide');$('cross').classList.add('hot');$('tview').classList.toggle('hide',!touchMode)}
   else{pr.classList.add('hide');$('cross').classList.remove('hot');$('tview').classList.add('hide')}
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -477,9 +544,11 @@ let cardK=-1;
 const GWS=['https://gateway.pinata.cloud/ipfs/','https://ipfs.io/ipfs/','https://dweb.link/ipfs/','https://w3s.link/ipfs/'];
 function alts(u){const i=u.indexOf('/ipfs/');if(i<0)return[u];const p=u.slice(i+6);const out=[u];for(const g of GWS){const v=g+p;if(!out.includes(v))out.push(v)}return out}
 function mkLabel(u){if(/opensea/.test(u))return'View on OpenSea';if(/magiceden/.test(u))return'View on Magic Eden';if(/objkt/.test(u))return'View on objkt';if(/blockscout/.test(u))return'View on explorer';return'View listing'}
-function openCard(k){
+let cardOrigin=-1,cardWasLocked=false;
+function openCard(k,fromNav){
+  if(!fromNav){cardOrigin=k;cardWasLocked=!!document.pointerLockElement}
   cardK=k;const W=world,it=W.items[k],D0=DATA[W.key];
-  if(document.pointerLockElement)document.exitPointerLock();
+  unlockPtr();resetInputs();userMoved();
   $('card').classList.remove('hide');
   $('ctag').textContent=`${W.M.name} · ${W.M.chain} wing`;
   $('ctitle').textContent=it[0];
@@ -509,15 +578,21 @@ function openCard(k){
     vid.src=it[11];vid.load()}
   else orig();
 }
-function closeCard(){cardK=-1;$('card').classList.add('hide');const v=$('cvid');v.pause();v.removeAttribute('src');v.load()}
-$('cx').onclick=closeCard;$('card').addEventListener('click',e=>{if(e.target.id==='card')closeCard()});
-$('cprev').onclick=()=>openCard((cardK-1+world.items.length)%world.items.length);
-$('cnext').onclick=()=>openCard((cardK+1)%world.items.length);
+function closeCard(click){
+  const had=cardK>=0;
+  if(had&&world&&cardK!==cardOrigin&&world.pieces[cardK])standBefore(world.pieces[cardK]);
+  cardK=-1;$('card').classList.add('hide');const v=$('cvid');v.pause();v.removeAttribute('src');v.load();
+  if(had){resetInputs();if(click===true&&cardWasLocked&&!touchMode)lock()}
+}
+$('cx').onclick=e=>{e.stopPropagation();closeCard(true)};$('card').addEventListener('click',e=>{if(e.target.id==='card')closeCard(true)});
+$('cprev').onclick=()=>openCard((cardK-1+world.items.length)%world.items.length,true);
+$('cnext').onclick=()=>openCard((cardK+1)%world.items.length,true);
 
 // ---------- enter / switch ----------
 function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2400)}
-function enterGallery(key){
-  closeCard();
+function tellParent(m){try{if(window.parent&&window.parent!==window)window.parent.postMessage({ttag:m},'*')}catch(_){}}
+function enterGallery(key){tellParent('enter');
+  closeCard();hideMenu(false);$('rooms').classList.add('hide');hideHint(false);resetInputs();lastRoom=-1;
   const W=buildWorld(key);
   document.documentElement.style.setProperty('--ac',W.M.ac);
   P.x=W.spawn.x;P.z=W.spawn.z;P.yaw=W.spawn.yaw;P.pitch=0;
@@ -526,55 +601,210 @@ function enterGallery(key){
   $('mname').innerHTML=`${esc(W.M.name)}<small>${W.M.chain.toUpperCase()} · ${W.items.length} PIECES</small>`;
   document.querySelectorAll('#hud [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===key));
   $('lobby').classList.add('hide');OUT.trans=null;$('fade').style.opacity=0;$('hud').classList.remove('hide');
-  $('joy').classList.toggle('hide',!isTouch);
+  $('joy').classList.toggle('hide',!touchMode);
   $('eh').textContent=W.M.name;
-  $('ep').innerHTML=`${W.items.length} pieces on ${W.M.chain} · ${c.own} by Mr. Toasty, ${c.collected} collected · ${W.rooms.length} rooms<br>${isTouch?'Left stick walks, drag to look, tap a painting to see it up close.':'WASD / arrows to walk · mouse to look · click a painting or press E'}`;
-  $('ebtn').textContent=isTouch?'Tap to walk in':'Click to walk in';
-  if(SHOT||isTouch){$('enter').classList.add('hide');toast(W.M.name);if(isTouch&&!SHOT){$('rot').classList.add('show');setTimeout(()=>$('rot').classList.remove('show'),4000)}}else $('enter').classList.remove('hide');
+  $('ep').innerHTML=`${W.items.length} pieces on ${W.M.chain} · ${c.own} by Mr. Toasty, ${c.collected} collected · ${W.rooms.length} rooms<br>${touchMode?'Left stick walks, drag to look, tap a painting to see it up close.':'WASD / arrows to walk · mouse to look · click a painting or press E'}`;
+  $('ebtn').textContent=touchMode?'Tap to walk in':'Click to walk in';
+  if(SHOT||touchMode){$('enter').classList.add('hide');toast(W.M.name);if(touchMode&&!SHOT){$('rot').classList.add('show');setTimeout(()=>$('rot').classList.remove('show'),4000)}maybeHint()}else $('enter').classList.remove('hide');
+  setTimeout(setTbh,30);setTimeout(setTbh,400);
   history.replaceState(null,'','?m='+key+(SHOT?'&shot':''));
 }
+
+// ---------- input (desktop + touch), menus, hints ----------
+let touchMode=isTouch;
+const keysDown=keys;
+let lockedOnce=false,lockByUs=false,menuOpen=false,hintOn=false,hintModal=false,hintT=0;
+function setMode(t){
+  if(touchMode===t)return;touchMode=t;document.body.classList.toggle('touch',t);
+  $('joy').classList.toggle('hide',!t||!world);setMap(!t);if(window.__extHint)window.__extHint();setTimeout(setTbh,30);
+  if(hintOn&&!hintModal)showHint(false);
+}
+let mapOn=!isTouch;
+function setMap(on){mapOn=on;$('map').classList.toggle('hide',!on);$('bMap').classList.toggle('on',on)}
+function setTbh(){const t=document.querySelector('#hud .top');if(t)document.documentElement.style.setProperty('--tbh',Math.round(t.getBoundingClientRect().height)+'px')}
+function resetInputs(){
+  joy.id=null;joy.x=joy.y=0;joy.run=false;jK.style.transform='';look.id=null;dragLook=false;
+  for(const k in keys)keys[k]=false;
+}
+// ----- pointer lock (desktop) -----
+let dragLook=false,lastX=0,lastY=0,downAt=0,moved=0;
+function lock(){if(touchMode||document.pointerLockElement||!canvas.requestPointerLock)return;try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function unlockPtr(){lockByUs=true;if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>{lockByUs=false},400)}
+document.addEventListener('pointerlockerror',()=>{toast('Mouse capture is blocked here — click and drag to look instead')});
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement===canvas){lockedOnce=true;return}
+  if(world&&lockedOnce&&!lockByUs&&cardK<0&&!touchMode&&!menuOpen&&!overlayOpen())setTimeout(()=>{if(world&&!document.pointerLockElement&&cardK<0&&!overlayOpen())showMenu()},120);
+});
+const overlayOpen=()=>menuOpen||!$('rooms').classList.contains('hide')||hintModal||cardK>=0;
+// ----- hint -----
+function hintHTML(t){
+  if(t)return {h:'How to move',b:`<div class="row"><span class="ic">MOVE</span><span><b>Left stick</b> walks you around — push it to the edge to run.</span></div>
+<div class="row"><span class="ic">LOOK</span><span><b>Drag anywhere else</b> to look around.</span></div>
+<div class="row"><span class="ic">TAP</span><span><b>Tap a painting</b> (or the big VIEW button) to see it up close. Animated ones move on the wall.</span></div>
+`,t:'☰ Rooms jumps to any room · Map: tap to jump · ⏏ Exit goes back outside. This hides when you start moving.'};
+  return {h:'How to move',b:`<div class="row"><span class="ic">W A S D</span><span><b>W A S D</b> or the <b>arrow keys</b> walk · hold <b>Shift</b> to run.</span></div>
+<div class="row"><span class="ic">MOUSE</span><span><b>Click</b> the view to look around with the mouse (<b>Esc</b> frees it), or <b>click-and-drag</b>. Trackpad: <b>two-finger scroll</b> walks and turns.</span></div>
+<div class="row"><span class="ic">CLICK</span><span><b>Click a painting</b> or press <b>E</b> for the close-up · <b>◀ ▶</b> keys flip between pieces.</span></div>
+<div class="row"><span class="ic">Esc</span><span><b>Esc</b> opens the menu · <b>R</b> rooms · <b>M</b> map · <b>[</b> <b>]</b> previous / next room · <b>H</b> this help.</span></div>`,t:'This hides as soon as you start moving.'};
+}
+function showHint(modal){
+  const c=hintHTML(touchMode);$('hh').textContent=c.h;$('hb').innerHTML=c.b;$('ht').textContent=modal?'':c.t;
+  hintModal=!!modal;hintOn=true;hintT=performance.now();
+  $('hint').classList.remove('hide');$('hint').classList.toggle('modal',!!modal);
+  $('joy').classList.toggle('pulse',touchMode&&!modal);
+  $('dragdot').classList.toggle('hide',!(touchMode&&!modal));
+  if(modal)unlockPtr();
+}
+function hideHint(seen){
+  if(!hintOn)return;hintOn=false;const was=hintModal;hintModal=false;
+  $('hint').classList.add('hide');$('hint').classList.remove('modal');$('joy').classList.remove('pulse');$('dragdot').classList.add('hide');
+  if(seen&&!was){try{localStorage.setItem('ttag_hint_'+(touchMode?'touch':'desk'),'1')}catch(e){}}
+  if(was&&!touchMode)lock();
+}
+function maybeHint(){
+  if(SHOT&&!qs.has('hint'))return;
+  let seen=false;try{seen=!!localStorage.getItem('ttag_hint_'+(touchMode?'touch':'desk'))}catch(e){}
+  if(seen&&!qs.has('hint'))return;showHint(false);
+}
+function userMoved(){if(hintOn&&!hintModal)hideHint(true)}
+$('hx').onclick=e=>{e.stopPropagation();hideHint(true)};
+$('hint').addEventListener('pointerdown',e=>{if(hintModal&&e.target===$('hint'))hideHint(true)});
+// ----- menus -----
+function showMenu(){if(!world||menuOpen)return;menuOpen=true;unlockPtr();resetInputs();$('menu').classList.remove('hide')}
+function hideMenu(relock){menuOpen=false;$('menu').classList.add('hide');if(relock&&!touchMode)lock()}
+$('mResume').onclick=e=>{e.stopPropagation();hideMenu(true)};
+$('mRooms').onclick=e=>{e.stopPropagation();hideMenu(false);showRooms()};
+$('mHelp').onclick=e=>{e.stopPropagation();hideMenu(false);showHint(true)};
+$('mExit').onclick=e=>{e.stopPropagation();hideMenu(false);toOutside(world&&world.key)};
+$('menu').addEventListener('pointerdown',e=>{if(e.target===$('menu'))hideMenu(true)});
+function showRooms(){
+  if(!world)return;resetInputs();unlockPtr();
+  const W=world,cur=roomAt(P.x,P.z);
+  $('rSw').innerHTML=['eth','tez','sol'].map(k=>`<button data-g="${k}" class="${k===W.key?'on':''}">${GAL[k].chain.toUpperCase()}</button>`).join('');
+  $('rList').innerHTML=W.rooms.map((r,i)=>`<button data-r="${i}" class="${i===cur?'cur':''}"><i>${String(i+1).padStart(2,'0')}</i><span>${esc(r.label)}${r.own?' · by Mr. Toasty':''}</span></button>`).join('');
+  $('rooms').classList.remove('hide');
+  const c=$('rList').querySelector('.cur');if(c)c.scrollIntoView({block:'center'});
+}
+function hideRooms(relock){$('rooms').classList.add('hide');if(relock&&!touchMode)lock()}
+$('rooms').addEventListener('click',e=>{
+  const g=e.target.closest('[data-g]'),r=e.target.closest('[data-r]');
+  if(g){hideRooms(false);enterGallery(g.dataset.g);return}
+  if(r){hideRooms(false);gotoRoom(+r.dataset.r);return}
+  if(e.target.id==='rooms'||e.target.id==='rClose')hideRooms(true);
+});
+$('bRooms').onclick=e=>{e.stopPropagation();showRooms()};
+$('bHelp').onclick=e=>{e.stopPropagation();resetInputs();unlockPtr();showHint(true)};
+$('roomtag').onclick=e=>{e.stopPropagation();showRooms()};
+$('rprev').onclick=e=>{e.stopPropagation();stepRoom(-1)};$('rnext').onclick=e=>{e.stopPropagation();stepRoom(1)};
+// ----- teleports -----
+function placeAt(x,z,yaw){let q=collide(x,z);q=collide(q[0],q[1]);P.x=q[0];P.z=q[1];if(yaw!==undefined)P.yaw=yaw;P.pitch=0;P.vx=P.vz=0}
+function gotoRoom(ri){const W=world,r=W.rooms[ri];if(!r)return;placeAt(r.i*S,r.j*S-5.2,Math.PI);lastRoom=-1;toast(`Room ${String(ri+1).padStart(2,'0')}`);userMoved();if(!touchMode)lock()}
+function stepRoom(d){const n=world.rooms.length;let c=roomAt(P.x,P.z);if(c<0)c=0;gotoRoom((c+d+n)%n)}
+function standBefore(p){placeAt(p.pos.x+p.nrm.x*2.6,p.pos.z+p.nrm.z*2.6,Math.atan2(p.nrm.x,p.nrm.z))}
+function walkBy(d){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let q=collide(P.x+fx*d,P.z+fz*d);q=collide(q[0],q[1]);P.x=q[0];P.z=q[1]}
+// ----- buttons -----
 document.querySelectorAll('#hud [data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();enterGallery(b.dataset.go)});
 $('bLobby').onclick=e=>{e.stopPropagation();toOutside(world&&world.key)};
-$('bMap').onclick=e=>{e.stopPropagation();$('map').classList.toggle('hide');$('bMap').classList.toggle('on')};
-$('bFs').onclick=e=>{e.stopPropagation();const d=document;if(d.fullscreenElement)d.exitFullscreen();else (d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen||(()=>{})).call(d.documentElement)};
-if(isTouch)$('map').classList.add('hide');else $('bMap').classList.add('on');
-
-// ---------- desktop input ----------
-let dragLook=false,lastX=0,lastY=0,downAt=0,moved=0;
-function lock(){if(!document.pointerLockElement&&canvas.requestPointerLock){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
-$('ebtn').onclick=e=>{e.stopPropagation();$('enter').classList.add('hide');if(!isTouch)lock();toast(world.M.name)};
-canvas.addEventListener('mousedown',e=>{if(isTouch||!world)return;$('enter').classList.add('hide');
+$('bMap').onclick=e=>{e.stopPropagation();setMap(!mapOn)};
+const FS_OK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+if(!FS_OK)document.documentElement.classList.add('nofs');
+$('bFs').onclick=e=>{e.stopPropagation();const d=document,el=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else (el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el)};
+setMap(!isTouch);
+// minimap: tap to jump
+$('map').addEventListener('pointerdown',e=>{
+  e.stopPropagation();e.preventDefault();if(!world)return;
+  const r=$('map').getBoundingClientRect(),sc=world.mapScale,ox=5+S/2*sc,oz=5+S/2*sc;
+  const cx=(e.clientX-r.left)/r.width*150,cy=(e.clientY-r.top)/r.height*150;
+  placeAt((cx-ox)/sc,(145-cy-oz)/sc);userMoved();
+});
+// ----- desktop pointer -----
+$('ebtn').onclick=e=>{e.stopPropagation();$('enter').classList.add('hide');setMode(false);window.focus();lock();toast(world.M.name);maybeHint()};
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointerdown',e=>{
+  window.focus();
+  if(e.pointerType==='touch'){touchDown(e);return}
+  if(!world)return;setMode(false);$('enter').classList.add('hide');
   if(document.pointerLockElement){if(focus&&e.button===0)activate(focus);return}
-  // not locked: click a painting opens it, otherwise lock (or drag-look fallback)
   const r=canvas.getBoundingClientRect();const p=pickAt(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
-  dragLook=true;lastX=e.clientX;lastY=e.clientY;downAt=performance.now();moved=0;canvas._pick=p});
-addEventListener('mouseup',e=>{if(!dragLook)return;dragLook=false;if(moved<6&&performance.now()-downAt<350){if(canvas._pick)activate(canvas._pick);else lock()}});
-addEventListener('mousemove',e=>{if(!world)return;
-  if(document.pointerLockElement===canvas){P.yaw-=e.movementX*0.0022;P.pitch-=e.movementY*0.0022}
-  else if(dragLook){const dx=e.clientX-lastX,dy=e.clientY-lastY;moved+=Math.abs(dx)+Math.abs(dy);P.yaw-=dx*0.004;P.pitch-=dy*0.004;lastX=e.clientX;lastY=e.clientY}
-  P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch))});
-addEventListener('keydown',e=>{keys[e.code]=true;
-  if(e.code==='Escape'&&cardK>=0)closeCard();
-  if((e.code==='KeyE'||e.code==='Enter')&&world&&cardK<0&&focus){activate(focus)}
-  else if(cardK>=0&&(e.code==='ArrowRight'))openCard((cardK+1)%world.items.length);
-  else if(cardK>=0&&(e.code==='ArrowLeft'))openCard((cardK-1+world.items.length)%world.items.length);
-  if(world&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
+  dragLook=true;lastX=e.clientX;lastY=e.clientY;downAt=performance.now();moved=0;canvas._pick=p;try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+});
+const mUp=e=>{if(e.pointerType==='touch'||!dragLook)return;dragLook=false;if(moved<6&&performance.now()-downAt<350){if(canvas._pick)activate(canvas._pick);else lock()}};
+canvas.addEventListener('pointerup',mUp);canvas.addEventListener('pointercancel',e=>{if(e.pointerType!=='touch')dragLook=false});
+addEventListener('mousemove',e=>{if(!world||touchMode)return;
+  if(document.pointerLockElement===canvas){P.yaw-=e.movementX*0.0022;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*0.0022));if(Math.abs(e.movementX)+Math.abs(e.movementY)>3)userMoved()}});
+addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&touchMode&&(Math.abs(e.movementX)+Math.abs(e.movementY)>0)&&e.buttons===0)setMode(false);
+  if(e.pointerType==='touch'||!world||!dragLook)return;
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;moved+=Math.abs(dx)+Math.abs(dy);P.yaw-=dx*0.004;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy*0.004));lastX=e.clientX;lastY=e.clientY;if(moved>8)userMoved()});
+// trackpad / wheel: two-finger scroll walks + turns, and never scrolls the Squarespace page behind the iframe
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const k=e.deltaMode===1?16:e.deltaMode===2?400:1;
+  if(!world){if(OUT.ready&&!OUT.trans)OUT.tx+=(e.deltaX+e.deltaY)*k*0.012;return}
+  if(cardK>=0||overlayOpen())return;
+  if(Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.2)P.yaw-=e.deltaX*k*0.0028;else walkBy(-e.deltaY*k*0.0065);
+  userMoved();
+},{passive:false});
+addEventListener('wheel',e=>{if(!e.target.closest||!e.target.closest('.ovl .list,.ovl .box,#card .box,#hint .hbox'))e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{
+  if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  keys[e.code]=true;
+  if(!world)return;
+  const mv=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code);
+  if(mv&&cardK<0&&!overlayOpen())userMoved();
+  if(e.code==='Escape'){
+    if(cardK>=0){closeCard(false);e.preventDefault();return}
+    if(!$('rooms').classList.contains('hide')){hideRooms(false);return}
+    if(hintModal){hideHint(true);return}
+    if(menuOpen){hideMenu(false);return}
+    if(!touchMode)showMenu();return}
+  if(cardK>=0){
+    if(e.code==='ArrowRight'){openCard((cardK+1)%world.items.length,true);e.preventDefault()}
+    else if(e.code==='ArrowLeft'){openCard((cardK-1+world.items.length)%world.items.length,true);e.preventDefault()}
+    return}
+  if(overlayOpen())return;
+  if((e.code==='KeyE'||e.code==='Enter'||e.code==='Space')&&focus){activate(focus);e.preventDefault()}
+  else if(e.code==='KeyM')setMap(!mapOn);
+  else if(e.code==='KeyR')showRooms();
+  else if(e.code==='KeyH'||e.code==='Slash'){resetInputs();unlockPtr();showHint(true)}
+  else if(e.code==='BracketRight')stepRoom(1);
+  else if(e.code==='BracketLeft')stepRoom(-1);
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
-
-// ---------- touch input ----------
-const joy={id:null,x:0,y:0,cx:0,cy:0};const look={id:null,x:0,y:0,t:0,m:0};
+addEventListener('blur',resetInputs);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInputs()});
+// ----- touch -----
+const joy={id:null,x:0,y:0,cx:0,cy:0,run:false};const look={id:null,x:0,y:0,t:0,m:0};
 const jEl=$('joy'),jK=jEl.querySelector('i');
-jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jEl.setPointerCapture(e.pointerId);const r=jEl.getBoundingClientRect();joy.id=e.pointerId;joy.cx=r.left+r.width/2;joy.cy=r.top+r.height/2;joyMove(e)});
+jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setMode(true);if(joy.id!==null)return;try{jEl.setPointerCapture(e.pointerId)}catch(_){}const r=jEl.getBoundingClientRect();joy.id=e.pointerId;joy.cx=r.left+r.width/2;joy.cy=r.top+r.height/2;joyMove(e)});
 jEl.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e)});
-const jEnd=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.x=joy.y=0;jK.style.transform=''};
-jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);
-function joyMove(e){let dx=e.clientX-joy.cx,dy=e.clientY-joy.cy;const m=Math.hypot(dx,dy),R=50;if(m>R){dx*=R/m;dy*=R/m}joy.x=dx/R;joy.y=dy/R;jK.style.transform=`translate(${dx}px,${dy}px)`}
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!world)return;if(look.id!==null)return;canvas.setPointerCapture(e.pointerId);look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.t=performance.now();look.m=0;$('enter').classList.add('hide')});
-canvas.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const dx=e.clientX-look.x,dy=e.clientY-look.y;look.m+=Math.abs(dx)+Math.abs(dy);P.yaw-=dx*0.0055;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy*0.0055));look.x=e.clientX;look.y=e.clientY});
-const lEnd=e=>{if(e.pointerId!==look.id)return;look.id=null;if(look.m<10&&performance.now()-look.t<350){const r=canvas.getBoundingClientRect();const p=pickAt(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);if(p)activate(p)}};
-canvas.addEventListener('pointerup',lEnd);canvas.addEventListener('pointercancel',lEnd);
+const jEnd=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.x=joy.y=0;joy.run=false;jK.style.transform='';jK.textContent='MOVE'};
+jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);jEl.addEventListener('lostpointercapture',jEnd);
+function joyMove(e){let dx=e.clientX-joy.cx,dy=e.clientY-joy.cy;const m=Math.hypot(dx,dy),R=54;if(m>R){dx*=R/m;dy*=R/m}joy.x=dx/R;joy.y=dy/R;joy.run=Math.hypot(joy.x,joy.y)>0.95;jK.style.transform=`translate(${dx}px,${dy}px)`;jK.textContent=joy.run?'RUN':'';if(Math.hypot(joy.x,joy.y)>0.25)userMoved()}
+function touchDown(e){
+  setMode(true);if(!world||look.id!==null)return;
+  try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+  look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.t=performance.now();look.m=0;$('enter').classList.add('hide')}
+canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||e.pointerId!==look.id)return;const dx=e.clientX-look.x,dy=e.clientY-look.y;look.m+=Math.abs(dx)+Math.abs(dy);P.yaw-=dx*0.0058;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy*0.0058));look.x=e.clientX;look.y=e.clientY;if(look.m>14)userMoved()});
+const lEnd=e=>{if(e.pointerType!=='touch'||e.pointerId!==look.id)return;look.id=null;
+  if(e.type==='pointerup'&&world&&look.m<12&&performance.now()-look.t<400){const r=canvas.getBoundingClientRect();const p=pickAt(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);if(p)activate(p)}};
+canvas.addEventListener('pointerup',lEnd);canvas.addEventListener('pointercancel',lEnd);canvas.addEventListener('lostpointercapture',e=>{if(e.pointerId===look.id)look.id=null});
 $('tview').addEventListener('click',e=>{e.stopPropagation();if(focus)activate(focus)});
+// iOS: no pinch / double-tap zoom, no rubber-band, no page scroll while dragging inside the embed
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.target.closest&&e.target.closest('#card .box,.ovl .list,.ovl .box,#hint .hbox'))return;e.preventDefault()},{passive:false});
+document.addEventListener('touchstart',e=>{if(e.touches.length>1&&!(e.target.closest&&e.target.closest('#card .box,.ovl .box')))e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
+// rotate / resize / viewport changes (iOS reports the new size late)
+function onResize(){resize();setDbh();setTbh();resetInputs()}
+addEventListener('orientationchange',()=>{setTimeout(onResize,120);setTimeout(onResize,500)});
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{resize();setDbh();setTbh()});
+addEventListener('resize',setTbh);
+// close-up: swipe left/right on the art to flip pieces
+{let sx=null,sy=0,st=0;const a=document.querySelector('#card .art');
+a.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;st=performance.now();try{a.setPointerCapture(e.pointerId)}catch(_){}});
+a.addEventListener('pointerup',e=>{if(sx===null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.6&&performance.now()-st<1500&&world)openCard((cardK+(dx<0?1:-1)+world.items.length)%world.items.length,true)});
+a.addEventListener('pointercancel',()=>{sx=null})}
 
 // ---------- minimap ----------
 const mctx=$('map').getContext('2d');
@@ -709,9 +939,9 @@ function goDoor(k){
   const p=camera.position.clone();
   OUT.trans={t:0,k,from:p,fromYaw:camera.rotation.y};
 }
-function toOutside(fromKey){
+function toOutside(fromKey){tellParent('exit');
   closeCard();if(document.pointerLockElement)document.exitPointerLock();
-  disposeWorld();
+  disposeWorld();hideMenu(false);$('rooms').classList.add('hide');hideHint(false);resetInputs();
   $('hud').classList.add('hide');$('lobby').classList.remove('hide');
   OUT.trans=null;OUT.yaw=0;OUT.lastKey=fromKey||null;
   OUT.camX=OUT.tx=fromKey&&outPortrait()?DOORX[fromKey]:0;
@@ -759,14 +989,17 @@ function tick(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(!world){if(OUT.ready)outTick(dt,now);return}
   setFov(innerWidth<innerHeight?88:(isTouch?75:70));
-  if(cardK<0){
+  const frozen=overlayOpen();
+  if(hintOn&&!hintModal&&now-hintT>25000)hideHint(true);
+  if(!frozen){
     let f=0,s=0;
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;
     if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
     if(keys.ArrowLeft)P.yaw+=1.9*dt;if(keys.ArrowRight)P.yaw-=1.9*dt;
     if(joy.id!==null){f-=joy.y;s+=joy.x}
     const m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
-    const sp=(keys.ShiftLeft||keys.ShiftRight)?6.2:3.4;
+    let sp=(keys.ShiftLeft||keys.ShiftRight)?6.2:3.4;if(joy.id!==null&&joy.run)sp=5.4;
+    if(touchMode&&m>0.2&&look.id===null)P.pitch*=Math.max(0,1-dt*1.6);
     const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=-fz,rz=fx;
     const tvx=(fx*f+rx*s)*sp,tvz=(fz*f+rz*s)*sp;
     P.vx+=(tvx-P.vx)*Math.min(1,dt*10);P.vz+=(tvz-P.vz)*Math.min(1,dt*10);
@@ -784,11 +1017,11 @@ requestAnimationFrame(tick);
 $('lbar').style.width='100%';
 await Promise.all([document.fonts.load('64px Anton'),document.fonts.load('700 26px "Space Mono"')]).catch(()=>{});await document.fonts.ready.catch(()=>{});
 buildOutside();
-$('lhint').textContent=isTouch?'Tap a door to walk in · swipe to look along the street':'Click a door to walk in · move the mouse to look around · or press 1 / 2 / 3';
-const setDbh=()=>document.documentElement.style.setProperty('--dbh',($('doors').offsetHeight||90)+'px');setDbh();addEventListener('resize',setDbh);
-setTimeout(()=>$('load').classList.add('hide'),150);
+const extHint=()=>$('lhint').textContent=touchMode?'Tap a door to walk in · swipe to look along the street':'Click a door to walk in · move the mouse to look around · or press 1 / 2 / 3';extHint();window.__extHint=extHint;
+function setDbh(){document.documentElement.style.setProperty('--dbh',($('doors').offsetHeight||90)+'px')}setDbh();addEventListener('resize',setDbh);
+setTimeout(()=>$('load').classList.add('hide'),150);setTbh();
 const m0=qs.get('m');if(m0&&GAL[m0])enterGallery(m0);
-window.__tt={P,OUT,VP,toOutside,goDoor,get world(){return world},enterGallery,openCard,activate,get loaded(){return world&&world.loaded},get vblocked(){return vBlocked}};
+window.__tt={P,OUT,VP,joy,look,camera,pickAt,collide,S,setMode,gotoRoom,stepRoom,showRooms,showMenu,hideMenu,standBefore,placeAt,roomAt,closeCard,showHint,hideHint,get touchMode(){return touchMode},get hintOn(){return hintOn},get menuOpen(){return menuOpen},get cardK(){return cardK},toOutside,goDoor,get world(){return world},enterGallery,openCard,activate,get loaded(){return world&&world.loaded},get vblocked(){return vBlocked}};
 </script>
 </body>
 </html>
