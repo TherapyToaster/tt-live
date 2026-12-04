@@ -264,7 +264,7 @@ const TH={
   wall:0x30263a,dado:0x0a080d,dadoH:1.05,crown:0xc9a24a,base:0x0a080d,floorKind:'marble',ceilKind:'coffer',
   frames:[{b:0.17,d:0.13,c:0xc79b3b,m:0.18,mc:0xf0e7d0},{b:0.12,d:0.11,c:0x14100f,m:0.22,mc:0xf3efe5},{b:0.14,d:0.12,c:0x553620,m:0.15,mc:0xe8dec5}],
   plaque:[0.42,0.13,0xb89a4a],lamp:'brass',lampCol:0xffd9a0,lampK:0.13,washCol:0xffd8a0,washK:0.42,
-  bench:{L:2.4,W:0.7,seat:0x5a1d2e,leg:0xc9a24a,h:0.46},signY:6.5,bannerY:6.5,glow:'#c9a24a',font:'600 {s}px Cinzel, "Times New Roman", serif',sign:'marble'},
+  bench:{L:2.4,W:0.7,seat:0x5a1d2e,leg:0xc9a24a,h:0.46},signY:5.72,bannerY:6.15,glow:'#c9a24a',font:'600 {s}px Cinzel, "Times New Roman", serif',sign:'marble'},
  tez:{H:5.7,DH:3.5,SP:3.6,maxW:2.2,maxH:2.0,cy:1.78,partH:4.2,
   fog:[0xe6e9ee,26,78],bg:0xe6e9ee,hemi:[0xffffff,0xc9ccd2,1.75],dl:0.5,
   wall:0xe9e9e7,dado:0x111111,dadoH:0.0,crown:0x111111,base:0x2a2a2c,floorKind:'oak',ceilKind:'sky',
@@ -425,7 +425,7 @@ function addRoom(L,spec,g,off,cnt,k,m,opt){
     // banner high on the far wall, facing in
     const far=OPP[ent],si=sideInfo(ch,far);
     const bx=si.ax==='x'?si.c:si.fixed+si.nx*(T/2+0.03),bz=si.ax==='x'?si.fixed+si.nz*(T/2+0.03):si.c;
-    L.banners.push({room,x:bx,z:bz,ry:si.ry,y:th.bannerY});
+    const bw0=th.sign==='stencil'?8.2:th.sign==='marble'?7.0:6.0;L.banners.push({room,x:bx,z:bz,ry:si.ry,y:th.bannerY,w:Math.min(bw0,(si.len||8)-1.2),h:Math.min(1.5,((si.len||8)-1.2)*0.22)});
     // benches
     const area=ch.w*ch.d,nb=area>420?2:1;
     for(let b=0;b<nb;b++){
@@ -463,7 +463,7 @@ function layoutEth(G,th){
       const room=addRoom(L,spec,g,off,c,k,sizes.length,{});
       if(k===0){ // entrance placard on the nave-side face, above the door
         const x=side==='L'?-(NW/2)+0.03:(NW/2)-0.03;
-        L.signs.push({room,x:x,z:zc,ry:side==='L'?Math.PI/2:-Math.PI/2,y:th.signY,w:6.4,h:1.2});
+        L.signs.push({room,x:x,z:zc,ry:side==='L'?Math.PI/2:-Math.PI/2,y:th.signY,w:5.1,h:1.15});
         g.firstRoom=room;
       }
       off+=c;xe=side==='L'?xe-A-T:xe+A+T;
@@ -483,10 +483,17 @@ function layoutEth(G,th){
   L.rooms.forEach((r,i)=>{r.ri=i;if(r.ch.slots)r.ch.slots.forEach(s=>s.room=i)});
   L.spawn={x:0,z:3.2,yaw:Math.PI};
   L.exit={x:0,z:0.04,ry:0,nx:0,nz:1};
-  L.boards.push({x:-NW/2+0.05,z:4.5,ry:Math.PI/2,y:3.5,w:6.2,h:4.6,kind:'dir'},{x:NW/2-0.05,z:4.5,ry:-Math.PI/2,y:3.5,w:6.2,h:4.6,kind:'welcome'});
+  L.boards.push({x:-NW/2+0.05,z:4.8,ry:Math.PI/2,y:3.5,w:7.4,h:5.0,kind:'dir'},{x:NW/2-0.05,z:4.8,ry:-Math.PI/2,y:3.5,w:7.4,h:5.0,kind:'welcome'});
   // props down the nave: columns, lanterns, runner, benches
   L.extra.nave={Ln,NW};
-  for(let z=L0-1;z<Ln-3;z+=9){L.props.push({k:'col',x:-4.6,z},{k:'col',x:4.6,z});L.lights.push({x:0,z:z+4.5,y:H-2.4})}
+  const doorZ=[...new Set(L.signs.map(s=>Math.round(s.z*20)/20))].sort((a,b)=>a-b);
+  const colZ=[];
+  if(doorZ.length){if(doorZ[0]-L0>5)colZ.push((L0+doorZ[0])/2);
+    for(let i=0;i<doorZ.length-1;i++){const gap=doorZ[i+1]-doorZ[i];if(gap>6.5)colZ.push((doorZ[i]+doorZ[i+1])/2)}
+    if(Ln-3-doorZ[doorZ.length-1]>5)colZ.push((doorZ[doorZ.length-1]+Ln-3)/2)}
+  else{for(let z=L0-1;z<Ln-3;z+=9)colZ.push(z)}
+  for(const z of colZ){L.props.push({k:'col',x:-4.6,z},{k:'col',x:4.6,z})}
+  for(let z=L0-1;z<Ln-3;z+=9)L.lights.push({x:0,z:z+4.5,y:H-2.4})
   for(let z=L0+8;z<Ln-6;z+=27){L.benches.push({x:0,z,a:0});L.walls.push({cx:0,cz:z,hx:1.2,hz:0.35,a:0,y0:0,y1:0,solid:true,noRender:true,bench:true})}
   for(const r of L.rooms)if(r.art)L.lights.push({x:r.rect.x,z:r.rect.z,y:H-2.4});
   // door casings (gold)
@@ -494,6 +501,7 @@ function layoutEth(G,th){
     const jx=si.ax==='x'?[si.c+dr.o-dr.w/2-0.28,si.c+dr.o+dr.w/2+0.28]:[si.fixed,si.fixed],jz=si.ax==='x'?[si.fixed,si.fixed]:[si.c+dr.o-dr.w/2-0.28,si.c+dr.o+dr.w/2+0.28];
     for(let q=0;q<2;q++)L.trim.push({cx:jx[q],cz:jz[q],sx:si.ax==='x'?0.56:T+0.34,sy:th.DH,sz:si.ax==='x'?T+0.34:0.56,y:th.DH/2});
     L.trim.push({cx:si.ax==='x'?si.c+dr.o:si.fixed,cz:si.ax==='x'?si.fixed:si.c+dr.o,sx:si.ax==='x'?dr.w+1.1:T+0.34,sy:0.42,sz:si.ax==='x'?T+0.34:dr.w+1.1,y:th.DH+0.21})}}
+  clampPlates(L,th);
   L.bounds=extent(L.walls);
   L.nArtist=G.groups.filter(g=>g.kind!=='shared').length;
   return L;
@@ -537,12 +545,12 @@ function layoutTez(G,th){
       const px2=pv.p.x-dv[0]*CW/2;                       // previous cell's exit wall centre
       const mx=(wx+px2)/2,hl=Math.abs(wx-px2)/2;
       for(const sg of [-1,1])L.walls.push({cx:mx,cz:wz+sg*(DW/2+T/2),hx:hl,hz:T/2,a:0,y0:0,y1:H,solid:true});
-      L.signs.push({room:cl.room,x:wx+dv[0]*(T/2+0.03),z:wz,ry:dv[0]>0?Math.PI/2:-Math.PI/2,y:th.signY,w:4.6,h:0.86});
+      L.signs.push({room:cl.room,x:wx+dv[0]*(T/2+0.03),z:wz,ry:dv[0]>0?Math.PI/2:-Math.PI/2,y:th.signY,w:3.5,h:0.95});
     }else{
       const wx=cl.p.x+o,wz=cl.p.z+dv[1]*CD/2,pz2=pv.p.z-dv[1]*CD/2;
       const mz=(wz+pz2)/2,hl=Math.abs(wz-pz2)/2;
       for(const sg of [-1,1])L.walls.push({cx:wx+sg*(DW/2+T/2),cz:mz,hx:T/2,hz:hl,a:0,y0:0,y1:H,solid:true});
-      L.signs.push({room:cl.room,x:wx,z:wz+dv[1]*(T/2+0.03),ry:dv[1]>0?0:Math.PI,y:th.signY,w:4.6,h:0.86});
+      L.signs.push({room:cl.room,x:wx,z:wz+dv[1]*(T/2+0.03),ry:dv[1]>0?0:Math.PI,y:th.signY,w:3.5,h:0.95});
     }
   });
   const lob=cells[0].p;
@@ -550,6 +558,7 @@ function layoutTez(G,th){
   L.exit={x:lob.x,z:lob.z-CD/2+T/2+0.04,ry:0,nx:0,nz:1};
   L.boards.push({x:lob.x,z:lob.z+CD/2-T/2-0.04,ry:Math.PI,y:3.1,w:11,h:3.1,kind:'title'},{x:lob.x-CW/2+T/2+0.04,z:lob.z+2,ry:Math.PI/2,y:2.6,w:6.2,h:4.4,kind:'dir'});
   for(const r of L.rooms)L.lights.push({x:r.rect.x,z:r.rect.z,y:H});
+  clampPlates(L,th);
   L.bounds=extent(L.walls);L.nArtist=G.groups.filter(g=>g.kind!=='shared').length;
   return L;
 }
@@ -574,7 +583,7 @@ function layoutSol(G,th){
     const room=addRoom(L,spec,b.g,b.off,b.c,b.k,b.m,{});b.room=room;if(b.k===0)b.g.firstRoom=room;
     // hung entrance sign over the open front
     const fz=row.z+(row.open==='N'?1:-1)*(BD/2);
-    L.signs.push({room,x:spec.x,z:fz-(row.open==='N'?0.1:-0.1),ry:row.open==='N'?0:Math.PI,y:th.signY,w:9,h:1.7,hung:true});
+    L.signs.push({room,x:spec.x,z:fz-(row.open==='N'?0.1:-0.1),ry:row.open==='N'?0:Math.PI,y:th.signY,w:8.2,h:1.55,hung:true});
     // hazard posts at the open corners
     for(const sx of [-1,1])L.posts.push({x:spec.x+sx*(BW/2-0.2),z:fz+(row.open==='N'?-0.25:0.25)});
     L.lights.push({x:spec.x,z:row.z+(row.open==='N'?1:-1)*1.5,y:H-2.6});
@@ -595,6 +604,7 @@ function layoutSol(G,th){
   // crates on the dock
   for(let i=0;i<9;i++){const cx=wx0+8+rnd()*(DOCK-6),cz=zMin+3+rnd()*(zMax-zMin-6);if(Math.abs(cz-zmid)<5)continue;L.props.push({k:'crate',x:cx,z:cz,s:1+rnd()*0.9,a:rnd()*3});}
   L.extra.sol={rows,z1,z2,z3,z4,AIS,BD,x0,pitch,NR,xMin,xMax,wx0,zMin,zMax};
+  clampPlates(L,th);
   L.bounds={x0:wx0,x1:xMax,z0:zMin,z1:zMax};L.nArtist=G.groups.filter(g=>g.kind!=='shared').length;
   return L;
 }
@@ -605,6 +615,69 @@ const mxA=(x,y,z,sx,sy,sz,ry)=>{_e1.set(0,ry||0,0);_q1.setFromEuler(_e1);return 
 const mxQ=(p,q,sx,sy,sz)=>new THREE.Matrix4().compose(p,q,new THREE.Vector3(sx,sy,sz));
 function addIM(geo,mat,mats,noCull){if(!mats.length)return null;const im=new THREE.InstancedMesh(geo,mat,mats.length);mats.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;scene.add(im);return im}
 function fitFont(g,tpl,text,maxW,start,min){let s=start;g.font=tpl.replace('{s}',s);while(g.measureText(text).width>maxW&&s>(min||14)){s-=2;g.font=tpl.replace('{s}',s)}return s}
+function cleanName(s){return String(s||'').normalize('NFKC').replace(/[\u{1F300}-\u{1FAFF}\u{26A1}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim()}
+function wrapLines(g,fontTpl,text,maxW,start,min){
+  text=cleanName(text).toUpperCase();if(!text)return{lines:[''],size:start};
+  const set=sz=>{g.font=fontTpl.replace('{s}',sz)};
+  let s=start;set(s);
+  if(g.measureText(text).width<=maxW)return{lines:[text],size:s};
+  const floor=Math.max(min,Math.round(start*0.62));
+  while(g.measureText(text).width>maxW&&s>floor){s-=2;set(s)}
+  if(g.measureText(text).width<=maxW)return{lines:[text],size:s};
+  const words=text.split(' ').filter(Boolean);
+  const splitAt=sz=>{
+    set(sz);
+    if(words.length===1){
+      const t=words[0],dot=t.lastIndexOf('.');
+      if(dot>3&&dot<t.length-1){const a=t.slice(0,dot),b=t.slice(dot);if(g.measureText(a).width<=maxW&&g.measureText(b).width<=maxW)return[a,b]}
+      for(let i=Math.ceil(t.length*0.35);i<=Math.floor(t.length*0.7);i++){const a=t.slice(0,i),b=t.slice(i);if(g.measureText(a).width<=maxW&&g.measureText(b).width<=maxW)return[a,b]}
+      return null;
+    }
+    let best=null;
+    for(let i=1;i<words.length;i++){const a=words.slice(0,i).join(' '),b=words.slice(i).join(' ');
+      if(g.measureText(a).width<=maxW&&g.measureText(b).width<=maxW){const bal=Math.abs(g.measureText(a).width-g.measureText(b).width);if(!best||bal<best[0])best=[bal,a,b]}}
+    return best?[best[1],best[2]]:null;
+  };
+  let lines=splitAt(s);
+  while(!lines&&s>min){s-=2;lines=splitAt(s)}
+  if(!lines){set(min);let t=text;while(g.measureText(t+'…').width>maxW&&t.length>4)t=t.slice(0,-1);return{lines:[t+'…'],size:min}}
+  return{lines,size:s};
+}
+function clampPlates(L,th){
+  const H=th.H,OFF=0.12,walls=L.walls.filter(b=>!b.noRender);
+  const cols=[];for(const c of L.props||[])if(c.k==='col')cols.push({x:c.x,z:c.z,r:0.72});
+  for(const p of L.posts||[])cols.push({x:p.x,z:p.z,r:0.28});
+  const bw0=th.sign==='stencil'?8.2:th.sign==='marble'?7.2:6.4,bh0=bw0*256/1024;
+  const plates=[];
+  for(const s of L.signs)plates.push(s);
+  for(const b of L.banners){if(!b.w){b.w=bw0;b.h=bh0}plates.push(b)}
+  for(const b of L.boards)plates.push(b);
+  const hitWall=(x,y,z)=>{
+    for(const b of walls){
+      if(y<b.y0-0.02||y>b.y1+0.02)continue;
+      const dx=x-b.cx,dz=z-b.cz;
+      if(!b.a){if(Math.abs(dx)<=b.hx-0.02&&Math.abs(dz)<=b.hz-0.02)return true}
+      else{const c=Math.cos(b.a),s=Math.sin(b.a),lx=dx*c-dz*s,lz=dx*s+dz*c;if(Math.abs(lx)<=b.hx-0.02&&Math.abs(lz)<=b.hz-0.02)return true}
+    }
+    return false;
+  };
+  for(const p of plates){
+    const N={x:Math.sin(p.ry),z:Math.cos(p.ry)},R={x:Math.cos(p.ry),z:-Math.sin(p.ry)};
+    p.x+=N.x*OFF;p.z+=N.z*OFF;
+    const yMid=p.y,yTop=p.y+(p.h||1)/2,yBot=p.y-(p.h||1)/2;
+    const clear=dir=>{let d=0.04;for(;d<24;d+=0.04){const px=p.x+R.x*dir*d,pz=p.z+R.z*dir*d;if(hitWall(px,yMid,pz)||hitWall(px,yTop-0.05,pz)||hitWall(px,yBot+0.05,pz))return d-0.04}return d};
+    const fl=clear(-1),fr=clear(1);
+    let maxW=Math.max(1.7,Math.min(fl,fr)*2-0.24);
+    for(const c of cols){
+      const dx=c.x-p.x,dz=c.z-p.z,depth=dx*N.x+dz*N.z,along=dx*R.x+dz*R.z;
+      if(depth>0.35&&depth<6.5){const allow=Math.abs(along)-c.r-0.25;if(allow>1.15)maxW=Math.min(maxW,allow*2)}
+    }
+    if(p.w>maxW){const k=maxW/p.w;p.w=maxW;if(p.h)p.h=Math.max(0.62,Math.min(p.h,p.h*k+0.2))}
+    const top=H-0.22,bot=0.28;
+    if(p.y+p.h/2>top)p.y=top-p.h/2;
+    if(p.y-p.h/2<bot)p.y=bot+p.h/2;
+  }
+}
 
 // textures
 function texMarble(){return canvasTex(512,512,(g,w,h)=>{
@@ -650,32 +723,42 @@ function coneGeo(){ // light pyramid: apex at the lamp (top-centre, out from the
 // signs & boards
 const NUMS=(ri)=>String(ri).padStart(2,'0');
 function signTex(room,th,W){
-  const g0=room.g,part=room.m>1?` · HALL ${room.k+1} OF ${room.m}`:'';
-  const title=String(g0.title||'').toUpperCase(),sub=(g0.sub||'').replace(/[^\x20-\x7E·–—…’‘“”]/g,'').replace(/\s+/g,' ').trim()+part,num='ROOM '+NUMS(room.ri+1);
-  const style=th.sign;
-  return canvasTex(1024,192,(g,w,h)=>{
-    g.textBaseline='alphabetic';
+  const g0=room.g,part=room.m>1?`HALL ${room.k+1} OF ${room.m}`:'';
+  const title=cleanName(g0.title||''),subRaw=cleanName((g0.sub||'')+(part?(g0.sub?' · ':'')+part:''));
+  const num='ROOM '+NUMS(room.ri+1);
+  const style=th.sign,CW=1024,CH=256;
+  return canvasTex(CW,CH,(g,w,h)=>{
+    g.textBaseline='alphabetic';g.textAlign='center';
+    const pad=style==='vinyl'?48:90,maxW=w-pad*2;
     if(style==='marble'){
       const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#0e0b13');gr.addColorStop(1,'#1d1626');g.fillStyle=gr;g.fillRect(0,0,w,h);
-      g.strokeStyle='#c9a24a';g.lineWidth=7;g.strokeRect(6,6,w-12,h-12);g.lineWidth=2;g.strokeRect(20,20,w-40,h-40);
-      g.fillStyle='#c9a24a';g.textAlign='center';fitFont(g,th.font,title,w-150,78,26);g.fillText(title,w/2,104);
-      g.fillStyle='#d9cfae';g.font='400 24px "Space Mono",monospace';let s2=sub.toUpperCase();while(g.measureText(s2).width>w-170&&s2.length>6)s2=s2.slice(0,-2);if(s2!==sub.toUpperCase())s2+='…';g.fillText(s2,w/2,146);
-      g.font='700 20px "Space Mono",monospace';g.textAlign='left';g.fillText(num,40,52);
+      g.strokeStyle='#c9a24a';g.lineWidth=8;g.strokeRect(8,8,w-16,h-16);g.lineWidth=2;g.strokeRect(24,24,w-48,h-48);
     }else if(style==='vinyl'){
-      g.clearRect(0,0,w,h);g.fillStyle='#111';g.textAlign='left';
-      g.font='700 20px "Space Mono",monospace';g.fillStyle='#2c7bff';g.fillText(num,6,34);
-      g.fillStyle='#111';fitFont(g,th.font,title,w-20,92,26);g.fillText(title,4,128);
-      g.fillStyle='#666';g.font='400 24px "Space Mono",monospace';let s2=sub.toUpperCase();while(g.measureText(s2).width>w-20&&s2.length>6)s2=s2.slice(0,-2);if(s2!==sub.toUpperCase())s2+='…';g.fillText(s2,6,170);
+      g.clearRect(0,0,w,h);
     }else{
       g.fillStyle='#FFD400';g.fillRect(0,0,w,h);
-      g.fillStyle='#000';for(let x=-20;x<w+40;x+=34){g.beginPath();g.moveTo(x,0);g.lineTo(x+17,0);g.lineTo(x-3,14);g.lineTo(x-20,14);g.fill();g.beginPath();g.moveTo(x,h);g.lineTo(x+17,h);g.lineTo(x-3,h-14);g.lineTo(x-20,h-14);g.fill()}
-      g.strokeStyle='#000';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);
-      g.fillStyle='#000';g.textAlign='center';fitFont(g,th.font,title,w-150,96,30);g.fillText(title,w/2,118);
-      g.font='700 22px "Space Mono",monospace';let s2=sub.toUpperCase();while(g.measureText(s2).width>w-120&&s2.length>6)s2=s2.slice(0,-2);if(s2!==sub.toUpperCase())s2+='…';g.fillText(s2,w/2,156);
-      g.textAlign='left';g.font='700 20px "Space Mono",monospace';g.fillText(num,22,42);
+      g.fillStyle='#000';for(let x=-20;x<w+40;x+=34){g.beginPath();g.moveTo(x,0);g.lineTo(x+17,0);g.lineTo(x-3,16);g.lineTo(x-20,16);g.fill();g.beginPath();g.moveTo(x,h);g.lineTo(x+17,h);g.lineTo(x-3,h-16);g.lineTo(x-20,h-16);g.fill()}
+      g.strokeStyle='#000';g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);
     }
+    const tw=wrapLines(g,th.font,title,maxW,style==='stencil'?92:style==='vinyl'?86:74,22);
+    const two=tw.lines.length>1;
+    const titleCol=style==='marble'?'#c9a24a':style==='vinyl'?'#111':'#000';
+    const subCol=style==='marble'?'#d9cfae':style==='vinyl'?'#555':'#000';
+    const numCol=style==='marble'?'#c9a24a':style==='vinyl'?'#2c7bff':'#000';
+    g.fillStyle=titleCol;
+    const titleY=two?(h*0.46):(h*0.55);
+    const lead=tw.size*1.12;
+    tw.lines.forEach((ln,i)=>{g.font=th.font.replace('{s}',tw.size);g.fillText(ln,w/2,titleY+i*lead-(two?lead*0.35:0))});
+    if(subRaw){
+      const sw=wrapLines(g,'400 {s}px "Space Mono",monospace',subRaw,maxW,20,12);
+      g.fillStyle=subCol;g.font='400 '+sw.size+'px "Space Mono",monospace';
+      const sy=two?h*0.86:h*0.76, lead=sw.size*1.15;
+      sw.lines.slice(0,2).forEach((ln,i)=>g.fillText(ln,w/2,sy+i*lead));
+    }
+    g.fillStyle=numCol;g.font='700 18px "Space Mono",monospace';g.textAlign='left';g.fillText(num,pad,40);
   });
 }
+
 function boardTex(kind,L,W,th,M){
   const dw=1024,dh=Math.round(1024*(kind==='title'?0.28:0.74));
   const groups=W.groups,dark=th.sign!=='vinyl';
@@ -695,11 +778,16 @@ function boardTex(kind,L,W,th,M){
       ln.forEach((t,i)=>g.fillText(t,w/2,200+i*44));return}
     // directory
     fitFont(g,th.font,'DIRECTORY',w-100,70,30);g.fillText('DIRECTORY',w/2,92);
-    const gs=groups.filter(x=>x.firstRoom),rowsN=Math.ceil(gs.length/2),colW=(w-90)/2,rh=Math.min(46,(h-170)/Math.max(rowsN,1));
-    const fs=Math.max(15,Math.min(26,rh*0.58|0));
-    gs.forEach((x,i)=>{const col=i<rowsN?0:1,row=i<rowsN?i:i-rowsN,X=45+col*colW,Y=150+row*rh;
-      g.textAlign='left';g.fillStyle=th.sign==='vinyl'?'#2c7bff':'#c9a24a';g.font=`700 ${fs}px "Space Mono",monospace`;g.fillText(NUMS(x.firstRoom.ri+1),X,Y);
-      g.fillStyle=th.sign==='vinyl'?'#111':'#f1ead2';g.font=`400 ${fs}px "Space Mono",monospace`;let t=String(x.title).toUpperCase()+'  ('+x.n+')';const mw=colW-fs*3.6;while(g.measureText(t).width>mw&&t.length>8)t=t.slice(0,-4)+'…)';g.fillText(t,X+fs*2.6,Y)});
+    const gs=groups.filter(x=>x.firstRoom),rowsN=Math.ceil(gs.length/2),colW=(w-80)/2,rh=Math.min(44,(h-160)/Math.max(rowsN,1));
+    const fs0=Math.max(13,Math.min(22,rh*0.52|0));
+    gs.forEach((x,i)=>{const col=i<rowsN?0:1,row=i<rowsN?i:i-rowsN,X=40+col*colW,Y=148+row*rh;
+      g.textAlign='left';g.fillStyle=th.sign==='vinyl'?'#2c7bff':'#c9a24a';g.font=`700 ${fs0}px "Space Mono",monospace`;g.fillText(NUMS(x.firstRoom.ri+1),X,Y);
+      g.fillStyle=th.sign==='vinyl'?'#111':'#f1ead2';
+      const label=cleanName(x.title).toUpperCase()+'  ('+x.n+')',mw=colW-fs0*3.4;
+      let fs=fs0;g.font=`400 ${fs}px "Space Mono",monospace`;
+      while(g.measureText(label).width>mw&&fs>11){fs-=1;g.font=`400 ${fs}px "Space Mono",monospace`}
+      let t=label;if(g.measureText(t).width>mw){while(g.measureText(t+'…').width>mw&&t.length>6)t=t.slice(0,-1);t+='…'}
+      g.fillText(t,X+fs0*2.5,Y)});
   },{nomip:false});
 }
 
@@ -839,11 +927,11 @@ function buildWorld(key){
   addIM(planeG,new THREE.MeshBasicMaterial({map:texGlow(),color:new THREE.Color(th.washCol).multiplyScalar(th.washK),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),wash);
   // ---- signs, banners, boards ----
   const sigMats=new Map();
-  const sigMat=(room)=>{let m=sigMats.get(room);if(!m){const t=signTex(room,th,W);m=new THREE.MeshBasicMaterial(th.sign==='vinyl'?{map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}:{map:t});sigMats.set(room,m)}return m};
+  const sigMat=(room)=>{let m=sigMats.get(room);if(!m){const t=signTex(room,th,W);m=new THREE.MeshBasicMaterial({map:t,transparent:th.sign==='vinyl',depthWrite:th.sign!=='vinyl',polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});sigMats.set(room,m)}return m};
   for(const s of L.signs){const m=new THREE.Mesh(planeG,sigMat(s.room));m.position.set(s.x,s.y,s.z);m.rotation.y=s.ry;m.scale.set(s.w,s.h,1);scene.add(m);
-    if(s.hung){const ch=new THREE.Mesh(BG,lm(0x111111));const hh2=H-s.y;for(const sx of [-1,1]){const c=new THREE.Mesh(BG,lm(0x222222));c.scale.set(0.05,hh2,0.05);const al=V(Math.cos(s.ry),0,-Math.sin(s.ry));c.position.set(s.x+al.x*sx*s.w*0.4,s.y+hh2/2,s.z+al.z*sx*s.w*0.4);scene.add(c)}}}
-  for(const bn of L.banners){const w=th.sign==='stencil'?8.2:th.sign==='marble'?7.2:6.4;const m=new THREE.Mesh(planeG,sigMat(bn.room));m.position.set(bn.x,bn.y,bn.z);m.rotation.y=bn.ry;m.scale.set(w,w*192/1024,1);scene.add(m)}
-  for(const bd of L.boards){const t=boardTex(bd.kind,L,W,th,M);const m=new THREE.Mesh(planeG,new THREE.MeshBasicMaterial(th.sign==='vinyl'?{map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}:{map:t}));
+    if(s.hung){const hh2=H-s.y;for(const sx of [-1,1]){const c=new THREE.Mesh(BG,lm(0x222222));c.scale.set(0.05,hh2,0.05);const al=V(Math.cos(s.ry),0,-Math.sin(s.ry));c.position.set(s.x+al.x*sx*s.w*0.38,s.y+hh2/2,s.z+al.z*sx*s.w*0.38);scene.add(c)}}}
+  for(const bn of L.banners){const m=new THREE.Mesh(planeG,sigMat(bn.room));m.position.set(bn.x,bn.y,bn.z);m.rotation.y=bn.ry;m.scale.set(bn.w,bn.h,1);scene.add(m)}
+  for(const bd of L.boards){const t=boardTex(bd.kind,L,W,th,M);const m=new THREE.Mesh(planeG,new THREE.MeshBasicMaterial({map:t,transparent:th.sign==='vinyl',depthWrite:th.sign!=='vinyl',polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
     m.position.set(bd.x,bd.y,bd.z);m.rotation.y=bd.ry;m.scale.set(bd.w,bd.h,1);scene.add(m)}
   // ---- EXIT door ----
   {const ec=document.createElement('canvas');ec.width=256;ec.height=384;const g=ec.getContext('2d');
