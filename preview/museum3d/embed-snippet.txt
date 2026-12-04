@@ -1,9 +1,35 @@
-<!-- Therapy Toaster: The Toaster Museum 3D (embed). Paste into ONE Squarespace Code block on /museum. Loads the walkable museum from tt-live (GitHub Pages) in an iframe. -->
-<div id="ttm3d" style="position:relative;width:100%;max-width:1400px;margin:0 auto;background:#000;border:2px solid #FFD400;box-sizing:border-box">
-  <iframe src="https://therapytoaster.github.io/tt-live/preview/museum3d/index.html" title="The Toaster Museum 3D" loading="lazy" allow="fullscreen; autoplay; pointer-lock" allowfullscreen style="display:block;width:100%;height:min(86vh,820px);min-height:460px;border:0;background:#000"></iframe>
-  <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#000;font:12px/1.4 'Space Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#FFD400">
-    <span>Walk the museum // WASD + mouse on desktop · stick + drag on phones</span>
-    <a href="https://therapytoaster.github.io/tt-live/preview/museum3d/index.html" target="_blank" rel="noopener" style="color:#000;background:#FFD400;padding:6px 10px;text-decoration:none;font-weight:700">Open full screen ↗</a>
-  </div>
+<!-- Therapy Toaster: The Toaster Art Gallery 3D (PREVIEW embed). Paste into ONE Squarespace Code block on /museum (preview test) (replace the old museum code). Full-bleed, black, viewport-height iframe; scoped CSS only touches the sections/blocks that contain #ttag. -->
+<style id="ttag-css">
+/* page behind the gallery is black, never white/grey */
+body.ttag-page,body:has(#ttag){background:#000!important}
+/* full-bleed: strip Squarespace section/grid/block padding and gutters around the Code block (class set by the script below, :has() as a no-JS fallback) */
+.ttag-up{padding-left:0!important;padding-right:0!important;margin-left:0!important;margin-right:0!important;max-width:none!important;background-color:transparent}
+.content-wrapper.ttag-up,.content-wrapper:has(#ttag){padding-top:0!important;padding-bottom:0!important}
+.fluid-engine.ttag-up,.fluid-engine:has(#ttag){display:block!important}
+.fe-block.ttag-up,.fe-block:has(#ttag){width:100%!important;max-width:none!important;grid-area:auto!important}
+.sqs-block.ttag-up,.sqs-block-content.ttag-up,.sqs-code-container.ttag-up{padding:0!important;margin:0!important;width:100%!important;max-width:none!important}
+#ttag{position:relative;display:block;width:100%;max-width:none;margin:0;padding:0;background:#000;box-sizing:border-box;border-top:3px solid #FFD400;height:max(560px,calc(100vh - var(--ttag-hh,0px)));height:max(560px,calc(100dvh - var(--ttag-hh,0px)))}
+#ttag iframe{display:block;position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+@media(max-width:640px){#ttag{height:max(520px,calc(100vh - var(--ttag-hh,0px)));height:max(520px,calc(100dvh - var(--ttag-hh,0px)))}}
+</style>
+<div id="ttag">
+  <iframe src="https://therapytoaster.github.io/tt-live/preview/museum3d/index.html" title="The Toaster Art Gallery 3D" loading="eager" allow="fullscreen; autoplay; pointer-lock" allowfullscreen></iframe>
 </div>
-<!-- /ttm3d END -->
+<script>
+(function(){
+  var root=document.getElementById('ttag');if(!root)return;
+  var e=root.parentElement;
+  while(e&&e!==document.body&&e!==document.documentElement){e.classList.add('ttag-up');e=e.parentElement}
+  document.body.classList.add('ttag-page');
+  function fit(){
+    var h=document.querySelector('header#header,header.header,header');
+    var hh=h?Math.max(0,Math.round(h.getBoundingClientRect().bottom+(window.pageYOffset||0))):0;
+    /* the site header is absolutely positioned, so the embed starts right under it */
+    var top=Math.max(0,Math.round(root.getBoundingClientRect().top+(window.pageYOffset||0)));
+    root.style.setProperty('--ttag-hh',Math.min(hh||top,top||hh)+'px');
+  }
+  fit();window.addEventListener('resize',fit);window.addEventListener('load',fit);setTimeout(fit,600);setTimeout(fit,2000);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+})();
+</script>
+<!-- /ttag END -->
