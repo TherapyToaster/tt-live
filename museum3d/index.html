@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>The Toaster Museum 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--y:#FFD400;--ac:#FFD400;--bg:#000;--dim:#bdb07a;--line:rgba(255,212,0,.25)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:var(--y);font-family:"Space Mono",ui-monospace,monospace;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px);mix-blend-mode:screen;z-index:5}
+.hide{display:none!important}
+button,a.btn{font-family:inherit;font-size:12px;letter-spacing:.12em;text-transform:uppercase;background:#000;color:var(--y);border:1px solid var(--y);padding:8px 12px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,a.btn:hover{background:var(--y);color:#000}
+/* lobby */
+#lobby{position:fixed;inset:0;z-index:20;overflow:auto;touch-action:pan-y;background:radial-gradient(ellipse at 50% 0%,#1a1600 0%,#000 60%);padding:28px 18px 40px}
+#lobby .grid-bg{position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:48px 48px;opacity:.3;-webkit-mask-image:linear-gradient(#000,transparent 80%);mask-image:linear-gradient(#000,transparent 80%)}
+#lobby .wrap{position:relative;max-width:1100px;margin:0 auto;text-align:center}
+.boot{color:var(--dim);font-size:12px;letter-spacing:.06em;white-space:pre-wrap;text-align:left;display:inline-block;margin:0 0 14px}
+.title{font-family:Anton,Impact,sans-serif;font-size:clamp(40px,9vw,112px);line-height:.95;margin:6px 0 4px;text-transform:uppercase;color:var(--y);text-shadow:3px 0 #ff2bd6,-3px 0 #19f2f2;animation:gj 4s infinite steps(1)}
+@keyframes gj{0%,90%,100%{text-shadow:3px 0 #ff2bd6,-3px 0 #19f2f2;transform:none}91%{text-shadow:-6px 0 #ff2bd6,6px 0 #19f2f2;transform:translateX(3px) skewX(-6deg)}93%{text-shadow:8px 2px #ff2bd6,-8px -2px #19f2f2;transform:translateX(-4px)}95%{clip-path:inset(30% 0 40% 0)}}
+.sub{color:var(--dim);font-size:13px;letter-spacing:.2em;text-transform:uppercase;margin:0 0 28px}
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 26px}
+@media(max-width:780px){.doors{grid-template-columns:1fr}}
+.door{position:relative;border:2px solid var(--dc);background:linear-gradient(180deg,rgba(0,0,0,.2),rgba(0,0,0,.85)),var(--dimg) center/cover;min-height:260px;padding:18px 16px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .15s,box-shadow .15s;color:#fff}
+.door:hover,.door:focus{transform:translateY(-4px);box-shadow:0 0 0 2px #000,0 0 26px var(--dc);outline:none}
+.door .chain{font-size:11px;letter-spacing:.3em;color:var(--dc);text-transform:uppercase}
+.door h2{font-family:Anton,Impact,sans-serif;font-size:32px;margin:4px 0 6px;color:var(--y);text-transform:uppercase;line-height:1}
+.door .ct{font-size:12px;color:#ddd;letter-spacing:.05em}
+.door .go{margin-top:12px;align-self:flex-start;background:var(--dc);color:#000;font-weight:700;padding:6px 12px;font-size:12px;letter-spacing:.15em}
+.howto{border:1px solid var(--line);padding:14px;font-size:12px;color:var(--dim);text-align:left;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+@media(max-width:780px){.howto{grid-template-columns:1fr}}
+.howto b{color:var(--y);font-weight:400}
+.foot{font-size:11px;color:var(--dim);letter-spacing:.08em}
+.foot a{color:var(--y)}
+/* hud */
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}
+#hud .top{position:absolute;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;padding:10px;flex-wrap:wrap;pointer-events:none;background:linear-gradient(#000c,#0000)}
+#hud .top>*{pointer-events:auto}
+#hud .mname{font-family:Anton,Impact,sans-serif;font-size:20px;text-transform:uppercase;letter-spacing:.04em;margin-right:auto;text-shadow:2px 0 var(--ac)}
+#hud .mname small{font-family:"Space Mono",monospace;font-size:11px;color:var(--ac);letter-spacing:.2em;margin-left:8px;text-shadow:none}
+#hud button{font-size:11px;padding:6px 9px;background:#000a}
+#hud button.on{background:var(--ac);color:#000;border-color:var(--ac)}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid var(--y);border-radius:50%;opacity:.8;mix-blend-mode:difference}
+#cross.hot{border-color:var(--ac);transform:scale(1.4);background:rgba(255,212,0,.15)}
+#prompt{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);background:#000c;border:1px solid var(--ac);padding:8px 14px;font-size:12px;max-width:80vw;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prompt b{color:#fff;font-weight:400}
+#roomtag{position:absolute;left:12px;bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:var(--dim);letter-spacing:.1em;background:#000a;padding:6px 8px;border-left:3px solid var(--ac);max-width:46vw}
+#map{position:absolute;right:10px;bottom:10px;border:1px solid var(--line);background:#000b;image-rendering:pixelated}
+#enter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:auto;background:#000d;border:2px solid var(--ac);padding:22px 26px;max-width:90vw}
+#enter h3{font-family:Anton,Impact,sans-serif;font-size:34px;margin:0 0 6px;text-transform:uppercase;color:var(--y);text-shadow:3px 0 var(--ac)}
+#enter p{font-size:12px;color:#ddd;margin:6px 0 14px;line-height:1.6}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:Anton,Impact,sans-serif;font-size:clamp(28px,6vw,64px);text-transform:uppercase;text-shadow:3px 0 #ff2bd6,-3px 0 #19f2f2;opacity:0;transition:opacity .6s;text-align:center;white-space:nowrap}
+/* touch */
+#joy{position:absolute;left:18px;bottom:18px;width:124px;height:124px;border-radius:50%;border:2px solid var(--line);background:#0006;pointer-events:auto;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:var(--y);opacity:.85;box-shadow:0 0 14px var(--ac)}
+#tview{position:absolute;right:18px;bottom:150px;pointer-events:auto;font-size:13px;padding:12px 14px;background:var(--ac);color:#000;border-color:var(--ac);font-weight:700}
+body.touch #roomtag{left:10px;right:auto;top:50px;bottom:auto;max-width:55vw}
+@media(max-width:600px){body.touch #roomtag{top:86px}}
+body.touch #map{bottom:auto;top:96px}
+@media(max-width:600px){#hud .top{padding:8px;gap:4px}#hud .mname{width:100%;font-size:18px}#hud button{font-size:10px;padding:5px 7px}}
+#rot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;letter-spacing:.15em;background:#000c;border:1px solid var(--line);padding:6px 10px;display:none;white-space:nowrap}
+@media(orientation:portrait){body.touch #rot.show{display:block}}
+/* card */
+#card{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:14px;touch-action:pan-y}
+#card .box{position:relative;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;max-width:1100px;width:100%;max-height:94vh;border:2px solid var(--ac);background:#050505;padding:16px;box-shadow:0 0 40px rgba(0,0,0,.8),0 0 18px var(--ac)}
+@media(max-width:760px){#card .box{grid-template-columns:1fr;overflow:auto}}
+#card .art{position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:240px;max-height:80vh}
+#card .art img,#card .art video{max-width:100%;max-height:78vh;object-fit:contain;display:block}
+#card .art video{position:absolute;inset:0;margin:auto}
+#card .anim{position:absolute;left:8px;top:8px;font-size:10px;letter-spacing:.15em;background:#000c;padding:4px 6px;border:1px solid var(--ac);text-transform:uppercase}
+#card .info{display:flex;flex-direction:column;gap:10px;min-width:0;overflow:auto}
+#card .tag{font-size:11px;letter-spacing:.25em;color:var(--ac);text-transform:uppercase}
+#card h2{font-family:Anton,Impact,sans-serif;font-size:clamp(26px,3.4vw,42px);margin:0;line-height:1.02;color:var(--y);word-break:break-word;text-transform:uppercase}
+#card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:13px}
+#card dt{color:var(--dim);text-transform:uppercase;font-size:11px;letter-spacing:.12em;padding-top:2px}
+#card dd{margin:0;color:#fff;word-break:break-word}
+#card .own{display:inline-block;background:var(--y);color:#000;font-weight:700;font-size:11px;padding:3px 8px;letter-spacing:.15em}
+#card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+#card .x{position:absolute;right:-2px;top:-40px;font-size:13px}
+#card .mk{background:var(--ac);color:#000;border-color:var(--ac);font-weight:700}
+#load{position:fixed;inset:0;z-index:40;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+#load .bar{width:240px;height:6px;border:1px solid var(--y)}#load .bar i{display:block;height:100%;width:0;background:var(--y);transition:width .2s}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="scan"></div>
+
+<div id="lobby">
+  <div class="grid-bg"></div>
+  <div class="wrap">
+    <div class="boot">&gt; toaster_os v3.0 // booting 3d wing ......... <b>OK</b>
+&gt; mounting wallets [eth] [tezos] [sol] ....... <b>OK</b>
+&gt; <b id="bootct">hanging paintings</b></div>
+    <div class="title">The Toaster Museum</div>
+    <div class="sub">Three buildings. One for each chain. Walk in. 💀</div>
+    <div class="doors" id="doors"></div>
+    <div class="howto">
+      <div><b>DESKTOP</b> // click to look around with the mouse · <b>WASD</b> or <b>arrow keys</b> to walk · hold <b>Shift</b> to run · walk up to a painting and <b>click</b> or press <b>E</b> for the close-up · <b>Esc</b> frees the mouse</div>
+      <div><b>PHONE</b> // left stick to walk · drag anywhere else to look · <b>tap</b> a painting (or the VIEW button) for the close-up · turn your phone sideways for the best view</div>
+    </div>
+    <div class="foot">Every NFT in Mr. Toasty's wallets, hung on the walls. Animated pieces play in the close-up. · <a href="https://twitter.com/TherapyToaster" target="_blank" rel="noopener">Follow on Twitter</a></div>
+  </div>
+</div>
+
+<div id="hud" class="hide">
+  <div class="top">
+    <div class="mname" id="mname"></div>
+    <button data-go="eth">ETH</button><button data-go="tez">TEZOS</button><button data-go="sol">SOL</button>
+    <button id="bLobby">Lobby</button><button id="bMap">Map</button><button id="bFs">Full screen</button>
+  </div>
+  <div id="cross"></div>
+  <div id="prompt" class="hide"></div>
+  <div id="roomtag"></div>
+  <canvas id="map" width="150" height="150"></canvas>
+  <div id="toast"></div><div id="rot">↻ TURN SIDEWAYS FOR A WIDER VIEW</div>
+  <div id="joy" class="hide"><i></i></div>
+  <button id="tview" class="hide">VIEW</button>
+  <div id="enter" class="hide"><h3 id="eh"></h3><p id="ep"></p><button id="ebtn">Click to walk in</button></div>
+</div>
+
+<div id="card" class="hide">
+  <div class="box">
+    <button class="x" id="cx">Close ✕</button>
+    <div class="art"><img id="cimg" alt=""><video id="cvid" class="hide" muted loop playsinline></video><div class="anim hide" id="canim"></div></div>
+    <div class="info">
+      <div class="tag" id="ctag"></div>
+      <h2 id="ctitle"></h2>
+      <div id="cown"></div>
+      <dl>
+        <dt>Collection</dt><dd id="ccoll"></dd>
+        <dt>Artist</dt><dd id="cart"></dd>
+        <dt>Chain</dt><dd id="cchain"></dd>
+        <dt>Piece</dt><dd id="cnum"></dd>
+      </dl>
+      <div class="row">
+        <a class="btn mk" id="cmk" target="_blank" rel="noopener">View</a>
+        <button id="cprev">◀ Prev</button><button id="cnext">Next ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="load"><div id="ltxt">Loading the museum…</div><div class="bar"><i id="lbar"></i></div></div>
+
+<script type="module">
+import * as THREE from './lib/three-0.170.0.module.min.js';
+
+const MUSE={
+  eth:{name:'The Glitch Chamber',chain:'Ethereum',ac:'#9b5cff',wall:0x0d0a14,floor:0x07060a,sky:'Ethereum · Base · Robinhood Chain · Optimism'},
+  tez:{name:"The Collector's Archive",chain:'Tezos',ac:'#2c7bff',wall:0x090c14,floor:0x05070b,sky:'Tezos'},
+  sol:{name:'The Skull Vault',chain:'Solana',ac:'#14f195',wall:0x08110d,floor:0x050906,sky:'Solana'}
+};
+const qs=new URLSearchParams(location.search);
+const $=id=>document.getElementById(id);
+const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0);
+if(isTouch)document.body.classList.add('touch');
+const SHOT=qs.has('shot');
+
+let DATA;
+try{DATA=await (await fetch('museum-data.json',{cache:'no-cache'})).json();}catch(e){$('ltxt').textContent='Could not load the museum. Refresh to try again.';throw e}
+$('lbar').style.width='60%';
+
+// ---------- lobby ----------
+const doorImg={eth:null,tez:null,sol:null};
+for(const k of ['eth','tez','sol']){const it=DATA[k].items;const p=it.find(r=>r[9])||it[0];doorImg[k]=p?p[6]:''}
+const cnt=DATA._meta.counts;
+$('doors').innerHTML=['eth','tez','sol'].map(k=>{const m=MUSE[k],c=cnt[k],n=c.own+c.collected;
+ return `<div class="door" tabindex="0" data-m="${k}" style="--dc:${m.ac};--dimg:url('${doorImg[k]}')"><div class="chain">${m.chain} wing</div><h2>${m.name}</h2><div class="ct">${n} pieces · ${c.own} by Mr. Toasty · ${c.collected} collected</div><div class="ct" style="color:#aaa;margin-top:3px">${m.sky}</div><span class="go">Enter ▶</span></div>`}).join('');
+$('bootct').textContent=`${(cnt.eth.own+cnt.eth.collected)+(cnt.tez.own+cnt.tez.collected)+(cnt.sol.own+cnt.sol.collected)} paintings hung ...... OK`;
+document.querySelectorAll('.door').forEach(d=>{d.onclick=()=>enterMuseum(d.dataset.m);d.onkeydown=e=>{if(e.key==='Enter')enterMuseum(d.dataset.m)}});
+
+// ---------- renderer ----------
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!isTouch,powerPreference:'high-performance',preserveDrawingBuffer:SHOT});
+renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.6));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(isTouch?75:70,1,0.05,80);
+camera.rotation.order='YXZ';
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?88:(isTouch?75:70);camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const MAXANI=renderer.capabilities.getMaxAnisotropy();
+
+// ---------- world state ----------
+const S=16, D=3.4, T=0.3, H=4.4, EYE=1.65, PR=0.35;
+let world=null, cur=null;
+const texLoader=new THREE.TextureLoader();
+
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(4,MAXANI);return t}
+
+function layout(n){
+  // pick a grid whose capacity holds n
+  for(let rooms=1;rooms<200;rooms++){
+    const cols=Math.ceil(Math.sqrt(rooms)), rows=Math.ceil(rooms/cols);
+    const slots=buildSlots(cols,rows,true);
+    if(slots.length>=n) return {cols,rows,slots};
+  }
+}
+function segSlots(a,b){ // positions along [a,b]
+  const sp=2.4, len=b-a, k=Math.floor(len/sp); const out=[]; if(k<1)return out;
+  const st=a+(len-(k-1)*sp)/2; for(let i=0;i<k;i++)out.push(st+i*sp); return out}
+function buildSlots(cols,rows){
+  // snake order through rooms; each room: N,E,S,W walls + center partition both faces
+  const slots=[]; const order=[];
+  for(let j=0;j<rows;j++){const r=[];for(let i=0;i<cols;i++)r.push(i);if(j%2)r.reverse();for(const i of r)order.push([i,j])}
+  const h=S/2, inner=h-T/2-0.03;
+  for(const [i,j] of order){
+    const cx=i*S, cz=j*S, room=order.findIndex(o=>o[0]===i&&o[1]===j);
+    for(const p of [2.3,0,-2.3]){slots.push({x:cx+p,z:cz-T/2-0.03,ry:Math.PI,room,part:1})}
+    for(const p of [-2.3,0,2.3]){slots.push({x:cx+p,z:cz+T/2+0.03,ry:0,room,part:1})}
+    const sides=[ // [doorExists, axis, fixed, normal]
+      {door:j>0, wall:'S'},{door:i<cols-1,wall:'E'},{door:j<rows-1,wall:'N'},{door:i>0,wall:'W'}];
+    for(const sd of sides){
+      const segs=sd.door?[[-h+0.9,-D/2-0.5],[D/2+0.5,h-0.9]]:[[-h+0.9,h-0.9]];
+      const ps=[];for(const s of segs)ps.push(...segSlots(s[0],s[1]));
+      for(const p of ps){
+        if(sd.wall==='S')slots.push({x:cx+p,z:cz-inner,ry:0,room});
+        if(sd.wall==='N')slots.push({x:cx-p,z:cz+inner,ry:Math.PI,room});
+        if(sd.wall==='E')slots.push({x:cx+inner,z:cz+p,ry:-Math.PI/2,room});
+        if(sd.wall==='W')slots.push({x:cx-inner,z:cz-p,ry:Math.PI/2,room});
+      }
+    }
+  }
+  slots.order=order; return slots;
+}
+
+function disposeWorld(){
+  if(!world)return;
+  scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose()})}});
+  while(scene.children.length)scene.remove(scene.children[0]);
+  world=null;
+}
+
+function buildWorld(key){
+  disposeWorld();
+  const M=MUSE[key], D0=DATA[key], items=D0.items, n=items.length;
+  const ac=new THREE.Color(M.ac);
+  const {cols,rows,slots}=layout(n);
+  const W={key,M,items,cols,rows,boxes:[],pieces:[],rooms:[],loaded:0,loading:0};
+  scene.background=new THREE.Color(0x000000);
+  scene.fog=new THREE.Fog(0x000000,14,34);
+  scene.add(new THREE.HemisphereLight(0xfff6d0,0x101010,1.6));
+  const dl=new THREE.DirectionalLight(0xffffff,0.6);dl.position.set(3,10,2);scene.add(dl);
+  // floor
+  const fw=cols*S, fd=rows*S;
+  const ftex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#050505';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,212,0,.55)';g.lineWidth=3;g.strokeRect(0,0,w,h);g.strokeStyle=M.ac+'66';g.lineWidth=1;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke()});
+  ftex.wrapS=ftex.wrapT=THREE.RepeatWrapping;ftex.repeat.set(fw/2,fd/2);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshLambertMaterial({map:ftex,color:0xffffff}));
+  floor.rotation.x=-Math.PI/2;floor.position.set((cols-1)*S/2,0,(rows-1)*S/2);scene.add(floor);
+  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshBasicMaterial({color:0x020202}));
+  ceil.rotation.x=Math.PI/2;ceil.position.set(floor.position.x,H,floor.position.z);scene.add(ceil);
+  // walls as boxes
+  const wallBoxes=[]; // {x,z,w,d,h,y}
+  const h=S/2;
+  const addWall=(x,z,w,d,y0=0,y1=H,solid=true)=>{wallBoxes.push({x,z,w,d,y0,y1});if(solid)W.boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2})};
+  for(let j=0;j<=rows;j++){const z=j*S-h;for(let i=0;i<cols;i++){const x=i*S;
+    if(j>0&&j<rows){const sw=(S-D)/2;addWall(x-h+sw/2,z,sw+T,T);addWall(x+h-sw/2,z,sw+T,T);addWall(x,z,D,T,3.1,H,false)}
+    else addWall(x,z,S+T,T)}}
+  for(let i=0;i<=cols;i++){const x=i*S-h;for(let j=0;j<rows;j++){const z=j*S;
+    if(i>0&&i<cols){const sw=(S-D)/2;addWall(x,z-h+sw/2,T,sw+T);addWall(x,z+h-sw/2,T,sw+T);addWall(x,z,T,D,3.1,H,false)}
+    else addWall(x,z,T,S+T)}}
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)addWall(i*S,j*S,7.4,T,0,3.2);
+  const bg=new THREE.BoxGeometry(1,1,1);
+  const wm=new THREE.MeshLambertMaterial({color:M.wall});
+  const wim=new THREE.InstancedMesh(bg,wm,wallBoxes.length);
+  const mx=new THREE.Matrix4();
+  wallBoxes.forEach((b,ix)=>{mx.compose(new THREE.Vector3(b.x,(b.y0+b.y1)/2,b.z),new THREE.Quaternion(),new THREE.Vector3(b.w,b.y1-b.y0,b.d));wim.setMatrixAt(ix,mx)});
+  scene.add(wim);W.wallMesh=wim;
+  // neon strips: floor line + top line on every wall
+  const strips=[];
+  wallBoxes.forEach(b=>{if(b.y0>0)return;const ty=b.y1;strips.push({b,y:0.06,hh:0.06,c:0},{b,y:ty-0.05,hh:0.05,c:1})});
+  const sg=new THREE.BoxGeometry(1,1,1);
+  const smY=new THREE.MeshBasicMaterial({color:0xFFD400}), smA=new THREE.MeshBasicMaterial({color:ac});
+  const sY=new THREE.InstancedMesh(sg,smY,strips.length), sA=new THREE.InstancedMesh(sg,smA,strips.length);
+  let ny=0,na=0;
+  strips.forEach(s=>{const b=s.b;mx.compose(new THREE.Vector3(b.x,s.y,b.z),new THREE.Quaternion(),new THREE.Vector3(b.w+0.02,s.hh*2,b.d+0.02));if(s.c===0)sY.setMatrixAt(ny++,mx);else sA.setMatrixAt(na++,mx)});
+  sY.count=ny;sA.count=na;scene.add(sY,sA);W.glow=smA;
+  // ceiling light panels
+  const lp=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0x14120a}),cols*rows*2);
+  let li=0;for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)for(const dz of [-4,4]){mx.compose(new THREE.Vector3(i*S,H-0.01,j*S+dz),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0)),new THREE.Vector3(9,0.35,1));lp.setMatrixAt(li++,mx)}
+  scene.add(lp);
+  // pieces
+  const frameG=new THREE.BoxGeometry(1,1,1), planeG=new THREE.PlaneGeometry(1,1);
+  const frameIM=new THREE.InstancedMesh(frameG,new THREE.MeshLambertMaterial({color:0x111111}),n);
+  const lipIM=new THREE.InstancedMesh(frameG,new THREE.MeshBasicMaterial({color:0xFFD400}),n);
+  const plaqIM=new THREE.InstancedMesh(frameG,new THREE.MeshBasicMaterial({color:ac}),n);
+  const phMat=new THREE.MeshBasicMaterial({color:0x151515});W.ph=phMat;
+  const roomColl=[];
+  for(let k=0;k<n;k++){
+    const it=items[k], s=slots[k], r=it[10]||1;
+    const maxW=s.part?1.7:1.9, maxH=1.7;
+    let w=maxW,hh=w/r; if(hh>maxH){hh=maxH;w=hh*r}
+    const y=1.75;
+    const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,s.ry,0));
+    const nrm=new THREE.Vector3(0,0,1).applyQuaternion(q);
+    const pos=new THREE.Vector3(s.x,y,s.z);
+    mx.compose(pos.clone().addScaledVector(nrm,0.03),q,new THREE.Vector3(w+0.16,hh+0.16,0.06));frameIM.setMatrixAt(k,mx);
+    mx.compose(pos.clone().addScaledVector(nrm,0.02),q,new THREE.Vector3(w+0.24,hh+0.24,0.03));lipIM.setMatrixAt(k,mx);
+    mx.compose(new THREE.Vector3(s.x,y-hh/2-0.32,s.z).addScaledVector(nrm,0.03),q,new THREE.Vector3(0.42,0.12,0.03));plaqIM.setMatrixAt(k,mx);
+    const mesh=new THREE.Mesh(planeG,phMat);
+    mesh.position.copy(pos).addScaledVector(nrm,0.065);mesh.quaternion.copy(q);mesh.scale.set(w,hh,1);
+    mesh.userData.k=k;scene.add(mesh);
+    W.pieces.push({k,mesh,pos:mesh.position,nrm,state:0,tex:null,room:s.room});
+    (roomColl[s.room]=roomColl[s.room]||new Map());const cn=D0.colls[it[1]];roomColl[s.room].set(cn,(roomColl[s.room].get(cn)||0)+1);
+  }
+  scene.add(frameIM,lipIM,plaqIM);
+  // rooms + signs
+  const order=slots.order;
+  order.forEach(([i,j],ri)=>{
+    const cm=roomColl[ri]; const names=cm?[...cm.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0]):[];
+    const own=W.pieces.some(p=>p.room===ri&&items[p.k][9]);
+    const label=names.length?(names.slice(0,2).join(' · ')+(names.length>2?` +${names.length-2}`:'')):'Reserved for future drops';
+    W.rooms[ri]={i,j,label,own};
+    const tx=canvasTex(1024,160,(g,w,hh)=>{g.fillStyle='#000';g.fillRect(0,0,w,hh);g.strokeStyle='#FFD400';g.lineWidth=6;g.strokeRect(3,3,w-6,hh-6);
+      g.fillStyle=M.ac;g.font='700 26px "Space Mono",monospace';g.fillText(`ROOM ${String(ri+1).padStart(2,'0')}  //  ${M.name.toUpperCase()}${own?'  //  BY MR. TOASTY':''}`,26,44);
+      g.fillStyle='#FFD400';g.font='64px Anton, Impact, sans-serif';let t=label.toUpperCase();while(g.measureText(t).width>w-120&&t.length>4)t=t.slice(0,-2);if(t!==label.toUpperCase())t+='…';g.fillText(t,26,124);g.font='60px sans-serif';g.fillText('💀',w-90,120)});
+    const sm=new THREE.MeshBasicMaterial({map:tx});const spg=new THREE.PlaneGeometry(6.4,1);
+    for(const ry of [0,Math.PI]){const sg2=new THREE.Mesh(spg,sm);sg2.position.set(i*S,3.75,j*S+(ry?-0.01:0.01));sg2.rotation.y=ry;scene.add(sg2)}
+  });
+  // spawn
+  const [si,sj]=order[0];
+  W.spawn={x:si*S,z:sj*S-h+2.2,yaw:Math.PI};
+  // minimap image
+  W.mapScale=Math.min(140/(cols*S),140/(rows*S));
+  world=W; return W;
+}
+
+// ---------- player ----------
+const P={x:0,z:0,yaw:0,pitch:0,vx:0,vz:0};
+const keys={};
+function collide(nx,nz){
+  for(const b of world.boxes){
+    const cx=Math.max(b.x0,Math.min(nx,b.x1)),cz=Math.max(b.z0,Math.min(nz,b.z1));
+    const dx=nx-cx,dz=nz-cz,d2=dx*dx+dz*dz;
+    if(d2<PR*PR){const d=Math.sqrt(d2)||1e-4;if(d2===0){nz+=PR}else{nx=cx+dx/d*PR;nz=cz+dz/d*PR}}
+  }
+  return [nx,nz];
+}
+
+// ---------- lazy textures ----------
+const LOAD_R=15, UNLOAD_R=30, MAXLOADED=isTouch?110:180, CONC=isTouch?4:6;
+function updateTextures(){
+  const ps=world.pieces;
+  for(const p of ps){const dx=p.pos.x-P.x,dz=p.pos.z-P.z;p.d2=dx*dx+dz*dz;p.mesh.visible=p.d2<34*34}
+  if(world.loading<CONC){
+    let best=null;for(const p of ps){if(p.state===0&&p.d2<LOAD_R*LOAD_R&&(!best||p.d2<best.d2))best=p}
+    if(best)loadTex(best);
+  }
+  if(world.loaded>MAXLOADED){
+    let far=null;for(const p of ps){if(p.state===2&&p.d2>UNLOAD_R*UNLOAD_R&&(!far||p.d2>far.d2))far=p}
+    if(far){far.mesh.material.map.dispose();far.mesh.material.dispose();far.mesh.material=world.ph;far.state=0;world.loaded--}
+  }
+}
+function loadTex(p){
+  const W=world;p.state=1;W.loading++;
+  texLoader.load(W.items[p.k][5],t=>{
+    if(world!==W){t.dispose();return}
+    t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=Math.min(4,MAXANI);t.minFilter=THREE.LinearMipmapLinearFilter;
+    p.mesh.material=new THREE.MeshBasicMaterial({map:t,fog:true});p.state=2;W.loading--;W.loaded++;
+  },undefined,()=>{if(world!==W)return;p.state=3;W.loading--;p.mesh.material=new THREE.MeshBasicMaterial({color:0x330000})});
+}
+
+// ---------- picking ----------
+const ray=new THREE.Raycaster();ray.far=9;
+let focus=null;
+function pickAt(ndcX,ndcY){
+  ray.setFromCamera(new THREE.Vector2(ndcX,ndcY),camera);
+  const cand=world.pieces.filter(p=>p.d2<100).map(p=>p.mesh);cand.push(world.wallMesh);
+  const hit=ray.intersectObjects(cand,false)[0];
+  if(!hit||hit.object===world.wallMesh)return null;
+  // make sure no wall is between: check distance vs a coarse wall test
+  return world.pieces[hit.object.userData.k];
+}
+function updateFocus(){
+  let f=isTouch?null:pickAt(0,0);
+  if(!f){ // nearest piece you are standing in front of
+    let best=null;const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
+    for(const p of world.pieces){if(p.d2>2.6*2.6)continue;const dx=p.pos.x-P.x,dz=p.pos.z-P.z,d=Math.sqrt(p.d2)||1;
+      const facing=(dx*fx+dz*fz)/d, toward=-(dx*p.nrm.x+dz*p.nrm.z)/d; if(facing>0.6&&toward>0.3&&(!best||p.d2<best.d2))best=p}
+    f=best;
+  }
+  focus=f;
+  const pr=$('prompt');
+  if(f){const it=world.items[f.k];pr.innerHTML=`<b>${esc(it[0])}</b> · ${esc(DATA[world.key].colls[it[1]])} — ${isTouch?'tap VIEW':'click or press E'}`;pr.classList.remove('hide');$('cross').classList.add('hot');$('tview').classList.toggle('hide',!isTouch)}
+  else{pr.classList.add('hide');$('cross').classList.remove('hot');$('tview').classList.add('hide')}
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- card ----------
+let cardK=-1;
+const GWS=['https://gateway.pinata.cloud/ipfs/','https://ipfs.io/ipfs/','https://dweb.link/ipfs/','https://w3s.link/ipfs/'];
+function alts(u){const i=u.indexOf('/ipfs/');if(i<0)return[u];const p=u.slice(i+6);const out=[u];for(const g of GWS){const v=g+p;if(!out.includes(v))out.push(v)}return out}
+function mkLabel(u){if(/opensea/.test(u))return'View on OpenSea';if(/magiceden/.test(u))return'View on Magic Eden';if(/objkt/.test(u))return'View on objkt';if(/blockscout/.test(u))return'View on explorer';return'View listing'}
+function openCard(k){
+  cardK=k;const W=world,it=W.items[k],D0=DATA[W.key];
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('card').classList.remove('hide');
+  $('ctag').textContent=`${W.M.name} · ${W.M.chain} wing`;
+  $('ctitle').textContent=it[0];
+  $('ccoll').textContent=D0.colls[it[1]];
+  $('cart').textContent=D0.creds[it[2]]||'See the listing for artist details';
+  $('cchain').textContent=it[3];
+  $('cnum').textContent=`${k+1} of ${W.items.length}`;
+  $('cown').innerHTML=it[9]?'<span class="own">MR. TOASTY ORIGINAL</span>':'<span class="own" style="background:#000;color:var(--y);border:1px solid var(--y)">COLLECTED</span>';
+  const mk=$('cmk');mk.href=it[4];mk.textContent=mkLabel(it[4]);
+  const img=$('cimg'),vid=$('cvid'),an=$('canim');
+  vid.pause();vid.removeAttribute('src');vid.load();vid.classList.add('hide');an.classList.add('hide');
+  img.onerror=null;img.src=it[6];
+  const kk=k;
+  if(it[8]===1&&it[7]){an.textContent='loading animation…';an.classList.remove('hide');
+    const list=alts(it[7]);let li=0;const big=new Image();big.referrerPolicy='no-referrer';
+    big.onload=()=>{if(cardK!==kk)return;img.src=big.src;an.textContent='animated';setTimeout(()=>an.classList.add('hide'),1500)};
+    big.onerror=()=>{if(cardK!==kk)return;if(++li<list.length)big.src=list[li];else an.classList.add('hide')};big.src=list[0]}
+  if(it[8]===2&&it[7]){an.textContent='loading video…';an.classList.remove('hide');
+    const list=alts(it[7]);let li=0;vid.src=list[0];vid.oncanplay=()=>{if(cardK!==kk)return;vid.classList.remove('hide');an.classList.add('hide');vid.play().catch(()=>{})};
+    vid.onerror=()=>{if(cardK!==kk)return;if(++li<list.length){vid.src=list[li];vid.load()}else an.classList.add('hide')};vid.load()}
+}
+function closeCard(){cardK=-1;$('card').classList.add('hide');const v=$('cvid');v.pause();v.removeAttribute('src');v.load()}
+$('cx').onclick=closeCard;$('card').addEventListener('click',e=>{if(e.target.id==='card')closeCard()});
+$('cprev').onclick=()=>openCard((cardK-1+world.items.length)%world.items.length);
+$('cnext').onclick=()=>openCard((cardK+1)%world.items.length);
+
+// ---------- enter / switch ----------
+function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2400)}
+function enterMuseum(key){
+  closeCard();
+  const W=buildWorld(key);
+  document.documentElement.style.setProperty('--ac',W.M.ac);
+  P.x=W.spawn.x;P.z=W.spawn.z;P.yaw=W.spawn.yaw;P.pitch=0;
+  if(qs.has('px')){P.x=+qs.get('px');P.z=+qs.get('pz');P.yaw=+(qs.get('yaw')||0)}
+  const c=cnt[key];
+  $('mname').innerHTML=`${esc(W.M.name)}<small>${W.M.chain.toUpperCase()} · ${W.items.length} PIECES</small>`;
+  document.querySelectorAll('#hud [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===key));
+  $('lobby').classList.add('hide');$('hud').classList.remove('hide');
+  $('joy').classList.toggle('hide',!isTouch);
+  $('eh').textContent=W.M.name;
+  $('ep').innerHTML=`${W.items.length} pieces on ${W.M.chain} · ${c.own} by Mr. Toasty, ${c.collected} collected · ${W.rooms.length} rooms<br>${isTouch?'Left stick walks, drag to look, tap a painting to see it up close.':'WASD / arrows to walk · mouse to look · click a painting or press E'}`;
+  $('ebtn').textContent=isTouch?'Tap to walk in':'Click to walk in';
+  if(SHOT||isTouch){$('enter').classList.add('hide');toast(W.M.name);if(isTouch&&!SHOT){$('rot').classList.add('show');setTimeout(()=>$('rot').classList.remove('show'),4000)}}else $('enter').classList.remove('hide');
+  history.replaceState(null,'','?m='+key+(SHOT?'&shot':''));
+}
+function toLobby(){closeCard();if(document.pointerLockElement)document.exitPointerLock();disposeWorld();$('hud').classList.add('hide');$('lobby').classList.remove('hide');history.replaceState(null,'',location.pathname)}
+document.querySelectorAll('#hud [data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();enterMuseum(b.dataset.go)});
+$('bLobby').onclick=e=>{e.stopPropagation();toLobby()};
+$('bMap').onclick=e=>{e.stopPropagation();$('map').classList.toggle('hide');$('bMap').classList.toggle('on')};
+$('bFs').onclick=e=>{e.stopPropagation();const d=document;if(d.fullscreenElement)d.exitFullscreen();else (d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen||(()=>{})).call(d.documentElement)};
+if(isTouch)$('map').classList.add('hide');else $('bMap').classList.add('on');
+
+// ---------- desktop input ----------
+let dragLook=false,lastX=0,lastY=0,downAt=0,moved=0;
+function lock(){if(!document.pointerLockElement&&canvas.requestPointerLock){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
+$('ebtn').onclick=e=>{e.stopPropagation();$('enter').classList.add('hide');if(!isTouch)lock();toast(world.M.name)};
+canvas.addEventListener('mousedown',e=>{if(isTouch||!world)return;$('enter').classList.add('hide');
+  if(document.pointerLockElement){if(focus&&e.button===0)openCard(focus.k);return}
+  // not locked: click a painting opens it, otherwise lock (or drag-look fallback)
+  const r=canvas.getBoundingClientRect();const p=pickAt(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  dragLook=true;lastX=e.clientX;lastY=e.clientY;downAt=performance.now();moved=0;canvas._pick=p});
+addEventListener('mouseup',e=>{if(!dragLook)return;dragLook=false;if(moved<6&&performance.now()-downAt<350){if(canvas._pick)openCard(canvas._pick.k);else lock()}});
+addEventListener('mousemove',e=>{if(!world)return;
+  if(document.pointerLockElement===canvas){P.yaw-=e.movementX*0.0022;P.pitch-=e.movementY*0.0022}
+  else if(dragLook){const dx=e.clientX-lastX,dy=e.clientY-lastY;moved+=Math.abs(dx)+Math.abs(dy);P.yaw-=dx*0.004;P.pitch-=dy*0.004;lastX=e.clientX;lastY=e.clientY}
+  P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch))});
+addEventListener('keydown',e=>{keys[e.code]=true;
+  if(e.code==='Escape'&&cardK>=0)closeCard();
+  if((e.code==='KeyE'||e.code==='Enter')&&world&&cardK<0&&focus){openCard(focus.k)}
+  else if(cardK>=0&&(e.code==='ArrowRight'))openCard((cardK+1)%world.items.length);
+  else if(cardK>=0&&(e.code==='ArrowLeft'))openCard((cardK-1+world.items.length)%world.items.length);
+  if(world&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+
+// ---------- touch input ----------
+const joy={id:null,x:0,y:0,cx:0,cy:0};const look={id:null,x:0,y:0,t:0,m:0};
+const jEl=$('joy'),jK=jEl.querySelector('i');
+jEl.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();jEl.setPointerCapture(e.pointerId);const r=jEl.getBoundingClientRect();joy.id=e.pointerId;joy.cx=r.left+r.width/2;joy.cy=r.top+r.height/2;joyMove(e)});
+jEl.addEventListener('pointermove',e=>{if(e.pointerId===joy.id)joyMove(e)});
+const jEnd=e=>{if(e.pointerId!==joy.id)return;joy.id=null;joy.x=joy.y=0;jK.style.transform=''};
+jEl.addEventListener('pointerup',jEnd);jEl.addEventListener('pointercancel',jEnd);
+function joyMove(e){let dx=e.clientX-joy.cx,dy=e.clientY-joy.cy;const m=Math.hypot(dx,dy),R=50;if(m>R){dx*=R/m;dy*=R/m}joy.x=dx/R;joy.y=dy/R;jK.style.transform=`translate(${dx}px,${dy}px)`}
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!world)return;if(look.id!==null)return;canvas.setPointerCapture(e.pointerId);look.id=e.pointerId;look.x=e.clientX;look.y=e.clientY;look.t=performance.now();look.m=0;$('enter').classList.add('hide')});
+canvas.addEventListener('pointermove',e=>{if(e.pointerId!==look.id)return;const dx=e.clientX-look.x,dy=e.clientY-look.y;look.m+=Math.abs(dx)+Math.abs(dy);P.yaw-=dx*0.0055;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy*0.0055));look.x=e.clientX;look.y=e.clientY});
+const lEnd=e=>{if(e.pointerId!==look.id)return;look.id=null;if(look.m<10&&performance.now()-look.t<350){const r=canvas.getBoundingClientRect();const p=pickAt(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);if(p)openCard(p.k)}};
+canvas.addEventListener('pointerup',lEnd);canvas.addEventListener('pointercancel',lEnd);
+$('tview').addEventListener('click',e=>{e.stopPropagation();if(focus)openCard(focus.k)});
+
+// ---------- minimap ----------
+const mctx=$('map').getContext('2d');
+function drawMap(){
+  if($('map').classList.contains('hide'))return;
+  const W=world,sc=W.mapScale,ox=5+S/2*sc,oz=5+S/2*sc;const g=mctx;g.clearRect(0,0,150,150);
+  g.fillStyle='#000';g.fillRect(0,0,150,150);
+  W.rooms.forEach((r,ri)=>{g.fillStyle=r.own?'rgba(255,212,0,.22)':'rgba(255,255,255,.06)';g.fillRect(ox+(r.i*S-S/2)*sc+1,145-(oz+(r.j*S-S/2)*sc)-S*sc+1,S*sc-2,S*sc-2)});
+  g.fillStyle=W.M.ac;for(const b of W.boxes){g.fillRect(ox+b.x0*sc,145-(oz+b.z1*sc),Math.max(1,(b.x1-b.x0)*sc),Math.max(1,(b.z1-b.z0)*sc))}
+  const px=ox+P.x*sc,pz=145-(oz+P.z*sc);g.fillStyle='#FFD400';g.beginPath();g.arc(px,pz,3.2,0,7);g.fill();
+  g.strokeStyle='#FFD400';g.lineWidth=2;g.beginPath();g.moveTo(px,pz);g.lineTo(px-Math.sin(P.yaw)*9,pz+Math.cos(P.yaw)*9);g.stroke();
+}
+
+// ---------- loop ----------
+let last=performance.now(),fr=0,lastRoom=-1;
+function roomAt(x,z){const i=Math.round(x/S),j=Math.round(z/S);return world.rooms.findIndex(r=>r.i===i&&r.j===j)}
+function tick(now){
+  requestAnimationFrame(tick);
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(!world)return;
+  if(cardK<0){
+    let f=0,s=0;
+    if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;
+    if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;
+    if(keys.ArrowLeft)P.yaw+=1.9*dt;if(keys.ArrowRight)P.yaw-=1.9*dt;
+    if(joy.id!==null){f-=joy.y;s+=joy.x}
+    const m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
+    const sp=(keys.ShiftLeft||keys.ShiftRight)?6.2:3.4;
+    const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=-fz,rz=fx;
+    const tvx=(fx*f+rx*s)*sp,tvz=(fz*f+rz*s)*sp;
+    P.vx+=(tvx-P.vx)*Math.min(1,dt*10);P.vz+=(tvz-P.vz)*Math.min(1,dt*10);
+    let nx=P.x+P.vx*dt,nz=P.z+P.vz*dt;[nx,nz]=collide(nx,nz);[nx,nz]=collide(nx,nz);P.x=nx;P.z=nz;
+  }
+  const bob=Math.hypot(P.vx,P.vz)>0.3?Math.sin(now/140)*0.025:0;
+  camera.position.set(P.x,EYE+bob,P.z);camera.rotation.set(P.pitch,P.yaw,0);
+  updateTextures();
+  if((fr++&3)===0){updateFocus();drawMap();
+    const r=roomAt(P.x,P.z);if(r!==lastRoom&&r>=0){lastRoom=r;$('roomtag').textContent=`ROOM ${String(r+1).padStart(2,'0')} / ${world.rooms.length} · ${world.rooms[r].label}`}}
+  if(Math.random()<0.004)world.glow.color.set(Math.random()<.5?'#ff2bd6':'#19f2f2');else if(Math.random()<0.08)world.glow.color.set(world.M.ac);
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(tick);
+$('lbar').style.width='100%';setTimeout(()=>$('load').classList.add('hide'),150);
+await document.fonts.ready.catch(()=>{});
+const m0=qs.get('m');if(m0&&MUSE[m0])enterMuseum(m0);
+window.__tt={P,get world(){return world},enterMuseum,openCard,get loaded(){return world&&world.loaded}};
+</script>
+</body>
+</html>

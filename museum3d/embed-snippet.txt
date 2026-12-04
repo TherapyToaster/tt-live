@@ -1,0 +1,9 @@
+<!-- Therapy Toaster: The Toaster Museum 3D (live embed). Paste into ONE Squarespace Code block on /museum. Loads the walkable museum from tt-live (GitHub Pages) in an iframe. -->
+<div id="ttm3d" style="position:relative;width:100%;max-width:1400px;margin:0 auto;background:#000;border:2px solid #FFD400;box-sizing:border-box">
+  <iframe src="https://therapytoaster.github.io/tt-live/museum3d/index.html" title="The Toaster Museum 3D" loading="lazy" allow="fullscreen; autoplay; pointer-lock" allowfullscreen style="display:block;width:100%;height:min(86vh,820px);min-height:460px;border:0;background:#000"></iframe>
+  <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 10px;background:#000;font:12px/1.4 'Space Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#FFD400">
+    <span>Walk the museum // WASD + mouse on desktop · stick + drag on phones</span>
+    <a href="https://therapytoaster.github.io/tt-live/museum3d/index.html" target="_blank" rel="noopener" style="color:#000;background:#FFD400;padding:6px 10px;text-decoration:none;font-weight:700">Open full screen ↗</a>
+  </div>
+</div>
+<!-- /ttm3d END -->
