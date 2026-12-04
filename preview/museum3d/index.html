@@ -728,7 +728,7 @@ function outTick(dt,now){
   // camera
   const lim=por?7.0:2.6;OUT.tx=Math.max(-lim,Math.min(lim,OUT.tx));OUT.camX+=(OUT.tx-OUT.camX)*Math.min(1,dt*6);
   setFov(por?66:58);
-  const dist=por?(innerHeight/innerWidth>1.9?12.8:11.5):22, hy=por?2.4:2.4, ty=por?2.8:5.4;
+  const asp=innerWidth/innerHeight,dist=por?(innerHeight/innerWidth>1.9?12.8:11.5):Math.max(14,22/Math.pow(Math.max(1,asp/1.8),0.8)), hy=2.4, ty=por?3.3:5.4;
   let cx=OUT.camX+Math.sin(t*0.25)*0.35,cy=hy+Math.sin(t*0.4)*0.05,cz=dist,lx=OUT.camX*(por?1:0.75),ly=ty,lz=0,yaw=OUT.yaw;
   if(OUT.trans){const T=OUT.trans;T.t+=dt/0.95;const e=Math.min(1,T.t),q=e*e*(3-2*e);const dx=DOORX[T.k];
     cx=T.from.x+(dx-T.from.x)*q;cy=T.from.y+(1.9-T.from.y)*q;cz=T.from.z+(2.2-T.from.z)*q;lx=dx;ly=3.0+(2.2-3.0)*q;lz=0;
