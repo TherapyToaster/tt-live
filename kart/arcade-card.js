@@ -1,5 +1,5 @@
 /* CyberToaster Kart: arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/kart/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/toaster-kart/arcade-card.js"></script>
    Inserts the featured card AFTER the Toaster Pit card (fallbacks: after Crypt, after Skullz,
    after any .tt-ns, then before .ta-grid) once, re-checks under Squarespace soft navigation,
    and opens the game in a .tt-ns-ov overlay.
@@ -10,7 +10,7 @@
 (function(){
 if(window.__ttKartCard)return;window.__ttKartCard=1;
 var NAME="CyberToaster Kart",NAME_UP="CYBERTOASTER KART";
-var LIVE="https://therapytoaster.github.io/tt-live/kart/";
+var LIVE="https://therapytoaster.github.io/toaster-kart/";
 var ART_V="050";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Not found - Therapy Toaster</title>
+<script>
+/* Games that moved out of tt-live into their own Pages repos: forward deep links to the new home. */
+var M={
+ "kart": "https://therapytoaster.github.io/toaster-kart/"
+};
+(function(){
+  var p=location.pathname.replace(/^\/tt-live\//,"").split("/"), base=M[p[0]];
+  if(!base) return;
+  var rest=p.slice(1);
+  while(rest.length && /^v\d+(\.\d+)*$/.test(rest[0])) rest.shift();
+  location.replace(base+rest.join("/")+location.search+location.hash);
+})();
+</script>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#FFD400;font:16px/1.5 system-ui,sans-serif;text-align:center}a{color:#FFD400}</style>
+</head><body><p>Page not found.<br><a href="https://www.therapytoaster.com">therapytoaster.com</a></p></body></html>
