@@ -1,5 +1,5 @@
 /* Mr. Toasty's Crypt: arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/crypt/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/crypt/arcade-card.js"></script>
    Inserts the featured card AFTER the Skullz card (fallback: after any .tt-ns, then before .ta-grid) once,
    re-checks under Squarespace soft navigation, and opens the game in a .tt-ns-ov overlay.
    Does not modify skullz/arcade-card.js. If that script has not run yet, the card is placed in a
@@ -8,7 +8,7 @@
 (function(){
 if(window.__ttCryptCard)return;window.__ttCryptCard=1;
 var NAME="Mr. Toasty's Crypt",NAME_UP="MR. TOASTY'S CRYPT";
-var LIVE='https://therapytoaster.github.io/tt-live/crypt/';
+var LIVE='https://therapytoaster.github.io/crypt/';
 var ART_V='041';
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
