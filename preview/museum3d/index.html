@@ -222,6 +222,7 @@ if(isTouch)document.body.classList.add('touch');
 const SHOT=qs.has('shot');
 
 let DATA;
+let SOLART={};try{SOLART=(await (await fetch('sol-artists.json',{cache:'no-cache'})).json()).a||{}}catch(e){}
 try{DATA=await (await fetch('gallery-data.json',{cache:'no-cache'})).json();}catch(e){$('ltxt').textContent='Could not load the art gallery. Refresh to try again.';throw e}
 $('lbar').style.width='60%';
 
@@ -1410,9 +1411,10 @@ function buildWorld(key){
     mats[si].push(mxA(...at(0,0,0.03).toArray(),w+2*m,hh+2*m,0.05,s.ry));
     if(key==='sol'){ // artist / collection caption above every frame (real data only: Coty's own pieces say MR. TOASTY, collected pieces say their collection and 'ARTIST NOT LISTED')
       const own=!!it[9]||/^Mr\. ?Toasty/i.test(D0.creds[it[2]]||''),cn=D0.colls[it[1]],coll=cn&&cn!=='_no_collection'?cleanName(cn):'';
-      const t1=own?'MR. TOASTY':(coll||'COLLECTED WORK').toUpperCase(),t2=own?(coll&&!/^mr\.?toasty/i.test(coll)?coll.toUpperCase():''):'ARTIST NOT LISTED',lk=t1+'|'+t2;
+      const mm=/sol-([1-9A-HJ-NP-Za-km-z]{32,44})\./.exec(it[5]||'')||/item-details\/([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(it[4]||''),ra=!own&&mm&&SOLART[mm[1]];
+      const up=x=>x.toUpperCase(),t1=own?'MR. TOASTY':ra?(ra[1]==='n'?up(ra[0]):ra[0]):(coll||'COLLECTED WORK').toUpperCase(),t2=own?(coll&&!/^mr\.?toasty/i.test(coll)?coll.toUpperCase():''):ra?(coll?coll.toUpperCase():''):'ARTIST NOT LISTED',lk=t1+'|'+t2;
       let lg=lblG.get(lk);if(!lg){lg={t1,t2,mats:[]};lblG.set(lk,lg);W.lblCount=(W.lblCount||0)+1}
-      lg.mats.push(mxA(...at(0,hh/2+m+b+0.21,0.02).toArray(),1.7,0.32,1,s.ry));lg.own=own;W.lblOwn=(W.lblOwn||0)+(own?1:0);W.lblFallback=(W.lblFallback||0)+(own?0:1)}
+      lg.mats.push(mxA(...at(0,hh/2+m+b+0.21,0.02).toArray(),1.7,0.32,1,s.ry));lg.own=own;W.lblOwn=(W.lblOwn||0)+(own?1:0);W.lblFallback=(W.lblFallback||0)+(own||ra?0:1);W.lblResolved=(W.lblResolved||0)+(ra?1:0)}
     fshadow.push(mxA(...at(0.02,-0.07,0.006).toArray(),ow+0.34,hh+2*m+2*b+0.4,1,s.ry));
     const pl=th.plaque;plaq.push(mxA(...at(0,-(hh/2+m+b+0.26),0.018).toArray(),pl[0],pl[1],0.03,s.ry));
     const ytop=y+hh/2+m+b;
