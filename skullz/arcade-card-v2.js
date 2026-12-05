@@ -19,6 +19,7 @@ hideStyle();
  st.textContent='@media (max-height:500px){#tt-sk-ov .tt-ns-ov-bar{padding:2px 8px;font-size:10px;gap:8px;border-bottom-width:1px}#tt-sk-ov .tt-ns-ov-bar a{font-size:10px}#tt-sk-ov .tt-ns-ov-x{width:26px;height:26px;font-size:15px}}';
  (document.head||document.documentElement).appendChild(st)})();
 var U='https://therapytoaster.github.io/tt-live/skullz/';
+var LIVE='https://therapytoaster.github.io/skullz/'; /* the game itself moved to its own Pages repo; U stays here for card art */
 /* v0.6: animated card art. A ~0.8MB muted looping preview of the attract loop, lazy-loaded only when the card
    scrolls into view; skipped for prefers-reduced-motion and Save-Data; the thumbnail stays as poster/fallback. */
 var ART_V='73',PREVIEW=U+'card-preview-v2.mp4?v='+ART_V;
@@ -26,7 +27,7 @@ var CARD='<button type="button" class="tt-ns-shot" data-sk-play aria-label="Play
  '<div><p class="tt-ns-k">// new machine</p><h2 class="tt-ns-t">'+NAME.replace("'","&#39;")+'</h2>'+
  '<p class="tt-ns-d">A 404 roguelike: play as Mr. Toasty, free the Cotys, break the Glitch.</p>'+
  '<button type="button" class="tt-ns-play" data-sk-play>&#9654; PLAY</button>'+
- '<a class="tt-ns-new-tab" href="'+U+'" target="_blank" rel="noopener">open in new tab &#8599;</a>'+
+ '<a class="tt-ns-new-tab" href="'+LIVE+'" target="_blank" rel="noopener">open in new tab &#8599;</a>'+
  '<p class="tt-ns-keys">WASD + MOUSE &middot; CLICK FIRE &middot; 1-8 WEAPONS &middot; E USE &middot; TAB MAP &middot; PHONES: TOUCH CONTROLS</p></div>';
 function insert(){
  var root=document.getElementById('tt-arc');if(!root||root.querySelector('[data-sk-card]'))return;
@@ -48,8 +49,8 @@ function lazyVideo(root){var b=root&&root.querySelector('.tt-ns-shot[data-sk-pla
  if('IntersectionObserver' in window){new IntersectionObserver(function(es){for(var i=0;i<es.length;i++){if(es[i].isIntersecting)go();else if(v.getAttribute('src'))v.pause()}},{rootMargin:'200px'}).observe(b)}else go()}
 function close(){var o=document.getElementById('tt-sk-ov');if(o)o.remove();if(!document.getElementById('tt-ns-ov'))document.documentElement.classList.remove('tt-ns-lock')}
 function open(){close();var o=document.createElement('div');o.id='tt-sk-ov';o.className='tt-ns-ov';o.setAttribute('role','dialog');o.setAttribute('aria-label',NAME);
- o.innerHTML='<div class="tt-ns-ov-bar"><span>'+NAME_UP.replace("'","&#39;")+'</span><a href="'+U+'" target="_blank" rel="noopener">open in new tab &#8599;</a><button type="button" class="tt-ns-ov-x" aria-label="Close game">&times;</button></div>';
- var f=document.createElement('iframe');f.src=U;f.title=NAME;f.setAttribute('allow','fullscreen; pointer-lock; autoplay');f.setAttribute('allowfullscreen','');o.appendChild(f);
+ o.innerHTML='<div class="tt-ns-ov-bar"><span>'+NAME_UP.replace("'","&#39;")+'</span><a href="'+LIVE+'" target="_blank" rel="noopener">open in new tab &#8599;</a><button type="button" class="tt-ns-ov-x" aria-label="Close game">&times;</button></div>';
+ var f=document.createElement('iframe');f.src=LIVE;f.title=NAME;f.setAttribute('allow','fullscreen; pointer-lock; autoplay');f.setAttribute('allowfullscreen','');o.appendChild(f);
  document.body.appendChild(o);document.documentElement.classList.add('tt-ns-lock');o.querySelector('.tt-ns-ov-x').onclick=close;setTimeout(function(){try{f.focus()}catch(e){}},50)}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-sk-play]');if(b){e.preventDefault();open()}});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
