@@ -3,33 +3,37 @@
 Live copy: https://therapytoaster.github.io/tt-live/prize-floor/ (also on Toasty's ARTcade).
 Play uses in-game Tokens and Stubs only. There is no real money and no crypto.
 
+## Live tree trim (2026-12-05)
+
+The version backup folders (`v0.6/`, `v0.5.2/`, `v0.5.1/`, `v0.5/`, `v0.4/`, `v0.3/`, `v0.2/`) and two unreferenced HTML copies (`hs.html`, a leftover v0.5.2 build, and `index-pre-hs.html`) were removed from the live tree to shrink the GitHub Pages artifact. Git history still has them, and the source backups stay on the build box. The live game is this v0.7.9 folder.
+
 ## v0.7.9: 42 more framed works (2026-12-05 add-on)
 
-Three more GLITCHED SKULLZ (#092, #087, #002) by Coty Lake hang on the lobby north mid wall (#092 at the west end, #087 and #002 side by side near the doorway; the north upper row is full). Thirty-nine more pieces from artists who gave permission hang on the lobby north lintel (11), the lobby east upper wall (10), the lobby south lintel (5) and the No Signal Hall walls (signal right mid 11, signal left high 2), for 255 frames in all. Five pieces from this pack were held back under the brand rules: *RESURREXIT TERTIA DIE* (Jesus portrait), *intextual 5* (real token tickers and logos incl. PEPE), *neon_truck* (Tesla Cybertruck outline), *do witchy things* (burning Tesla Cybertruck) and *Hopscotch of Hope* (war ruins; borderline). Credit wording was re-audited: every GLITCHED SKULLZ piece is credited to Coty Lake as the artist only, with no ownership wording. Tiles are lean (short loops, at most 240 px, CRF 30). Previous major backup is still `v0.6/`.
+Three more GLITCHED SKULLZ (#092, #087, #002) by Coty Lake hang on the lobby north mid wall (#092 at the west end, #087 and #002 side by side near the doorway; the north upper row is full). Thirty-nine more pieces from artists who gave permission hang on the lobby north lintel (11), the lobby east upper wall (10), the lobby south lintel (5) and the No Signal Hall walls (signal right mid 11, signal left high 2), for 255 frames in all. Five pieces from this pack were held back under the brand rules: *RESURREXIT TERTIA DIE* (Jesus portrait), *intextual 5* (real token tickers and logos incl. PEPE), *neon_truck* (Tesla Cybertruck outline), *do witchy things* (burning Tesla Cybertruck) and *Hopscotch of Hope* (war ruins; borderline). Credit wording was re-audited: every GLITCHED SKULLZ piece is credited to Coty Lake as the artist only, with no ownership wording. Tiles are lean (short loops, at most 240 px, CRF 30).
 
 ## v0.7.8: 30 more framed works (2026-12-03 add-on)
-Three new GLITCHED SKULLZ (#008, #012, #076) by Coty Lake hang on the lobby north wall (mid row, west end, because the north upper row is full). Twenty-seven more pieces from artists who gave permission hang on the lobby south mid wall (23) and the lobby east upper wall (4). Nine pieces from this pack were held back under the brand rules: the two *clown show* works (CoinGecko price ticker bar), *Living / Ending* (crucifixion imagery), *ONESOMESHIT // ATH* (profane title), *DEGEN S0up* (close parody of the Campbell's can), *Last cigarette* (tobacco), *Echoes of Innocence* (war/political), and *ALIEN* and *INERTIA* (real Ethereum logo; borderline). Credit wording was reviewed: GLITCHED SKULLZ pieces are credited to Coty Lake as the artist only. Very short source loops (0.2 to 0.6 s) are stored as repeated 1 s+ loops so they do not stutter. Previous major backup is still `v0.6/`.
+Three new GLITCHED SKULLZ (#008, #012, #076) by Coty Lake hang on the lobby north wall (mid row, west end, because the north upper row is full). Twenty-seven more pieces from artists who gave permission hang on the lobby south mid wall (23) and the lobby east upper wall (4). Nine pieces from this pack were held back under the brand rules: the two *clown show* works (CoinGecko price ticker bar), *Living / Ending* (crucifixion imagery), *ONESOMESHIT // ATH* (profane title), *DEGEN S0up* (close parody of the Campbell's can), *Last cigarette* (tobacco), *Echoes of Innocence* (war/political), and *ALIEN* and *INERTIA* (real Ethereum logo; borderline). Credit wording was reviewed: GLITCHED SKULLZ pieces are credited to Coty Lake as the artist only. Very short source loops (0.2 to 0.6 s) are stored as repeated 1 s+ loops so they do not stutter.
 
 ## v0.7.7: GLITCHED SKULLZ #094 (2026-12-02 add-on)
-Coty's GLITCHED SKULLZ #094 joins his other fifteen on the lobby north upper wall. Eight other pieces from this pack were held back under the brand rules: the four *clown show* works (CoinGecko credit and real token price tickers), *Fuck War Make Art* (profane title, plus a Marlboro pack and the same slogan on the helmet), *Dead soldier* (war/political; not gore), *Energy for death* (Red Bull), and *Breakfast for some* (a grenade presented as breakfast). The *quiere llorar, quiere llorar* credit is now mechsicko.eth (re:vacio). Previous major backup is still `v0.6/`.
+Coty's GLITCHED SKULLZ #094 joins his other fifteen on the lobby north upper wall. Eight other pieces from this pack were held back under the brand rules: the four *clown show* works (CoinGecko credit and real token price tickers), *Fuck War Make Art* (profane title, plus a Marlboro pack and the same slogan on the helmet), *Dead soldier* (war/political; not gore), *Energy for death* (Red Bull), and *Breakfast for some* (a grenade presented as breakfast). The *quiere llorar, quiere llorar* credit is now mechsicko.eth (re:vacio).
 
 ## v0.7.6: 5 more framed works (2026-12-01b add-on)
-GLITCHED SKULLZ #028, credited to Coty Lake, joins his other fourteen on the lobby north upper wall. Four more pieces from artists who gave permission hang in the lobby. TherapyToaster🔥 (Soul Flare, not Coty's own art) was held back: it depicts a Tesla Cybertruck, and the cap uses a NASA meatball logo. Previous major backup is still `v0.6/`.
+GLITCHED SKULLZ #028, credited to Coty Lake, joins his other fourteen on the lobby north upper wall. Four more pieces from artists who gave permission hang in the lobby. TherapyToaster🔥 (Soul Flare, not Coty's own art) was held back: it depicts a Tesla Cybertruck, and the cap uses a NASA meatball logo.
 
 ## v0.7.5: 13 more framed works (2026-12-01 add-on)
-Four new GLITCHED SKULLZ (#027, #037, #064, #081), credited to Coty Lake, join his other ten on the lobby north upper wall. Nine more pieces from artists who gave permission hang on the lobby south wall. Four were held back under the same brand rules: *meteor burger* (McDonald's arches), *Under Construction* (Pepe the Frog building), *Restricted Territory* (adult 18+ warning popups and Windows-style dialogs), and *Endless return* (nude figure). Previous major backup is still `v0.6/`.
+Four new GLITCHED SKULLZ (#027, #037, #064, #081), credited to Coty Lake, join his other ten on the lobby north upper wall. Nine more pieces from artists who gave permission hang on the lobby south wall. Four were held back under the same brand rules: *meteor burger* (McDonald's arches), *Under Construction* (Pepe the Frog building), *Restricted Territory* (adult 18+ warning popups and Windows-style dialogs), and *Endless return* (nude figure).
 
 ## v0.7.4: 6 more framed works (2026-11-30c add-on)
-Six new GIFs (Coty has permission for all of them) were added (five on the lobby east upper wall, one on lobby south mid). All six passed the same brand-rule screen. Artist was unknown on each, so credits use the collection (Not: L1, VELKAR, REQUIEM, DRK☠ΞVʘ, R3biRth). Coty confirmed artist permission. Previous major backup is still `v0.6/`.
+Six new GIFs (Coty has permission for all of them) were added (five on the lobby east upper wall, one on lobby south mid). All six passed the same brand-rule screen. Artist was unknown on each, so credits use the collection (Not: L1, VELKAR, REQUIEM, DRK☠ΞVʘ, R3biRth). Coty confirmed artist permission.
 
 ## v0.7.3: 3 more framed works (2026-11-30b add-on)
-Three new GIFs (Coty has permission for all of them) were added to the lobby south wall. *ROBOT COMPANION VIII* was held back (knife held to the throat with blood running, plus a real Windows blue-screen on the monitor head). Credits use the named artist when known (SoLjinN, CustomHorror) and the collection otherwise (Bilen). Coty confirmed artist permission. Previous major backup is still `v0.6/`.
+Three new GIFs (Coty has permission for all of them) were added to the lobby south wall. *ROBOT COMPANION VIII* was held back (knife held to the throat with blood running, plus a real Windows blue-screen on the monitor head). Credits use the named artist when known (SoLjinN, CustomHorror) and the collection otherwise (Bilen). Coty confirmed artist permission.
 
 ## v0.7.2: 11 more framed works (2026-11-30 add-on)
-Eleven new GIFs (Coty has permission for all of them) were added to the lobby walls (south and east). Two from the same pack were held back under the same brand rules as v0.7.1: *Suffering.* (sexual/suggestive, plus a real Windows UI) and *intextual ➊⓿* (political word cloud). Coty confirmed artist permission for the set. Credits stay on each piece's collection and artist. Previous major backup is still `v0.6/`.
+Eleven new GIFs (Coty has permission for all of them) were added to the lobby walls (south and east). Two from the same pack were held back under the same brand rules as v0.7.1: *Suffering.* (sexual/suggestive, plus a real Windows UI) and *intextual ➊⓿* (political word cloud). Coty confirmed artist permission for the set. Credits stay on each piece's collection and artist.
 
 ## v0.7.1: gallery content pull
-Twelve pieces were taken off the walls to follow Coty's brand rules (parody brands only, nothing crude or political): real logos (Campbell's, McDonald's fries, McSnitches), $DRB MFERS token promo, a Pepe, a crucifixion image, profanity ('Lies', 'Ugh. No.', and 'thank you.' which has profanity in the art), and crude or sexual works ('Smoke Meth Eat Ass', 'Use Condom, Mfers.', 'Nymphomaniac.'). The remaining 144 were re-flowed so the rails have no gaps. Previous major build is still `v0.6/`.
+Twelve pieces were taken off the walls to follow Coty's brand rules (parody brands only, nothing crude or political): real logos (Campbell's, McDonald's fries, McSnitches), $DRB MFERS token promo, a Pepe, a crucifixion image, profanity ('Lies', 'Ugh. No.', and 'thank you.' which has profanity in the art), and crude or sexual works ('Smoke Meth Eat Ass', 'Use Condom, Mfers.', 'Nymphomaniac.'). The remaining 144 were re-flowed so the rails have no gaps.
 
 ## v0.7.0: NFT GIF wall gallery
 
@@ -37,7 +41,6 @@ The v0.7.0 set had 156 framed, animated works on the lobby and wing walls (144 a
 
 The tiles are the shared web-ready pack (muted H.264 loops plus posters) under `gal/`, about 5.6 MB, not the raw GIFs. Playback follows the wall-TV rules: posters until a gesture, only nearby or same-zone frames play, High quality caps concurrent loops at 8, Low plays the nearest 2, and `?notv` keeps posters only.
 
-Previous build: `v0.6/`.
 
 ## v0.6.0: pro pushers and wall TVs
 Five new multi-mechanic coin pushers, each with its own physics world, rules placard and touch controls:
@@ -48,7 +51,6 @@ Five new multi-mechanic coin pushers, each with its own physics world, rules pla
 - **Breadlord's Rival Rush** (lobby): the Breadlord drops on the far side. Charge the claw (C / CLAW) and chain 10 quick wins for Rush Fever.
 
 Ten wall TVs play Coty's own looping clips (muted, in `tv/`). Only screens near you play, and Low quality plays just the nearest one. Add `?notv` to the URL to turn them off.
-Previous build: `v0.5.2/`.
 
 ## v0.5.2: mobile and touch controls
 - **Walk and look:** drag a thumb anywhere on the left half to walk. A floating joystick appears where you touch. Drag on the right half to look. None of this needs pointer lock.
