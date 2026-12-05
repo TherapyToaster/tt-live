@@ -19,6 +19,8 @@
     var s = D.createElement('style');
     s.id = 'ttgal-tick-css';
     s.textContent =
+      '.sqs-announcement-bar-text-inner p.tt-gtk-p{display:inline-flex!important;flex-flow:row nowrap!important;align-items:baseline!important}' +
+      '.sqs-announcement-bar-text-inner p.tt-gtk-p>strong{order:-1;position:relative;display:block;flex:none;white-space:nowrap;pointer-events:none;padding-right:clamp(18px,2.4vw,36px)}' +
       '.sqs-announcement-bar-text-inner p a.tt-gtk{order:-2;position:relative;display:block;flex:none;white-space:nowrap;' +
         'pointer-events:auto!important;cursor:pointer;text-decoration:none!important;font-weight:700;' +
         'font-size:clamp(20px,3.2vw,36px)!important;letter-spacing:.06em;text-transform:none;color:#FFD400!important;' +
@@ -30,7 +32,7 @@
         'background:#FFD400;color:#000!important;text-shadow:none;font-weight:900;letter-spacing:.08em;font-size:.72em!important;vertical-align:.1em}' +
       '.sqs-announcement-bar-text-inner p a.tt-gtk:hover,.sqs-announcement-bar-text-inner p a.tt-gtk:focus-visible{' +
         'text-shadow:-3px 0 #00edff,3px 0 #ff37cf,0 0 14px #FFD400;outline:none}' +
-      '@media (prefers-reduced-motion:reduce){.sqs-announcement-bar-text-inner p a.tt-gtk{display:block;padding:0 0 .25em}}';
+      '@media (prefers-reduced-motion:reduce){.sqs-announcement-bar-text-inner p.tt-gtk-p{display:block!important}.sqs-announcement-bar-text-inner p a.tt-gtk{display:block;padding:0 0 .25em}}';
     (D.head || D.documentElement).appendChild(s);
   }
 
@@ -60,6 +62,7 @@
       '<span class="tt-gtk-t">\uD83D\uDDBC\uFE0F The 3D Art Gallery is open \u2014 walk right in</span>' +
       '<span class="tt-gtk-go">ENTER \u25B6</span>';
     a.addEventListener('click', function (e) { e.stopPropagation(); });
+    p.className += (p.className ? ' ' : '') + 'tt-gtk-p';
     p.insertBefore(a, p.firstChild);
     retime(p);
     W.addEventListener('resize', function () { lastW = 0; retime(p); });
