@@ -1,0 +1,20 @@
+3D models used in the gallery (all CC0 / public domain). Decimated and meshopt-compressed for the web.
+*_lo.glb files are lower-detail versions of the same scans used at a distance.
+
+venus.glb          Venus de Milo - 3D scan of plaster cast KAS434/1, The Royal Cast Collection,
+                   SMK - National Gallery of Denmark. CC0 1.0. https://doi.org/10.5281/zenodo.10312858
+doryphoros.glb     Doryphoros (Polykleitos) - SMK Royal Cast Collection scan. CC0 1.0.
+                   https://doi.org/10.5281/zenodo.10328043
+apollo.glb         Apollo Belvedere - SMK cast KAS353, digitised by Statens Museum for Kunst. Public domain (CC0).
+                   https://commons.wikimedia.org/wiki/File:Ubekendt,_Apollon_Belvedere,_,_KAS353,_Statens_Museum_for_Kunst,_3D_model.stl
+discobolus.glb     Discobolus (Myron) - SMK cast KAS1549. CC0 1.0.
+                   https://commons.wikimedia.org/wiki/File:Diskoskasteren_(Discobolos)_-_KAS1549.stl
+david_head.glb     Head of Michelangelo's David - SMK cast KAS2232. Public domain (CC0).
+                   https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti,_Hoved_fra_statuen_af_David,_,_KAS2232,_Statens_Museum_for_Kunst,_3D_model.stl
+aurelius.glb       Portrait bust of Marcus Aurelius - SMK cast KAS979. Public domain (CC0).
+                   https://commons.wikimedia.org/wiki/File:Ubekendt,_Portr%C3%A6t_af_Marcus_Aurelius_kejser_161-180_eKr_,_,_KAS979,_Statens_Museum_for_Kunst,_3D_model.stl
+marble_bust_01.glb Marble Bust 01 - Poly Haven. CC0. https://polyhaven.com/a/marble_bust_01
+horse_statue_01.glb Horse Statue 01 - Poly Haven. CC0. https://polyhaven.com/a/horse_statue_01
+
+lib/three-addons-0.170.0.min.js bundles three.js r170 GLTFLoader + RoomEnvironment (MIT, see THREE-LICENSE.txt)
+and the meshoptimizer decoder (MIT, (c) Arseny Kapoulkine).
