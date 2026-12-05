@@ -1,5 +1,5 @@
 /* Burnt Offerings: arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/burnt-offerings/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/burnt-offerings/arcade-card.js"></script>
    Inserts the featured card AFTER the CyberToaster Kart card (fallbacks: after Toaster Pit,
    after Crypt, after Skullz, after any .tt-ns, then before .ta-grid) once, re-checks under
    Squarespace soft navigation, and opens the game in a .tt-ns-ov overlay.
@@ -10,7 +10,7 @@
 (function(){
 if(window.__ttBoCard)return;window.__ttBoCard=1;
 var NAME="Burnt Offerings",NAME_UP="BURNT OFFERINGS";
-var LIVE="https://therapytoaster.github.io/tt-live/burnt-offerings/";
+var LIVE="https://therapytoaster.github.io/burnt-offerings/";
 var ART_V="010";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
