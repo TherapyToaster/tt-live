@@ -1,5 +1,5 @@
 /* Toasty's Prize Floor — arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/prize-floor/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/prize-floor/arcade-card.js"></script>
    Inserts the featured card AFTER the Crumb Dungeon card (fallbacks: after Burnt Offerings,
    after CyberToaster Kart, after Toaster Pit, after Crypt, after Skullz, after any .tt-ns,
    then before .ta-grid) once, re-checks under Squarespace soft navigation, and opens the
@@ -12,7 +12,7 @@
 (function(){
 if(window.__ttPfCard)return;window.__ttPfCard=1;
 var NAME="Toasty's Prize Floor",NAME_UP="TOASTY'S PRIZE FLOOR";
-var LIVE="https://therapytoaster.github.io/tt-live/prize-floor/";
+var LIVE="https://therapytoaster.github.io/prize-floor/";
 var ART_V="030";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
