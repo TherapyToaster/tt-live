@@ -1,5 +1,5 @@
 /* Mr. Toasty: Toasty Bros — arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/toasty-bros/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/toasty-bros/arcade-card.js"></script>
    Inserts the featured card AFTER the Toaster Summer card, or after Toasty's Prize Floor if Summer is not on the page (fallbacks: after Crumb Dungeon,
    after Burnt Offerings, after CyberToaster Kart, after Toaster Pit, after Crypt, after Skullz,
    after any .tt-ns, then before .ta-grid) once, re-checks under Squarespace soft navigation, and
@@ -12,7 +12,7 @@
 (function(){
 if(window.__ttTbCard)return;window.__ttTbCard=1;
 var NAME="Mr. Toasty: Toasty Bros",NAME_UP="MR. TOASTY: TOASTY BROS";
-var LIVE="https://therapytoaster.github.io/tt-live/toasty-bros/";
+var LIVE="https://therapytoaster.github.io/toasty-bros/";
 var ART_V="140";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
