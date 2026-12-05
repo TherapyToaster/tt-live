@@ -8,6 +8,8 @@ var M={
  "crumb-dungeon": "https://therapytoaster.github.io/crumb-dungeon/",
  "crypt": "https://therapytoaster.github.io/crypt/",
  "kart": "https://therapytoaster.github.io/toaster-kart/",
+ "museum3d": "https://therapytoaster.github.io/art-gallery/",
+ "preview/museum3d": "https://therapytoaster.github.io/art-gallery/preview/",
  "prize-floor": "https://therapytoaster.github.io/prize-floor/",
  "skullz": "https://therapytoaster.github.io/skullz/",
  "summer": "https://therapytoaster.github.io/toaster-summer-live/",
@@ -15,9 +17,9 @@ var M={
  "toasty-bros": "https://therapytoaster.github.io/toasty-bros/"
 };
 (function(){
-  var p=location.pathname.replace(/^\/tt-live\//,"").split("/"), base=M[p[0]];
+  var p=location.pathname.replace(/^\/tt-live\//,"").split("/"), base=M[p[0]+"/"+p[1]], rest=p.slice(2);
+  if(!base){ base=M[p[0]]; rest=p.slice(1); }
   if(!base) return;
-  var rest=p.slice(1);
   while(rest.length && /^v\d+(\.\d+)*$/.test(rest[0])) rest.shift();
   location.replace(base+rest.join("/")+location.search+location.hash);
 })();
