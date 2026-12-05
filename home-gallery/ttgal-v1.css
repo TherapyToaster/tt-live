@@ -1,0 +1,141 @@
+/* ttgal v1 — Home "The 3D Art Gallery" museum-facade card (sits right above the ARTcade card).
+   Namespaced #ttgal / .gl-*. Black + #FFD400, red/cyan glitch offsets like #ttarcb.
+   Lightweight: one lazy facade image (real screenshot of the gallery entrance), pure CSS motion.
+   No iframe, no JS. Visible text says "Twitter", never "X". */
+#ttgal,#ttgal *{box-sizing:border-box}
+#ttgal span,#ttgal b,#ttgal i{margin:0}
+#ttgal{
+  position:relative;display:block;width:auto;max-width:560px;margin:34px auto 22px;
+  border:3px solid #FFD400;border-radius:14px;background:#000;
+  box-shadow:4px 4px 0 #ff2a2a,-4px -4px 0 #00e5ff,0 0 30px rgba(255,212,0,.16);
+  overflow:hidden;text-decoration:none!important;color:#fff!important;text-align:left;
+  font-family:inherit;transition:transform .18s ease,box-shadow .18s ease;
+}
+#ttgal:hover,#ttgal:focus-visible{
+  transform:translateY(-3px);outline:none;
+  box-shadow:6px 6px 0 #ff2a2a,-6px -6px 0 #00e5ff,0 0 34px rgba(255,212,0,.45);
+}
+/* marquee bulbs: two interleaved rows that chase */
+#ttgal .gl-bulbs{
+  position:relative;display:block;height:16px;background:#000;overflow:hidden;
+  border-bottom:2px solid #FFD400;
+}
+#ttgal .gl-bulbs::before,#ttgal .gl-bulbs::after{
+  content:"";position:absolute;left:0;right:0;top:4px;height:8px;
+  background-image:radial-gradient(circle at 50% 50%,currentColor 0 3px,transparent 3.6px);
+  background-size:26px 8px;background-repeat:repeat-x;
+}
+#ttgal .gl-bulbs::before{color:#FFD400;filter:drop-shadow(0 0 3px #FFD400);animation:ttgal-chase-a 1.1s steps(1,end) infinite}
+#ttgal .gl-bulbs::after{color:#ff2a2a;filter:drop-shadow(0 0 3px #ff2a2a);background-position:13px 0;animation:ttgal-chase-b 1.1s steps(1,end) infinite}
+@keyframes ttgal-chase-a{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes ttgal-chase-b{0%,100%{opacity:.25}50%{opacity:1}}
+#ttgal .gl-bulbs.gl-b2{border-bottom:0;border-top:2px solid #FFD400}
+#ttgal .gl-h{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:8px 14px;color:#000;background:#FFD400;white-space:nowrap;
+}
+#ttgal .gl-h-l{
+  display:inline-block;font:800 17px/1.1 Impact,"Arial Black",system-ui,sans-serif;
+  letter-spacing:.05em;text-transform:uppercase;
+  animation:ttgal-glitch 8s steps(1,end) infinite;
+}
+#ttgal .gl-h-r{font:700 12px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+#ttgal .gl-h-r i{
+  display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle;
+  background:#00c853;box-shadow:0 0 6px #00c853;animation:ttgal-blink 1.1s step-end infinite;
+}
+#ttgal .gl-stage{position:relative;display:block;width:100%;aspect-ratio:1280/496;background:#05070d;overflow:hidden}
+#ttgal .gl-img{
+  position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;
+  transform-origin:50% 60%;animation:ttgal-drift 16s ease-in-out infinite alternate;
+}
+#ttgal .gl-scan{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);
+}
+#ttgal .gl-scan::after{
+  content:"";position:absolute;left:0;right:0;height:26%;
+  background:linear-gradient(180deg,transparent,rgba(255,212,0,.12),transparent);
+  animation:ttgal-sweep 4.2s linear infinite;
+}
+#ttgal .gl-new{
+  position:absolute;top:8px;left:8px;z-index:3;padding:3px 8px;border-radius:4px;
+  background:#FFD400;color:#000;font:900 11px/1.3 ui-monospace,Menlo,monospace;letter-spacing:.14em;
+  box-shadow:2px 2px 0 #ff2a2a;
+}
+#ttgal .gl-cap{
+  display:block;padding:12px 14px 8px;background:#05070d;border-top:2px solid #FFD400;text-align:center;
+}
+#ttgal .gl-k{
+  display:block;margin:0 0 4px;font:700 10px/1.2 ui-monospace,Menlo,Consolas,monospace;
+  letter-spacing:.24em;text-transform:uppercase;color:#00e5ff;
+}
+#ttgal .gl-t{
+  position:relative;display:inline-block;
+  font:900 clamp(26px,7.2vw,42px)/.95 Impact,"Arial Black",sans-serif;
+  text-transform:uppercase;letter-spacing:.03em;color:#FFD400;
+  text-shadow:2px 0 0 #ff2a2a,-2px 0 0 #00e5ff,0 0 18px rgba(255,212,0,.35);
+  animation:ttgal-title 7s steps(1,end) infinite;
+}
+#ttgal .gl-wings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 12px 4px;background:#05070d}
+#ttgal .gl-w{
+  position:relative;display:block;padding:7px 6px 8px;text-align:center;overflow:hidden;
+  border:2px solid var(--wc,#FFD400);border-radius:6px 6px 2px 2px;background:#000;
+  box-shadow:inset 0 0 14px color-mix(in srgb,var(--wc,#FFD400) 28%,transparent);
+}
+#ttgal .gl-w::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--wc,#FFD400);
+  box-shadow:0 0 8px var(--wc,#FFD400);
+}
+#ttgal .gl-wc{display:block;font:800 10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:var(--wc,#FFD400)}
+#ttgal .gl-wn{
+  display:block;margin-top:3px;font:900 14px/1 Impact,"Arial Black",sans-serif;
+  letter-spacing:.03em;text-transform:uppercase;color:#fff;
+}
+#ttgal .gl-wp{display:block;margin-top:4px;font:700 10px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:#9aa0a6}
+#ttgal .gl-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px 12px;background:#05070d}
+#ttgal .gl-sub{
+  min-width:0;font:700 11px/1.35 ui-monospace,Menlo,monospace;letter-spacing:.08em;
+  text-transform:uppercase;color:#9aa0a6;
+}
+#ttgal .gl-sub b{color:#FFD400;font-weight:800}
+#ttgal .gl-go{
+  flex:none;padding:9px 16px;border-radius:999px;background:#FFD400;color:#000;
+  font:900 13px/1 Impact,"Arial Black",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;
+  box-shadow:3px 3px 0 #F6392E,-3px -3px 0 rgba(12,135,204,.65);animation:ttgal-pulse 1.6s ease-in-out infinite;
+}
+@keyframes ttgal-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes ttgal-sweep{0%{top:-30%}100%{top:100%}}
+@keyframes ttgal-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes ttgal-drift{from{transform:scale(1.02) translateX(-1.2%)}to{transform:scale(1.09) translateX(1.2%)}}
+@keyframes ttgal-glitch{
+  0%,88%,100%{text-shadow:none;transform:none}
+  90%{text-shadow:2px 0 #F6392E,-2px 0 #0C87CC;transform:translateX(1px)}
+  92%{text-shadow:-2px 0 #F6392E,2px 0 #0C87CC;transform:translateX(-1px)}
+  94%{text-shadow:none;transform:none}
+}
+@keyframes ttgal-title{
+  0%,90%,100%{text-shadow:2px 0 0 #ff2a2a,-2px 0 0 #00e5ff,0 0 18px rgba(255,212,0,.35);transform:none}
+  91%{text-shadow:-5px 0 #ff2a2a,5px 0 #00e5ff;transform:translateX(3px) skewX(-6deg)}
+  93%{text-shadow:6px 0 #00e5ff,-6px 0 #ff2a2a;transform:translateX(-3px) skewX(5deg)}
+  95%{text-shadow:2px 0 0 #ff2a2a,-2px 0 0 #00e5ff;transform:none}
+}
+@media (max-width:520px){
+  #ttgal{margin:28px 12px 18px}
+  #ttgal .gl-h{padding:7px 10px;gap:8px}
+  #ttgal .gl-h-l{font-size:15px}
+  #ttgal .gl-h-r{font-size:10px;letter-spacing:.08em}
+  #ttgal .gl-cap{padding:10px 10px 6px}
+  #ttgal .gl-wings{gap:5px;padding:6px 8px 4px}
+  #ttgal .gl-w{padding:6px 3px 7px}
+  #ttgal .gl-wn{font-size:11px}
+  #ttgal .gl-wc{font-size:9px;letter-spacing:.14em}
+  #ttgal .gl-wp{font-size:9px;letter-spacing:.04em}
+  #ttgal .gl-foot{padding:8px 10px 10px;gap:8px}
+  #ttgal .gl-sub{font-size:10px;letter-spacing:.04em}
+  #ttgal .gl-go{padding:9px 12px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  #ttgal,#ttgal .gl-go,#ttgal .gl-img,#ttgal .gl-h-l,#ttgal .gl-t,#ttgal .gl-h-r i,#ttgal .gl-bulbs::before,#ttgal .gl-bulbs::after,#ttgal .gl-scan::after{transition:none;animation:none}
+  #ttgal:hover,#ttgal:focus-visible{transform:none}
+}
