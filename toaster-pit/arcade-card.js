@@ -1,5 +1,5 @@
 /* Toaster Pit: arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/toaster-pit/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/toaster-pit/arcade-card.js"></script>
    Inserts the featured card AFTER the Crypt card (fallback: after Skullz, then after any .tt-ns,
    then before .ta-grid) once, re-checks under Squarespace soft navigation, and opens the game
    in a .tt-ns-ov overlay.
@@ -10,7 +10,7 @@
 (function(){
 if(window.__ttPitCard)return;window.__ttPitCard=1;
 var NAME="Toaster Pit",NAME_UP="TOASTER PIT";
-var LIVE="https://therapytoaster.github.io/tt-live/toaster-pit/";
+var LIVE="https://therapytoaster.github.io/toaster-pit/";
 var ART_V="088";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
