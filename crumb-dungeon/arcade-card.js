@@ -1,5 +1,5 @@
 /* Skullz: Crumb Dungeon — arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/crumb-dungeon/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/crumb-dungeon/arcade-card.js"></script>
    Inserts the featured card AFTER the Burnt Offerings card (fallbacks: after CyberToaster Kart,
    after Toaster Pit, after Crypt, after Skullz, after any .tt-ns, then before .ta-grid) once,
    re-checks under Squarespace soft navigation, and opens the game in a .tt-ns-ov overlay.
@@ -10,7 +10,7 @@
 (function(){
 if(window.__ttCrumbCard)return;window.__ttCrumbCard=1;
 var NAME="Skullz: Crumb Dungeon",NAME_UP="SKULLZ: CRUMB DUNGEON";
-var LIVE="https://therapytoaster.github.io/tt-live/crumb-dungeon/";
+var LIVE="https://therapytoaster.github.io/crumb-dungeon/";
 var ART_V="010";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
