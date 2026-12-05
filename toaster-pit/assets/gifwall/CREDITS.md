@@ -1,7 +1,7 @@
 # Toaster Pit: animated NFT wall credits
 
 Every animated piece on the Toaster Pit walls, credited to its collection and artist. Coty Lake's own work (GLITCHED SKULLZ, Mr. Toasty's Skullz) is credited to Coty Lake.
-Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30, Dec 1, Dec 2, and Dec 3 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
+Coty Lake says he has each artist's permission to show these pieces in his games (Nov 29 pack, and the Nov 30, Dec 1, Dec 2, Dec 3, and Dec 5 additions). Artist names come from objkt.com (Tezos), token metadata, or the ENS name of the contract owner (Ethereum); otherwise the collection's creator is credited and the link points to the piece.
 
 | # | Piece | Collection | Artist | Chain | Added | Link |
 |---|---|---|---|---|---|---|
@@ -122,7 +122,7 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g115 | Such skull # 12 | Skull | (collection creator; see link) | tezos | 2026-11-29 | https://objkt.com/tokens/KT1Mt96N9ACB2zdXugmqGJEmvkpdqaHtPTp3/18 |
 | g116 | Bones Dont Sleep | Skull Dynasty | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0x7731aBB75C4770003e81778D0D113445f60cB91a/1 |
 | g117 | 048 - Futility | Skull Stamp Collection | failure001.tez | tezos | 2026-11-29 | https://objkt.com/tokens/KT1RypdkcYjD5S9Q1BYoasSSc2nbF8QXnqoh/49 |
-| g118 | Skull Glitch | Skullish O.E. |  💀B.Skullish💀 | tezos | 2026-11-29 | https://objkt.com/tokens/KT1HvTGKixiCdb4dEBthWLxJJ4UcYHMKjmDe/2 |
+| g118 | Skull Glitch | Skullish O.E. | 💀B.Skullish💀 | tezos | 2026-11-29 | https://objkt.com/tokens/KT1HvTGKixiCdb4dEBthWLxJJ4UcYHMKjmDe/2 |
 | g119 | 𝔖𝔞𝔦𝔫𝔱 𝔬𝔣 𝔉𝔞𝔩𝔩𝔢𝔫 𝔄𝔫𝔤𝔢𝔩𝔰 | Skulls Of Life | (collection creator; see link) | ethereum | 2026-11-29 | https://opensea.io/assets/ethereum/0xbEd9dd09844190f8d4Aa2AFDf9A1cB2493e12384/13 |
 | g120 | CLOSED DOOR | STAGNATION | Arno Krent | tezos | 2026-11-29 | https://objkt.com/tokens/KT1AKaGgbJbq83BD5C19GZD2aTdB7UPcMcou/69 |
 | g121 | Money vs. Love | Tezos Free Friday | failure001.tez | tezos | 2026-11-29 | https://objkt.com/tokens/KT1V9hfuqEDTYSRVm9FD1DD8nTZFQpmuqyu7/6 |
@@ -255,3 +255,50 @@ Coty Lake says he has each artist's permission to show these pieces in his games
 | g248 | ​Echoes of Innocence | The Happy Valley | VYDRØ | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VHoxXoYX9LYEKe1AjPHaRq3zPZ4cZd6my/11014 | (not shown: politics / war imagery (gas-masked figure in a ruined city, PEACE graffiti, rubble))
 | g249 | T_HEAD_BW_RND.GIF | Vesper things | Vesper | tezos | 2026-12-03 | https://objkt.com/tokens/KT1VSGtCXL6Sx6XhpaiMhQ9L96ZM6j2dWMbp/25 |
 | g250 | Together Alone | What We Burn | (collection creator; see link) | ethereum | 2026-12-03 | https://opensea.io/assets/ethereum/0xd817ebc7EE28259C9163E7417c2E266C6e251845/5 |
+| g251 | GLITCHED SKULLZ #002 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/36 |
+| g252 | GLITCHED SKULLZ #087 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/37 |
+| g253 | GLITCHED SKULLZ #092 | G̷L̷I̷T̷C̷H̷E̷D S̷K̷U̷L̷L̷Z⚡💀 by 〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭 | Coty Lake | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x52FbF5557Eac66639CDf8cae243869A0a97a0601/38 |
+| g254 | neon_truck | 1/1 Collectors // NFI | cinziagabrielph.eth | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0xF5457189F8874e4B0e1f8A0Ee8294f961640374D/6 |
+| g255 | Step #00228. Parasitic Twins | 10K Steps a Day | Kylodzi | tezos | 2026-12-05 | https://objkt.com/tokens/KT1GQLyKGMCeqNEb3FYmoRUMmm49udBekxzX/228 |
+| g256 | BBB-08 | Born Bone Burgeon | (collection creator; see link) | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x1CA2AFca9Bc4C3A800Fe63FbAD28c25cd18FDd6A/9 | (not shown: religious imagery (Latin crosses around a skull; devil-horn motifs))
+| g257 | b̶l̷a̶c̷k̷ h̶o̷l̶e̷ | b̶r̷o̶k̷e̶n̷ t̶h̷i̶n̷g̶s̷ | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1Gx2uvHmpT4Gz7YJkPdfaEmwoeQyDe9RAw/32 |
+| g258 | c̶y̷b̶e̷r̷n̶a̷u̷t̶ | b̶r̷o̶k̷e̶n̷ t̶h̷i̶n̷g̶s̷ | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1Gx2uvHmpT4Gz7YJkPdfaEmwoeQyDe9RAw/1 |
+| g259 | m̶o̷o̶n̷ | b̶r̷o̶k̷e̶n̷ t̶h̷i̶n̷g̶s̷ | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1Gx2uvHmpT4Gz7YJkPdfaEmwoeQyDe9RAw/12 |
+| g260 | do witchy things | catswilleatyou open editions | catswilleatyou (Matt Semke) | tezos | 2026-12-05 | https://objkt.com/tokens/KT1C19nkLbhph25SosCRYwik6JvPz4oUcxyG/8 | (not shown: real brand (recognizable Tesla Cybertruck on fire))
+| g261 | REC | Chaotic World | (collection creator; see link) | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x29D2ff77366fb4969bEC5Cc4688ab2Ac0DDA8175/1 |
+| g262 | Repeal | Dark Evolution | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1Rxdvsw3RKaefUFwjHuFCVZGUaTupWM7rx/19 | (not shown: religious imagery (funerary angel statue))
+| g263 | Last Sprout | Eerie | Riza Jam | tezos | 2026-12-05 | https://objkt.com/tokens/KT1RT4Z6qVyPRu62i4kEBDCuxEjKXNRmvp2K/33 |
+| g264 | Liar | Eerie | Riza Jam | tezos | 2026-12-05 | https://objkt.com/tokens/KT1RT4Z6qVyPRu62i4kEBDCuxEjKXNRmvp2K/15 |
+| g265 | Savor | Eerie | Riza Jam | tezos | 2026-12-05 | https://objkt.com/tokens/KT1RT4Z6qVyPRu62i4kEBDCuxEjKXNRmvp2K/12 |
+| g266 | Stuck | Eerie | Riza Jam | tezos | 2026-12-05 | https://objkt.com/tokens/KT1RT4Z6qVyPRu62i4kEBDCuxEjKXNRmvp2K/4 |
+| g267 | compute pain | fake foil editions | Custom Horror | tezos | 2026-12-05 | https://objkt.com/tokens/KT18yrK6G2VGCCASdHCY7XaUNYJ59NJ61Hht/2 |
+| g268 | Extra B33r please | Genetix | ObliqueHead | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VKVecbQX1PzZfBgXnqm57Fbek64A8jLW1/81 |
+| g269 | banana bonanza | hic et nunc | catswilleatyou (Matt Semke) | tezos | 2026-12-05 | https://objkt.com/tokens/KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton/887308 |
+| g270 | intextual ➎ | INTEXTUAL | tzdigi | tezos | 2026-12-05 | https://objkt.com/tokens/KT1KwXUyzqg9N28DuGtu9ng3hnRkBMAY6u8U/6 | (not shown: real crypto tickers in the art (USDT, PEPE, ETHtz, XTZ, kUSD, and others))
+| g271 | THE SHIELD | IT'S A JOURNEY | INA VARE | tezos | 2026-12-05 | https://objkt.com/tokens/KT1A3ahgwbvpw35uy9ECmn87jMhF9FvCt4Z3/17 | (not shown: political / censorship theme (PRIVATE sign / THE SHIELD))
+| g272 | Chasing the Sun | Lost Tales | Explainer Gallery, INA VARE | tezos | 2026-12-05 | https://objkt.com/tokens/KT1ENS3xQyH6wAQTfoNMMADa8v9VBkeSRKU5/2 |
+| g273 | amber_heat | NO FIXED IDENTITY | cinziagabrielph.eth | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x459fBd8788BAdC7C7174130dB2fbCebdfece3EA8/13 |
+| g274 | fractured_mind | NO FIXED IDENTITY | cinziagabrielph.eth | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x459fBd8788BAdC7C7174130dB2fbCebdfece3EA8/10 |
+| g275 | hyper_saturation | NO FIXED IDENTITY | cinziagabrielph.eth | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x459fBd8788BAdC7C7174130dB2fbCebdfece3EA8/12 |
+| g276 | monochrome.grain | NO FIXED IDENTITY | cinziagabrielph.eth | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x459fBd8788BAdC7C7174130dB2fbCebdfece3EA8/11 |
+| g277 | Breach Point Σ-447 | OBSERVATIONS | Quantum Communications | tezos | 2026-12-05 | https://objkt.com/tokens/KT1WVrkXPHRgncbunkzwY8oQAh8fgH7cMESw/48 |
+| g278 | [:: ᄃΉЯӨMΛƬIᄃ ᗪЯIFƬ ::] | open objkt | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1XaCf6gkjFnKg3QmPfn6gep53moMvjkj1E/50765 |
+| g279 | Glitchmas | open objkt | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1XaCf6gkjFnKg3QmPfn6gep53moMvjkj1E/26172 |
+| g280 | RΣSURREXIT † TΞRTIA DIΞ | open objkt | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1XaCf6gkjFnKg3QmPfn6gep53moMvjkj1E/33815 | (not shown: religious imagery (Jesus figure; title RESURREXIT TERTIA DIE))
+| g281 | X_CØLLΛP$Ξ//S1GNΛL_LØST | open objkt | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1XaCf6gkjFnKg3QmPfn6gep53moMvjkj1E/38116 |
+| g282 | 🜂 ꜩ GIVΞ MΞ TʜΞ TΞZØ ꜩ 🜂 | open objkt | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1XaCf6gkjFnKg3QmPfn6gep53moMvjkj1E/48478 | (not shown: real crypto ticker/logo in the title (Tezos symbol / TEZO))
+| g283 | :::cosmic ⚡️ radiation:::  | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/65 |
+| g284 | Broken Node | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/33 |
+| g285 | JΞLΞK_4Z_4RNY3KØD84N | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/95 |
+| g286 | LØ∆D1NG_ΞRRØR | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/110 |
+| g287 | ҠØƵΜƗҠƱƧ💀ŞƱƬƬØĞÁŞ | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/103 |
+| g288 | ⏃ᴜʀᴀ:ᴅɪsᴛᴏʀᴛɪᴏɴ | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/113 |
+| g289 | 𝖜𝖍𝖊𝖓 | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/112 |
+| g290 | 💀DΞΛD ⌁ CHΛNNΞL📺 | Quantum Vortex | SoLjinN | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VVwPimKAcJrC4jcBcQbGswjtiE9rJc2Qt/52 |
+| g291 | You will be famous one day | REMIKZ | remikz | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x6B8FD9a588be98f3967F92c8aA5Efd05dC1B0745/10 |
+| g292 | Local Weirdos | Remnance | Care | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x030580c629b9ECe46483314C0b2A1d9beE199f15/6 |
+| g293 | Cosmic Explorer_12 | SAM | SAM | tezos | 2026-12-05 | https://objkt.com/tokens/KT1Bhy5pqndid9Kb4Diw3cU1ejLmvzpZ8oeQ/161 |
+| g294 | THD_21 | THD | Vesper | tezos | 2026-12-05 | https://objkt.com/tokens/KT1G352joZpEa78TktwoC5ca6opXhqKWXpvg/24 |
+| g295 | Hopscotch of Hope | The Happy Valley | VYDRØ | tezos | 2026-12-05 | https://objkt.com/tokens/KT1VHoxXoYX9LYEKe1AjPHaRq3zPZ4cZd6my/10962 | (not shown: politics / war imagery (child running hopscotch through a war-ruined city))
+| g296 | HOT ANON TRASH | TRASHART by INA VARE | Ina Vare | tezos | 2026-12-05 | https://objkt.com/tokens/KT1H9xqVUYVXqzm6PNMzSTUmu9BGYRyQjqyi/4 |
+| g297 | Human Emotions | Where are we? | (collection creator; see link) | ethereum | 2026-12-05 | https://opensea.io/assets/ethereum/0x98359F3b1659c56C2e8e1857A302BCAbF9aAc24D/2 |
