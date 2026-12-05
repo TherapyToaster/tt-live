@@ -239,15 +239,16 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:!isTouch,powerPreferenc
 renderer.setPixelRatio(Math.min(devicePixelRatio,isTouch?1.25:1.6));
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(isTouch?75:70,1,0.05,80);
+const camera=new THREE.PerspectiveCamera(isTouch?70:64,1,0.05,80);
 camera.rotation.order='YXZ';
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?88:(isTouch?75:70);camera.updateProjectionMatrix()}
+function interiorFov(){return innerWidth<innerHeight?70:(isTouch?66:64)}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 const MAXANI=renderer.capabilities.getMaxAnisotropy();
 
 // ---------- world state ----------
 // ---------- world state ----------
-const S=16, T=0.3, EYE=1.65, PR=0.35;
+const S=16, T=0.3, EYE=1.70, PR=0.35;
 let world=null, cur=null;
 const texLoader=new THREE.TextureLoader();
 
@@ -259,19 +260,19 @@ let _seed=7;const rnd=()=>{_seed=(_seed*16807)%2147483647;return (_seed-1)/21474
 // tez = white-cube modern gallery (snake of big rooms joined by corridors, angled partitions)
 // sol = dark industrial warehouse (rows of open bays on two aisles, yellow neon / glitch)
 const TH={
- eth:{H:8.6,DH:4.6,SP:3.1,maxW:2.1,maxH:2.1,cy:2.05,partH:4.8,
+ eth:{H:8.6,DH:3.0,SP:3.1,maxW:2.1,maxH:2.1,cy:1.68,partH:4.8,
   fog:[0x07050b,20,64],bg:0x07050b,hemi:[0xfff0d2,0x1b1522,1.25],dl:0.45,
-  wall:0x30263a,dado:0x0a080d,dadoH:1.05,crown:0xc9a24a,base:0x0a080d,floorKind:'marble',ceilKind:'coffer',
+  wall:0x30263a,dado:0x0a080d,dadoH:0.90,crown:0xc9a24a,base:0x0a080d,floorKind:'marble',ceilKind:'coffer',
   frames:[{b:0.17,d:0.13,c:0xc79b3b,m:0.18,mc:0xf0e7d0},{b:0.12,d:0.11,c:0x14100f,m:0.22,mc:0xf3efe5},{b:0.14,d:0.12,c:0x553620,m:0.15,mc:0xe8dec5}],
   plaque:[0.42,0.13,0xb89a4a],lamp:'brass',lampCol:0xffd9a0,lampK:0.13,washCol:0xffd8a0,washK:0.42,
   bench:{L:2.4,W:0.7,seat:0x5a1d2e,leg:0xc9a24a,h:0.46},signY:5.72,bannerY:6.15,glow:'#c9a24a',font:'600 {s}px Cinzel, "Times New Roman", serif',sign:'marble'},
- tez:{H:5.7,DH:3.5,SP:3.6,maxW:2.2,maxH:2.0,cy:1.78,partH:4.2,
+ tez:{H:5.7,DH:2.6,SP:3.6,maxW:2.2,maxH:2.0,cy:1.62,partH:4.2,
   fog:[0xe6e9ee,26,78],bg:0xe6e9ee,hemi:[0xffffff,0xc9ccd2,1.75],dl:0.5,
   wall:0xe9e9e7,dado:0x111111,dadoH:0.0,crown:0x111111,base:0x2a2a2c,floorKind:'oak',ceilKind:'sky',
   frames:[{b:0.045,d:0.06,c:0x101010,m:0.27,mc:0xfdfdfd},{b:0.055,d:0.06,c:0xcaa56c,m:0.2,mc:0xf8f6f1},{b:0.05,d:0.11,c:0xffffff,m:0.3,mc:0xeeeeee}],
   plaque:[0.24,0.09,0x2b2b2d],lamp:'track',lampCol:0xdfeaff,lampK:0.05,washCol:0xffffff,washK:0.07,
   bench:{L:3.2,W:0.55,seat:0xd9b98a,leg:0x151515,h:0.44},signY:4.6,bannerY:4.55,glow:'#2c7bff',font:'700 {s}px "Helvetica Neue", Helvetica, Arial, sans-serif',sign:'vinyl'},
- sol:{H:8.4,DH:0,SP:2.8,maxW:1.8,maxH:1.8,cy:1.8,partH:4.4,
+ sol:{H:8.4,DH:0,SP:2.8,maxW:1.8,maxH:1.8,cy:1.64,partH:4.4,
   fog:[0x050505,14,46],bg:0x050505,hemi:[0xffe9b0,0x1b1b1b,1.25],dl:0.4,
   wall:0x34373a,dado:0x161616,dadoH:0.0,crown:0xFFD400,base:0xFFD400,floorKind:'concrete',ceilKind:'truss',
   frames:[{b:0.10,d:0.15,c:0x141414,m:0.07,mc:0x2c2c2c},{b:0.09,d:0.13,c:0x74777b,m:0.1,mc:0x1a1a1a},{b:0.08,d:0.13,c:0xFFD400,m:0.08,mc:0x0b0b0b}],
@@ -894,11 +895,11 @@ function buildWorld(key){
     const it=items[k],s=L.slotOf[k];
     if(!s){console.warn('no slot',k);continue}
     const r=it[10]||1;let w=th.maxW,hh=w/r;if(hh>th.maxH){hh=th.maxH;w=hh*r}
-    const si=(k+s.room)%3,fs=th.frames[si],y=th.cy;
+    const si=(k+s.room)%3,fs=th.frames[si],m=fs.m,b=fs.b,d=fs.d,ow=w+2*m+2*b;
+    let y=th.cy;const half=hh/2+m+b;if(y-half<0.42)y=half+0.42;
     const nrm=V(Math.sin(s.ry),0,Math.cos(s.ry)),rt=V(Math.cos(s.ry),0,-Math.sin(s.ry));
     const base=V(s.x,y,s.z);
     const at=(lx,ly,lz)=>base.clone().addScaledVector(rt,lx).addScaledVector(nrm,lz).add(V(0,ly,0));
-    const m=fs.m,b=fs.b,d=fs.d,ow=w+2*m+2*b;
     bars[si].push(mxA(...at(0,hh/2+m+b/2,d/2+0.005).toArray(),ow,b,d,s.ry),mxA(...at(0,-(hh/2+m+b/2),d/2+0.005).toArray(),ow,b,d,s.ry),
       mxA(...at(-(w/2+m+b/2),0,d/2+0.005).toArray(),b,hh+2*m,d,s.ry),mxA(...at(w/2+m+b/2,0,d/2+0.005).toArray(),b,hh+2*m,d,s.ry));
     mats[si].push(mxA(...at(0,0,0.03).toArray(),w+2*m,hh+2*m,0.05,s.ry));
@@ -943,13 +944,13 @@ function buildWorld(key){
    const et=new THREE.CanvasTexture(ec);et.colorSpace=THREE.SRGBColorSpace;
    const E=L.exit,big=key==='sol';
    const em=new THREE.Mesh(new THREE.PlaneGeometry(big?2.6:2.2,3.2),new THREE.MeshBasicMaterial({map:et,fog:true}));
-   em.position.set(E.x,1.6,E.z);em.rotation.y=E.ry;scene.add(em);
+   em.position.set(E.x,1.7,E.z);em.rotation.y=E.ry;scene.add(em);
    const sc=document.createElement('canvas');sc.width=512;sc.height=128;const g2=sc.getContext('2d');
    g2.fillStyle='#FFD400';g2.fillRect(0,0,512,128);g2.fillStyle='#000';g2.font='96px Anton, Impact, sans-serif';g2.textAlign='center';g2.fillText('⏏ EXIT',256,100);
    const st=new THREE.CanvasTexture(sc);st.colorSpace=THREE.SRGBColorSpace;
    const sm=new THREE.Mesh(new THREE.PlaneGeometry(1.8,0.45),new THREE.MeshBasicMaterial({map:st}));
-   sm.position.set(E.x+E.nx*0.02,3.65,E.z+E.nz*0.02);sm.rotation.y=E.ry;scene.add(sm);
-   W.exit={exit:true,mesh:em,pos:new THREE.Vector3(E.x,1.5,E.z),nrm:new THREE.Vector3(E.nx,0,E.nz),d2:1e9};
+   sm.position.set(E.x+E.nx*0.02,3.50,E.z+E.nz*0.02);sm.rotation.y=E.ry;scene.add(sm);
+   W.exit={exit:true,mesh:em,pos:new THREE.Vector3(E.x,1.7,E.z),nrm:new THREE.Vector3(E.nx,0,E.nz),d2:1e9};
    em.userData.exit=true;}
   W.spawn=L.spawn;W.nArtist=L.nArtist;
   world=W;return W;
@@ -1253,7 +1254,7 @@ $('rprev').onclick=e=>{e.stopPropagation();stepRoom(-1)};$('rnext').onclick=e=>{
 function placeAt(x,z,yaw){let q=collide(x,z);q=collide(q[0],q[1]);P.x=q[0];P.z=q[1];if(yaw!==undefined)P.yaw=yaw;P.pitch=0;P.vx=P.vz=0}
 function gotoRoom(ri){const W=world,r=W.rooms[ri];if(!r)return;placeAt(r.ex,r.ez,r.yaw);lastRoom=-1;toast(`Room ${String(ri+1).padStart(2,'0')}`);userMoved();if(!touchMode)lock()}
 function stepRoom(d){const n=world.rooms.length;let c=roomAt(P.x,P.z);if(c<0)c=0;gotoRoom((c+d+n)%n)}
-function standBefore(p){placeAt(p.pos.x+p.nrm.x*3.0,p.pos.z+p.nrm.z*3.0,Math.atan2(p.nrm.x,p.nrm.z))}
+function standBefore(p){placeAt(p.pos.x+p.nrm.x*3.2,p.pos.z+p.nrm.z*3.2,Math.atan2(p.nrm.x,p.nrm.z))}
 function walkBy(d){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let q=collide(P.x+fx*d,P.z+fz*d);q=collide(q[0],q[1]);P.x=q[0];P.z=q[1]}
 // ----- buttons -----
 document.querySelectorAll('#hud [data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();enterGallery(b.dataset.go)});
@@ -1717,7 +1718,7 @@ function tick(now){
   requestAnimationFrame(tick);
   const dt=Math.min(0.05,(now-last)/1000);last=now;
   if(!world){if(OUT.ready)outTick(dt,now);return}
-  setFov(innerWidth<innerHeight?88:(isTouch?75:70));if(camera.far>150){camera.far=80;camera.updateProjectionMatrix()}
+  setFov(interiorFov());if(camera.far>150){camera.far=80;camera.updateProjectionMatrix()}
   const frozen=overlayOpen();
   if(hintOn&&!hintModal&&now-hintT>25000)hideHint(true);
   if(!frozen){
@@ -1727,14 +1728,14 @@ function tick(now){
     if(keys.ArrowLeft)P.yaw+=1.9*dt;if(keys.ArrowRight)P.yaw-=1.9*dt;
     if(joy.id!==null){f-=joy.y;s+=joy.x}
     const m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
-    let sp=(keys.ShiftLeft||keys.ShiftRight)?7.2:4.2;if(joy.id!==null&&joy.run)sp=6.4;if(joy.id!==null&&!joy.run)sp=4.4;
+    let sp=(keys.ShiftLeft||keys.ShiftRight)?7.4:4.6;if(joy.id!==null&&joy.run)sp=6.6;if(joy.id!==null&&!joy.run)sp=4.6;
     if(touchMode&&m>0.2&&look.id===null)P.pitch*=Math.max(0,1-dt*1.6);
     const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=-fz,rz=fx;
     const tvx=(fx*f+rx*s)*sp,tvz=(fz*f+rz*s)*sp;
     P.vx+=(tvx-P.vx)*Math.min(1,dt*10);P.vz+=(tvz-P.vz)*Math.min(1,dt*10);
     let nx=P.x+P.vx*dt,nz=P.z+P.vz*dt;[nx,nz]=collide(nx,nz);[nx,nz]=collide(nx,nz);P.x=nx;P.z=nz;
   }
-  const bob=Math.hypot(P.vx,P.vz)>0.3?Math.sin(now/140)*0.025:0;
+  const bob=Math.hypot(P.vx,P.vz)>0.3?Math.sin(now/165)*0.034:0;
   camera.position.set(P.x,EYE+bob,P.z);camera.rotation.set(P.pitch,P.yaw,0);
   updateTextures();
   if((fr++&3)===0){updateFocus();drawMap();
