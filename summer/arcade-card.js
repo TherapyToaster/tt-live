@@ -1,5 +1,5 @@
 /* Toaster Summer: arcade card + overlay player for therapytoaster.com/arcade.
-   Load with one tag: <script src="https://therapytoaster.github.io/tt-live/summer/arcade-card.js"></script>
+   Load with one tag: <script src="https://therapytoaster.github.io/toaster-summer-live/arcade-card.js"></script>
    Inserts the featured card AFTER the Toasty's Prize Floor card (fallbacks: after Crumb Dungeon,
    after Burnt Offerings, after CyberToaster Kart, after Toaster Pit, after Crypt, after Skullz,
    after any .tt-ns, then before .ta-grid) once, re-checks under Squarespace soft navigation,
@@ -14,7 +14,7 @@
 (function(){
 if(window.__ttSummerCard)return;window.__ttSummerCard=1;
 var NAME="Toaster Summer",NAME_UP="TOASTER SUMMER";
-var LIVE="https://therapytoaster.github.io/tt-live/summer/";
+var LIVE="https://therapytoaster.github.io/toaster-summer-live/";
 var ART_V="001";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
