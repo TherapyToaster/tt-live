@@ -76,7 +76,7 @@ function insert(){
   showStyle();
   var root=document.getElementById("tt-arc");if(!root)return;
   var existing=root.querySelector("[data-tagwall-card]");
-  if(existing){place(existing,root);return}
+  if(existing){place(existing,root);preview(existing);return}
   var a=anchor(root);if(!a)return;
   var d=document.createElement("div");
   d.className="tt-ns";
@@ -84,6 +84,25 @@ function insert(){
   d.setAttribute("aria-label","Featured game: "+NAME);
   d.innerHTML=CARD;
   a.parent.insertBefore(d,a.ref);
+  preview(d);
+}
+
+/* Animated preview: sprays "MR. TOASTY" on the card (tag-preview.js, canvas, lazy-loaded, reduced-motion = still tag).
+   The still thumbnail stays as the background, so if the script can't load the card just looks as before. */
+var PREV_V="001",prevQ=null;
+function loadPrev(cb){
+  if(window.TTTagPreview)return cb();
+  if(prevQ){prevQ.push(cb);return}
+  prevQ=[cb];
+  var s=document.createElement("script");s.src=U+"tag-preview.js?v="+PREV_V;s.async=true;
+  s.onload=function(){var q=prevQ;prevQ=null;q.forEach(function(f){f()})};
+  s.onerror=function(){prevQ=null};
+  (document.head||document.documentElement).appendChild(s);
+}
+function preview(card){
+  var b=card&&card.querySelector(".tt-ns-shot");if(!b||b.getAttribute("data-tw-prev"))return;
+  b.setAttribute("data-tw-prev","1");
+  loadPrev(function(){try{window.TTTagPreview.mount(b)}catch(e){}});
 }
 
 function close(){
