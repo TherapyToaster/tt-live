@@ -19,7 +19,7 @@
 if(window.__ttCardClips)return;window.__ttCardClips=2;
 var CARDS=[["sk","skullz","arcade-clip-v2"],["crypt","crypt","arcade-clip-v2"],["pit","toaster-pit","arcade-clip-v2"],["kart","kart","arcade-clip"],
  ["bo","burnt-offerings","arcade-clip"],["crumb","crumb-dungeon","arcade-clip"],["pf","prize-floor","arcade-clip-v2"],["summer","summer","arcade-clip"],
- ["tb","toasty-bros","arcade-clip-v2"]];
+ ["tb","toasty-bros","arcade-clip-v2"],["tsth","toast-survivors","arcade-clip"]];
 var LIVE="https://therapytoaster.github.io/tt-live/";
 var me=document.currentScript&&document.currentScript.src||"";
 var ROOT=(me.match(/^(.*\/)arcade\/card-clips-v2\.js/)||[0,LIVE])[1];
