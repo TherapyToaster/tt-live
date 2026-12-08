@@ -11,7 +11,7 @@
 if(window.__ttBoCard)return;window.__ttBoCard=1;
 var NAME="Burnt Offerings",NAME_UP="BURNT OFFERINGS";
 var LIVE="https://therapytoaster.github.io/burnt-offerings/";
-var ART_V="010";
+var ART_V="011";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
   if(s){var u=s.replace(/arcade-card\.js(?:\?.*)?$/i,"");if(u)return u}
