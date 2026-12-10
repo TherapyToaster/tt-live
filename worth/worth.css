@@ -1,8 +1,10 @@
-/* tt-worth v1: Therapy Toaster "What's your Twitter account worth?" — scoped to #ttworth-root */
+/* tt-worth v1: Therapy Toaster "What's your Twitter account worth?" - scoped to #ttworth-root */
 #ttworth-root{--y:#FFD400;--k:#000;--r:#ff3b3b;--m:#ff00c8;--c:#00e5ff;--g:#1a1a1a;
   background:#000;color:#fff;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;
   max-width:1100px;margin:0 auto;padding:28px 18px 40px;box-sizing:border-box;position:relative;overflow:hidden;
   border:2px solid var(--y);line-height:1.45;text-align:left}
+#ttworth-root :where(p,h1,h2,h3,a,button,input,label,li,ol,table,tbody,tr,td,span,small,b,div,section,img){font-family:inherit;letter-spacing:normal;text-transform:none;line-height:inherit;font-size:inherit;font-weight:inherit;box-shadow:none;border-radius:0;text-decoration:none}
+#ttworth-root :where(button,input){-webkit-appearance:none;appearance:none}
 #ttworth-root *,#ttworth-root *::before,#ttworth-root *::after{box-sizing:border-box}
 #ttworth-root::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
   background:repeating-linear-gradient(0deg,rgba(255,212,0,.05) 0 1px,transparent 1px 3px)}
@@ -12,11 +14,11 @@
 #ttworth-root .ttw-title{font-family:Impact,"Arial Black",system-ui,sans-serif;color:var(--y);text-transform:uppercase;
   font-size:clamp(34px,7vw,74px);line-height:.95;margin:0 0 6px;letter-spacing:.01em;position:relative;
   text-shadow:3px 0 var(--m),-3px 0 var(--c)}
-#ttworth-root .ttw-title span{display:block;color:#fff;font-size:.55em;margin-top:8px;text-shadow:2px 0 var(--m),-2px 0 var(--c)}
+#ttworth-root .ttw-title span{display:block;text-transform:uppercase;color:#fff;font-size:.55em;margin-top:8px;text-shadow:2px 0 var(--m),-2px 0 var(--c)}
 #ttworth-root .ttw-glitch{animation:ttwg 3.2s infinite steps(1)}
 @keyframes ttwg{0%,92%,100%{transform:none;clip-path:none}93%{transform:translate(-4px,1px);clip-path:inset(10% 0 55% 0)}
   95%{transform:translate(4px,-1px);clip-path:inset(60% 0 8% 0)}97%{transform:translate(-2px,0)}}
-@media (prefers-reduced-motion:reduce){.ttw-glitch{animation:none}}
+@media (prefers-reduced-motion:reduce){#ttworth-root .ttw-glitch{animation:none}}
 #ttworth-root .ttw-lede{color:#ddd;max-width:640px;margin:14px 0 22px;font-size:15px}
 #ttworth-root .ttw-form{display:flex;gap:10px;flex-wrap:wrap;max-width:640px}
 #ttworth-root .ttw-in{flex:1 1 240px;display:flex;align-items:center;border:2px solid var(--y);background:#0b0b0b;min-height:52px}
@@ -47,7 +49,7 @@
 #ttworth-root .ttw-total.neg{color:var(--r)}
 #ttworth-root .ttw-roast{color:#fff;font-size:16px;margin:6px 0 16px;border-left:4px solid var(--y);padding-left:10px}
 #ttworth-root .ttw-cols{display:grid;grid-template-columns:1fr;gap:18px}
-@media (min-width:860px){.ttw-cols{grid-template-columns:1.35fr 1fr}}
+@media (min-width:860px){#ttworth-root .ttw-cols{grid-template-columns:1.35fr 1fr}}
 #ttworth-root .ttw-items{width:100%;border-collapse:collapse;font-size:14px}
 #ttworth-root .ttw-items td{padding:8px 6px;border-bottom:1px dashed #333;vertical-align:top}
 #ttworth-root .ttw-items td:last-child{text-align:right;white-space:nowrap;font-weight:700}
@@ -65,7 +67,7 @@
 #ttworth-root .ttw-feat h2{font-family:Impact,"Arial Black",sans-serif;color:var(--y);text-transform:uppercase;font-size:clamp(24px,4vw,34px);margin:0 0 4px;letter-spacing:.02em}
 #ttworth-root .ttw-sub{color:#bbb;font-size:14px;margin:0 0 16px}
 #ttworth-root .ttw-boards{display:grid;grid-template-columns:1fr;gap:16px}
-@media (min-width:760px){.ttw-boards{grid-template-columns:1fr 1fr}}
+@media (min-width:760px){#ttworth-root .ttw-boards{grid-template-columns:1fr 1fr}}
 #ttworth-root .ttw-board{border:2px solid var(--y);padding:14px;background:#060606}
 #ttworth-root .ttw-board.tox{border-color:var(--r)}
 #ttworth-root .ttw-board h3{margin:0 0 10px;font-size:17px;color:#fff}
@@ -80,7 +82,7 @@
 #ttworth-root .ttw-board .v{font-weight:700;color:var(--y);white-space:nowrap}
 #ttworth-root .ttw-board.tox .v{color:var(--r)}
 #ttworth-root .ttw-how{display:grid;grid-template-columns:1fr;gap:12px;margin-top:30px;counter-reset:ttw}
-@media (min-width:760px){.ttw-how{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:760px){#ttworth-root .ttw-how{grid-template-columns:repeat(3,1fr)}}
 #ttworth-root .ttw-how div{border:1px solid #333;padding:14px;font-size:13px;color:#ccc;background:#080808}
 #ttworth-root .ttw-how b{color:var(--y);display:block;margin-bottom:4px;font-size:15px}
 #ttworth-root .ttw-how b::before{counter-increment:ttw;content:counter(ttw) ". "}

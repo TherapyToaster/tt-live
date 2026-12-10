@@ -18,7 +18,7 @@
       return (n < 0 ? '-$' : '$') + s;
     }
     function full(n) { return (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US'); }
-    function num(n) { return n == null ? '—' : Math.round(n).toLocaleString('en-US'); }
+    function num(n) { return n == null ? '\u2014' : Math.round(n).toLocaleString('en-US'); }
 
     root.innerHTML =
       '<p class="ttw-kicker">Therapy Toaster appraisal desk</p>' +
@@ -28,13 +28,13 @@
       '<button class="ttw-btn" type="submit">Appraise</button></form>' +
       '<p class="ttw-msg" aria-live="polite"></p>' +
       '<div class="ttw-card" aria-live="polite"></div>' +
-      '<section class="ttw-feat"><h2>The @TherapyToaster portfolio</h2><p class="ttw-sub">Loading the books…</p><div class="ttw-ex"></div><div class="ttw-boards"></div></section>' +
+      '<section class="ttw-feat"><h2>The @TherapyToaster portfolio</h2><p class="ttw-sub">Loading the books\u2026</p><div class="ttw-ex"></div><div class="ttw-boards"></div></section>' +
       '<div class="ttw-how">' +
       '<div><b>Real numbers only.</b>Followers, following, post count, account age, plus views and engagement on original posts from the last 30 days, viral hits included.</div>' +
       '<div><b>Transparent math.</b>Every dollar has a line item. Big real accounts land in the millions. Dead eggs and follow-farms land below zero.</div>' +
       '<div><b>Roasts hit the stats.</b>Ratios, habits, silence. Never who anyone is.</div></div>' +
       '<p class="ttw-foot">Entertainment only. Not an offer to buy any account. Appraisals use public data from Twitter and are refreshed in the background. Leaderboards only show real computed values for accounts that follow @TherapyToaster. ' +
-      'Built by <a href="https://www.therapytoaster.com" target="_blank" rel="noopener">Therapy Toaster</a> · <a href="https://twitter.com/TherapyToaster" target="_blank" rel="noopener">@TherapyToaster</a></p>';
+      'Built by <a href="https://www.therapytoaster.com" target="_blank" rel="noopener">Therapy Toaster</a> \u00b7 <a href="https://twitter.com/TherapyToaster" target="_blank" rel="noopener">@TherapyToaster</a></p>';
 
     var form = root.querySelector('form'), input = form.querySelector('input'), btn = form.querySelector('button');
     var msg = root.querySelector('.ttw-msg'), card = root.querySelector('.ttw-card');
@@ -60,7 +60,7 @@
         '<div class="ttw-stat"><b>' + num(s.followers) + '</b><span>Followers</span></div>' +
         '<div class="ttw-stat"><b>' + num(s.following) + '</b><span>Following</span></div>' +
         '<div class="ttw-stat"><b>' + num(s.posts) + '</b><span>Posts</span></div>' +
-        '<div class="ttw-stat"><b>' + (s.years != null ? s.years : '—') + '</b><span>Years old</span></div>' +
+        '<div class="ttw-stat"><b>' + (s.years != null ? s.years : '\u2014') + '</b><span>Years old</span></div>' +
         '<div class="ttw-stat"><b>' + num(s.views30) + '</b><span>Views, 30d</span></div>' +
         '<div class="ttw-stat"><b>' + num(s.posts30) + (s.capped ? '+' : '') + '</b><span>Original posts, 30d</span></div>' +
         '</div></div>' +
@@ -78,7 +78,7 @@
       h = String(h || '').trim().replace(/^https?:\/\/(www\.|mobile\.)?(twitter|x)\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '');
       if (!/^[A-Za-z0-9_]{1,15}$/.test(h)) { say('That is not a valid Twitter handle. Letters, numbers and _ only, 15 max.', true); return; }
       input.value = h; btn.disabled = true;
-      say('<span class="ttw-spin"></span>Auditing @' + esc(h) + '…');
+      say('<span class="ttw-spin"></span>Auditing @' + esc(h) + '\u2026');
       fetch(API + '/api/appraise?handle=' + encodeURIComponent(h)).then(function (res) {
         return res.json().catch(function () { return { error: 'bad', message: 'The appraiser coughed up gibberish. Try again.' }; });
       }).then(function (d) {
