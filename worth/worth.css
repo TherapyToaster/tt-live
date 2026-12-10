@@ -91,3 +91,19 @@
 #ttworth-root .ttw-spin{display:inline-block;width:12px;height:12px;border:2px solid var(--y);border-right-color:transparent;border-radius:50%;animation:ttws .7s linear infinite;vertical-align:-1px;margin-right:6px}
 @keyframes ttws{to{transform:rotate(360deg)}}
 @media (max-width:480px){#ttworth-root{padding:20px 12px 30px}#ttworth-root .ttw-card{padding:14px}#ttworth-root .ttw-btn{flex:1 1 100%}#ttworth-root .ttw-stats{grid-template-columns:repeat(2,1fr)}}
+/* v1.5: dark glitch page background on the /worth page only (pages that contain #ttworth-root) */
+html:has(#ttworth-root),body:has(#ttworth-root){background:#000!important}
+body:has(#ttworth-root) :is(#siteWrapper,#page,main,.page-section,.content-wrapper,.section-background,.fluid-engine){background-color:transparent!important}
+body:has(#ttworth-root) .section-border,body:has(#ttworth-root) .section-background{opacity:0!important}
+body:has(#ttworth-root) #page{position:relative;isolation:isolate}
+body:has(#ttworth-root) #page::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+   repeating-linear-gradient(0deg,rgba(255,212,0,.045) 0 1px,transparent 1px 4px),
+   linear-gradient(90deg,rgba(255,212,0,.07) 1px,transparent 1px) 0 0/48px 48px,
+   linear-gradient(0deg,rgba(255,212,0,.07) 1px,transparent 1px) 0 0/48px 48px,
+   radial-gradient(ellipse at 20% 10%,rgba(255,0,200,.16),transparent 55%),
+   radial-gradient(ellipse at 85% 80%,rgba(0,229,255,.14),transparent 55%),
+   radial-gradient(ellipse at 50% 40%,rgba(255,212,0,.10),transparent 60%),#000;
+  animation:ttwbg 7s steps(1) infinite}
+@keyframes ttwbg{0%,92%,100%{transform:none;filter:none}93%{transform:translateX(-6px);filter:hue-rotate(40deg)}95%{transform:translateX(5px)}97%{transform:none;filter:hue-rotate(-30deg)}}
+@media (prefers-reduced-motion:reduce){body:has(#ttworth-root) #page::before{animation:none}}
