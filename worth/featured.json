@@ -1,0 +1,135 @@
+{
+ "updated": "2026-12-10T11:02:44.625Z",
+ "model": "tt-worth-1",
+ "owner": {
+  "handle": "TherapyToaster",
+  "id": "215425902",
+  "followers": 2682,
+  "appraisal": {
+   "handle": "TherapyToaster",
+   "name": "〽️®️Ƭᴏᴀ𝙎ᴛʏ🎭",
+   "id": "215425902",
+   "avatar": "https://pbs.twimg.com/profile_images/2129794743760453632/B5Iancug_200x200.jpg",
+   "total": 6821,
+   "tier": "Penny stock",
+   "roast": "Penny stock with upside. A couple of hits away from a breakout.",
+   "items": [
+    {
+     "kind": "asset",
+     "label": "Follower base",
+     "amount": 2953,
+     "note": "2,682 followers at $1.10 each (ratio-adjusted)"
+    },
+    {
+     "kind": "asset",
+     "label": "Reach, last 30 days",
+     "amount": 939,
+     "note": "62,605 views on original posts"
+    },
+    {
+     "kind": "asset",
+     "label": "Engagement, last 30 days",
+     "amount": 1086,
+     "note": "5,030 likes, 509 reposts, 1,273 replies, 14 quotes"
+    },
+    {
+     "kind": "asset",
+     "label": "Vintage premium",
+     "amount": 1103,
+     "note": "16.1 years on the timeline"
+    },
+    {
+     "kind": "asset",
+     "label": "Post archive",
+     "amount": 590,
+     "note": "21,434 posts on record"
+    },
+    {
+     "kind": "asset",
+     "label": "Listed by others",
+     "amount": 150,
+     "note": "on 10 lists"
+    }
+   ],
+   "stats": {
+    "followers": 2682,
+    "following": 1416,
+    "posts": 21434,
+    "listed": 10,
+    "years": 16.1,
+    "posts30": 96,
+    "views30": 62605,
+    "engagement30": 6826,
+    "viral30": 0,
+    "capped": false
+   },
+   "model": "tt-worth-1"
+  }
+ },
+ "appraised": 200,
+ "fully_audited": 24,
+ "valuable": [
+  {
+   "rank": 1,
+   "handle": "moviiettime",
+   "tier": "Blue-chip account",
+   "value": 138733
+  },
+  {
+   "rank": 2,
+   "handle": "wildalps",
+   "tier": "Blue-chip account",
+   "value": 110726
+  },
+  {
+   "rank": 3,
+   "handle": "SamInkedArt",
+   "tier": "Blue-chip account",
+   "value": 106230
+  },
+  {
+   "rank": 4,
+   "handle": "KungfuHavestyle",
+   "tier": "Blue-chip account",
+   "value": 101712
+  },
+  {
+   "rank": 5,
+   "handle": "random_freaks",
+   "tier": "Solid investment",
+   "value": 99816
+  }
+ ],
+ "toxic": [
+  {
+   "rank": 1,
+   "handle": "JaniaKura73308",
+   "tier": "Toxic liability",
+   "value": -1226
+  },
+  {
+   "rank": 2,
+   "handle": "ItsJakeAgain99",
+   "tier": "Toxic liability",
+   "value": -1161
+  },
+  {
+   "rank": 3,
+   "handle": "HaikelRifk65091",
+   "tier": "Toxic liability",
+   "value": -1049
+  },
+  {
+   "rank": 4,
+   "handle": "Web3Sivan",
+   "tier": "Toxic liability",
+   "value": -918
+  },
+  {
+   "rank": 5,
+   "handle": "BallyhooNow",
+   "tier": "Toxic liability",
+   "value": -788
+  }
+ ]
+}
