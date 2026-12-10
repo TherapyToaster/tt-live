@@ -3,7 +3,7 @@
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
 .v9g,#v9s i{animation:v9g .4s steps(3)}
 @keyframes v9g{50%{filter:drop-shadow(-5px 0 #f22) drop-shadow(5px 0 #0ef);translate:4px}}
-body:has(#v9c){cursor:none}
+body:has(#v9c),body:has(#v9c) *{cursor:none!important}
 #v9c *{position:fixed;left:-3px;top:-3px;pointer-events:none;z-index:2147483647}
 #v9c i{padding:3px;background:#FFD400;opacity:.4}
 #v9c img{width:30px;transition:scale .15s,opacity .15s}
