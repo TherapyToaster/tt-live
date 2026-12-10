@@ -1,0 +1,49 @@
+/* tt-v735: Home "What's your Twitter account worth?" card (#ttw-home). Scoped; loads after the TT48 section. */
+#ttw-home{--y:#FFD400;--r:#ff3b3b;--m:#ff00c8;--c:#00e5ff;position:relative;box-sizing:border-box;max-width:1100px;margin:28px auto 8px;padding:0 14px;color:#fff;font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;text-align:left;line-height:1.4}
+#ttw-home *,#ttw-home *::before,#ttw-home *::after{box-sizing:border-box}
+#ttw-home .tw-bz{position:relative;overflow:hidden;background:#050505;border:4px solid var(--y);border-radius:22px;padding:0 0 20px;box-shadow:-6px 0 0 rgba(255,0,200,.45),6px 0 0 rgba(0,229,255,.4)}
+#ttw-home .tw-bz::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,212,0,.045) 0 1px,transparent 1px 3px)}
+#ttw-home .tw-cs{height:12px;background:repeating-linear-gradient(-45deg,#FFD400 0 14px,#000 14px 28px);border-bottom:3px solid var(--y)}
+#ttw-home .tw-in{position:relative;padding:20px 22px 0}
+#ttw-home .tw-k{margin:0 0 6px;color:var(--y);letter-spacing:.28em;font-size:11px;text-transform:uppercase}
+#ttw-home .tw-h{margin:0;color:var(--y);font:900 clamp(28px,5vw,50px)/1 Anton,Impact,"Arial Black",sans-serif;text-transform:uppercase;letter-spacing:.01em;text-shadow:3px 0 var(--m),-3px 0 var(--c);animation:twg 4s steps(1) infinite}
+#ttw-home .tw-h small{display:block;margin-top:6px;color:#fff;font:900 .5em/1 Anton,Impact,"Arial Black",sans-serif;text-shadow:2px 0 var(--m),-2px 0 var(--c)}
+@keyframes twg{0%,92%,100%{transform:none;clip-path:none}93%{transform:translate(-4px,1px);clip-path:inset(10% 0 55% 0)}95%{transform:translate(4px,-1px);clip-path:inset(60% 0 8% 0)}97%{transform:translate(-2px,0)}}
+@media (prefers-reduced-motion:reduce){#ttw-home .tw-h{animation:none}}
+#ttw-home .tw-form{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 0;max-width:560px}
+#ttw-home .tw-box{flex:1 1 220px;display:flex;align-items:center;min-height:48px;border:2px solid var(--y);background:#0b0b0b}
+#ttw-home .tw-box b{padding:0 4px 0 12px;color:var(--y);font-size:19px}
+#ttw-home .tw-box input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:inherit;font-size:17px;padding:10px 10px 10px 2px;box-shadow:none;margin:0;height:auto}
+#ttw-home .tw-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;background:var(--y);color:#000!important;border:2px solid var(--y);border-radius:0;font:700 14px "Courier New",monospace;letter-spacing:.12em;text-transform:uppercase;text-decoration:none!important;cursor:pointer}
+#ttw-home .tw-btn:hover,#ttw-home .tw-btn:focus-visible{background:#000;color:var(--y)!important}
+#ttw-home .tw-btn[disabled]{opacity:.6;cursor:wait}
+#ttw-home .tw-ghost{background:transparent;color:var(--y)!important}
+#ttw-home .tw-ghost:hover{background:var(--y);color:#000!important}
+#ttw-home .tw-msg{margin:10px 0 0;min-height:1.3em;font-size:13px;color:var(--y)}
+#ttw-home .tw-msg.err{color:var(--r)}
+#ttw-home .tw-msg a{color:#fff;text-decoration:underline}
+#ttw-home .tw-res{position:relative;margin:14px 22px 0;display:grid;grid-template-columns:1fr;gap:16px;border-top:2px dashed rgba(255,212,0,.35);padding-top:16px}
+@media (min-width:820px){#ttw-home .tw-res{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
+#ttw-home .tw-who{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap}
+#ttw-home .tw-av{width:60px;height:60px;border:2px solid var(--y);background:#111;object-fit:cover;flex:none}
+#ttw-home .tw-nm{min-width:0;flex:1 1 150px}
+#ttw-home .tw-nm b{display:block;color:#fff;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ttw-home .tw-nm span{color:var(--y);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ttw-home .tw-tier{margin-left:auto;border:2px solid var(--y);color:var(--y);padding:3px 9px;font-size:11px;letter-spacing:.15em;text-transform:uppercase;text-align:center}
+#ttw-home .tw-tier.neg{border-color:var(--r);color:var(--r)}
+#ttw-home .tw-tot{margin:10px 0 2px;color:var(--y);font:900 clamp(46px,9vw,86px)/1 Anton,Impact,"Arial Black",sans-serif;text-shadow:4px 0 var(--m),-4px 0 var(--c);word-break:break-all}
+#ttw-home .tw-tot.neg{color:var(--r)}
+#ttw-home .tw-roast{margin:6px 0 0;padding-left:10px;border-left:4px solid var(--y);font-size:14px;color:#eee}
+#ttw-home .tw-tbl{width:100%;border-collapse:collapse;font-size:13px;margin:0}
+#ttw-home .tw-tbl td{padding:6px 4px;border-bottom:1px dashed #333;vertical-align:top;background:transparent;color:#ddd;border-left:0;border-right:0;border-top:0}
+#ttw-home .tw-tbl td:last-child{text-align:right;white-space:nowrap;font-weight:700;color:var(--y)}
+#ttw-home .tw-tbl .d td:last-child{color:var(--r)}
+#ttw-home .tw-tbl .n{display:block;color:#888;font-size:11px}
+#ttw-home .tw-tbl .t td{border-top:2px solid var(--y);border-bottom:0;color:#fff;font-size:15px}
+#ttw-home .tw-act{position:relative;display:flex;gap:10px;flex-wrap:wrap;margin:16px 22px 0}
+#ttw-home .tw-act .tw-btn{min-height:44px;font-size:12px}
+#ttw-home .tw-foot{position:relative;margin:12px 22px 0;color:#888;font-size:11px}
+#ttw-home .tw-back{background:none;border:0;color:var(--y);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0;margin-top:8px}
+#ttw-home .tw-spin{display:inline-block;width:11px;height:11px;border:2px solid var(--y);border-right-color:transparent;border-radius:50%;animation:tws .7s linear infinite;vertical-align:-1px;margin-right:6px}
+@keyframes tws{to{transform:rotate(360deg)}}
+@media (max-width:480px){#ttw-home .tw-tier{margin-left:0;flex:1 1 100%}#ttw-home{padding:0 8px;margin-top:20px}#ttw-home .tw-bz{border-width:3px;border-radius:16px}#ttw-home .tw-in{padding:16px 14px 0}#ttw-home .tw-res,#ttw-home .tw-act,#ttw-home .tw-foot{margin-left:14px;margin-right:14px}#ttw-home .tw-btn{flex:1 1 100%}#ttw-home .tw-tier{font-size:10px}}

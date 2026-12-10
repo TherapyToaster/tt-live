@@ -46,7 +46,7 @@
       var rows = (r.items || []).map(function (i) {
         return '<tr class="' + (i.kind === 'debt' ? 'd' : 'a') + '"><td>' + esc(i.label) + '<span class="note">' + esc(i.note) + '</span></td><td>' + (i.amount > 0 ? '+' : '') + full(i.amount) + '</td></tr>';
       }).join('');
-      var shareUrl = location.href.split('#')[0].split('?')[0] + '?h=' + encodeURIComponent(r.handle);
+      var shareUrl = API + '/s/' + encodeURIComponent(r.handle);
       var text = '@' + r.handle + ' is worth ' + full(r.total) + ' (' + r.tier + ') on the Therapy Toaster appraisal desk. What\'s your Twitter account worth?';
       card.innerHTML =
         '<div class="ttw-head">' + (r.avatar ? '<img class="ttw-av" alt="" src="' + esc(r.avatar) + '" referrerpolicy="no-referrer">' : '') +
