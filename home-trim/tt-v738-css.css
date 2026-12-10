@@ -1,0 +1,9 @@
+/* tt-v738 (desktop >=1024px only; this file is loaded with media="(min-width:1024px)"):
+   the top-right "I just beat the case, I'm back" player (.tt-hv, beside the Daily Glitch) moves onto the TOASTY-TV below the Mr. Toasty plate.
+   The TV keeps its portrait clip fully visible (object-fit:contain) over a blurred, muted copy that fills the screen. */
+body.homepage .tt-hv,#tt-dont-row .tt-hv{display:none!important}
+#tt-crt.tt-v738-clip .tt-crt-glass{background:#000}
+#tt-crt.tt-v738-clip #tt-ht-vid{background:transparent!important;object-fit:contain!important;z-index:2}
+#tt-crt.tt-v738-clip .tt-crt-poster{background:transparent!important;object-fit:contain!important;z-index:2}
+#tt-crt .tt-v738-bk{position:absolute;inset:-6%;width:112%;height:112%;object-fit:cover;filter:blur(16px) brightness(.62) saturate(1.35);z-index:1;pointer-events:none;background:#000}
+#tt-crt.tt-v738-clip.tt-tv-stopped .tt-v738-bk{display:none}
