@@ -8,6 +8,7 @@
     if (!root || root.getAttribute('data-ttw-ready')) return;
     root.setAttribute('data-ttw-ready', '1');
     var API = (root.getAttribute('data-api') || 'https://tt-worth.vercel.app').replace(/\/$/, '');
+    var SHARE = (root.getAttribute('data-share') || 'https://worth.therapytoaster.com').replace(/\/$/, '');
     var FEAT = root.getAttribute('data-featured') || base + 'featured.json?v=' + Math.floor(Date.now() / 36e5);
 
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -46,7 +47,7 @@
       var rows = (r.items || []).map(function (i) {
         return '<tr class="' + (i.kind === 'debt' ? 'd' : 'a') + '"><td>' + esc(i.label) + '<span class="note">' + esc(i.note) + '</span></td><td>' + (i.amount > 0 ? '+' : '') + full(i.amount) + '</td></tr>';
       }).join('');
-      var shareUrl = API + '/s/' + encodeURIComponent(r.handle);
+      var shareUrl = SHARE + '/s/' + encodeURIComponent(r.handle);
       var text = '@' + r.handle + ' is worth ' + full(r.total) + ' (' + r.tier + ') on the Therapy Toaster appraisal desk. What\'s your Twitter account worth?';
       card.innerHTML =
         '<div class="ttw-head">' + (r.avatar ? '<img class="ttw-av" alt="" src="' + esc(r.avatar) + '" referrerpolicy="no-referrer">' : '') +

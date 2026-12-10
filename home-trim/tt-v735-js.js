@@ -1,7 +1,7 @@
 /* tt-v735: Home "What's your Twitter account worth?" card. Renders into #ttw-home.
    Default view = static @TherapyToaster snapshot (works without the API). */
 (function(){
-  var B='https://therapytoaster.github.io/tt-live/worth/', API='https://tt-worth.vercel.app', FULL='https://www.therapytoaster.com/worth';
+  var B='https://therapytoaster.github.io/tt-live/worth/', API='https://tt-worth.vercel.app',SHARE='https://worth.therapytoaster.com', FULL='https://www.therapytoaster.com/worth';
   function boot(){
     var R=document.getElementById('ttw-home'); if(!R||R.getAttribute('data-ready'))return; R.setAttribute('data-ready','1');
     function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -16,7 +16,7 @@
     var form=R.querySelector('form'),inp=form.querySelector('input'),btn=form.querySelector('button'),msg=R.querySelector('.tw-msg'),out=R.querySelector('.tw-out'),home=null;
     function say(t,err){msg.className='tw-msg'+(err?' err':'');msg.innerHTML=t}
     function show(r,isHome){
-      var neg=r.total<0, share=API+'/s/'+encodeURIComponent(r.handle);
+      var neg=r.total<0, share=SHARE+'/s/'+encodeURIComponent(r.handle);
       var text='@'+r.handle+' is worth '+usd(r.total)+' ('+r.tier+') on the Therapy Toaster appraisal desk. What\'s your Twitter account worth?';
       var rows=(r.items||[]).map(function(i){return'<tr class="'+(i.kind==='debt'?'d':'a')+'"><td>'+esc(i.label)+'<span class="n">'+esc(i.note)+'</span></td><td>'+(i.amount>0?'+':'')+usd(i.amount)+'</td></tr>'}).join('');
       out.innerHTML='<div class="tw-res"><div><div class="tw-who">'+(r.avatar?'<img class="tw-av" alt="" referrerpolicy="no-referrer" src="'+esc(r.avatar)+'">':'')+
