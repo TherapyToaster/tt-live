@@ -1,0 +1,26 @@
+/* tt-v730: six desktop-only Home upgrades (card tilt+glitch, skull cursor, Twitter grid, hero spotlight, jump menu, game preview).
+   Every rule is inside the desktop gate; nothing applies at phone width. Loaded from home-trim by the tt-v730-css link in the Home code. */
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+.v9g,#v9s i{animation:v9g .4s steps(3)}
+@keyframes v9g{50%{filter:drop-shadow(-5px 0 #f22) drop-shadow(5px 0 #0ef);translate:4px}}
+body:has(#v9c){cursor:none}
+#v9c *{position:fixed;left:-3px;top:-3px;pointer-events:none;z-index:2147483647}
+#v9c i{padding:3px;background:#FFD400;opacity:.4}
+#v9c img{width:30px;transition:scale .15s,opacity .15s}
+#v9c.k img{scale:.6;opacity:.65}
+#tt48 .t4l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#v9s,#v9m a,#ttarcb .ab-stage:hover:after{background:#000;color:#FFD400;font:700 12px monospace;text-decoration:none;border:2px solid;border-radius:9px;box-shadow:-4px 0 #f22,4px 0 #0ef}
+#tt-topwall .tw-img{translate:-15%}
+#v9s{position:absolute;z-index:5;width:340px;overflow:hidden}
+#v9s>*{display:block;padding:9px}
+#v9s b,#v9m .on{background:#FFD400;color:#000}
+#v9s i{height:170px;background:center/cover no-repeat}
+#v9s i.c{background-size:contain}
+#v9s em{font-size:20px;font-style:normal;line-height:1.2}
+#v9m{position:fixed;left:9px;top:60%;z-index:9999;display:grid;gap:6px;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#v9m.on{opacity:1;visibility:visible}
+#v9m a{padding:6px 10px}
+#ttarcb .ab-stage:hover{.is-on .ab-art{animation:v9p 1.6s steps(6) infinite,v9g .5s steps(2) infinite}&:after{content:"\25B6  PLAY";position:absolute;left:42%;top:42%;z-index:9;padding:12px 24px;font-size:28px}}
+@keyframes v9p{50%{transform:scale(1.1) translate(-1%)}}
+}
+@media (prefers-reduced-motion:reduce){#v9s i,.ab-art,.v9g{animation:none!important}}
