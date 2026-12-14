@@ -1,4 +1,10 @@
-/* TT site header: OOK glitch background v6.28
+/* TT site header: OOK glitch background v6.29
+   v6.29: /skullz only — the nav tabs (desktop: the 5-column x 2-row yellow
+   pill grid; mobile: logo + MENU bar) move ABOVE the banner image, directly
+   under the announcement bar. The banner sits under the tabs; the yellow
+   divider line moves to the bottom edge of the tab band. Tab look is
+   unchanged from c6ef378. Scoped to html.tt-site-ook-nft-skullz.
+   Every other page is unchanged.
    v6.28: quieter /town skybox. Far fewer objects (2-3 billboards, one
    small bird flock, an occasional blimp or flying toaster). The day/
    night cycle, sun, and big #FFD400 moon stay. The header sky is a
@@ -932,10 +938,16 @@
     if(nft){
       bc.fillStyle='#000';bc.fillRect(0,0,width,height);
       if(isSkullz()){
-        var ih=drawFitTop(bc,bannerImg,width,height)||height;
-        var g=bc.createRadialGradient(width*.5,ih*.45,ih*.2,width*.5,ih*.45,Math.max(width,ih)*.75);
-        g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.22)');bc.fillStyle=g;bc.fillRect(0,0,width,ih);
-        bc.fillStyle='rgba(0,0,0,.10)';for(y=0;y<ih;y+=3)bc.fillRect(0,y,width,1);
+        /* v6.29: banner sits BELOW the nav band, so draw it at the bottom of the canvas. */
+        var ih,oy=0;
+        if(bannerImg&&bannerImg.naturalWidth){
+          ih=bannerImg.naturalHeight*width/bannerImg.naturalWidth;
+          oy=Math.max(0,height-ih);
+          bc.drawImage(bannerImg,0,oy,width,ih);
+        }else{ih=height;}
+        var g=bc.createRadialGradient(width*.5,oy+ih*.45,ih*.2,width*.5,oy+ih*.45,Math.max(width,ih)*.75);
+        g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.22)');bc.fillStyle=g;bc.fillRect(0,oy,width,ih);
+        bc.fillStyle='rgba(0,0,0,.10)';for(y=oy;y<oy+ih;y+=3)bc.fillRect(0,y,width,1);
       }else{
         drawCover(bc,bannerImg,width,height);
         var g=bc.createRadialGradient(width*.5,height*.45,height*.2,width*.5,height*.45,Math.max(width,height)*.75);
@@ -1010,12 +1022,14 @@
     +H+" #tt-site-ook-ov{background:transparent!important;}"
     +H+" #header{height:auto!important;max-height:none!important;}"
     +H+" #header .header-inner{height:auto!important;max-height:none!important;position:relative!important;}"
-    +H+" #header .header-announcement-bar-wrapper{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;min-height:calc(33.333vw + var(--tt-skullz-nav-h,88px))!important;height:auto!important;max-height:none!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;background-size:100% auto!important;background-position:50% 0!important;background-repeat:no-repeat!important;background-color:#000!important;}"
-    +H+" #header .header-announcement-bar-wrapper::before{content:\"\";display:block;width:100%;padding-top:33.333%;flex:0 0 auto;pointer-events:none;}"
+    +H+" #header .header-announcement-bar-wrapper{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;min-height:calc(33.333vw + var(--tt-skullz-nav-h,88px))!important;height:auto!important;max-height:none!important;padding:0!important;box-sizing:border-box!important;overflow:visible!important;background-size:100% auto!important;background-position:50% 100%!important;background-repeat:no-repeat!important;background-color:#000!important;}"
+    +H+" #header .header-announcement-bar-wrapper::before{content:\"\";display:block;width:100%;padding-top:33.333%;flex:0 0 auto;pointer-events:none;order:2;}"
+    +H+" #header .header-announcement-bar-wrapper>.header-inner{order:1!important;}"
+    +H+" #header .header-announcement-bar-wrapper>.sqs-announcement-bar-dropzone{order:0!important;}"
     +"@media screen and (min-width:768px){"
     +H+" .header-announcement-bar-wrapper{--tt-skullz-nav-h:240px;}"
     +H+" .header-display-desktop{display:flex!important;flex-direction:column!important;width:100%!important;height:auto!important;align-items:stretch!important;}"
-    +H+" .header-display-desktop .header-title-nav-wrapper{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;flex:0 0 auto!important;background:#000!important;border-top:2px solid #FFD400!important;box-shadow:0 -10px 22px rgba(0,0,0,.55);padding:14px 18px 18px!important;box-sizing:border-box!important;}"
+    +H+" .header-display-desktop .header-title-nav-wrapper{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important;flex:0 0 auto!important;background:#000!important;border-bottom:2px solid #FFD400!important;box-shadow:0 10px 22px rgba(0,0,0,.55);padding:14px 18px 18px!important;box-sizing:border-box!important;}"
     +H+" .header-display-desktop .header-title{display:none!important;}"
     +H+" .header-display-desktop .header-nav{flex:1 1 auto!important;width:100%!important;padding:0!important;position:relative!important;}"
     +H+" .header-display-desktop .header-nav-list{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:stretch!important;justify-content:center!important;gap:14px 14px!important;width:100%!important;max-width:none!important;}"
@@ -1048,7 +1062,7 @@
     +"}"
     +"@media screen and (max-width:767px){"
     +H+" .header-announcement-bar-wrapper{--tt-skullz-nav-h:56px;}"
-    +H+" .header-display-mobile{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;box-sizing:border-box!important;background:#000!important;border-top:2px solid #FFD400!important;padding:4px 8px!important;min-height:56px!important;}"
+    +H+" .header-display-mobile{display:flex!important;align-items:center!important;justify-content:space-between!important;width:100%!important;box-sizing:border-box!important;background:#000!important;border-bottom:2px solid #FFD400!important;padding:4px 8px!important;min-height:56px!important;}"
     +"}";
   }
   function size(force){
