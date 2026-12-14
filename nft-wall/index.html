@@ -143,12 +143,12 @@ var used=(ch?ch.offsetHeight:0)+(lg?lg.offsetHeight:0)+(nt?nt.offsetHeight:0)+28
 vp.style.height=Math.max(280,Math.round((window.innerHeight||document.documentElement.clientHeight)-used))+'px';}
 if(STAND){sizeVp();window.addEventListener('resize',function(){sizeVp();if(typeof fit==='function')fit(false);});}
 /* ===== DATA =====
-   Live thumbs + holdings are at tt-live a/26/ (commit f10e334299eca3d061d24ad93b3327b154510e4c). Sprites at a/26s/.
-   Cache-bust with ?c=f10e334. Preview pages may set window.TTWALL_BASE / TTWALL_SPRITE / TTWALL_CB to override. */
-var CB=window.TTWALL_CB||'?c=f10e334';
-var BASE=window.TTWALL_BASE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@f10e334299eca3d061d24ad93b3327b154510e4c/a/26/';
+   Live thumbs + holdings are at tt-live a/27/ (commit 2db8f84da4671975e461cdefc621145b96324c6c). Sprites at a/27s/.
+   Cache-bust with ?c=2db8f84. Preview pages may set window.TTWALL_BASE / TTWALL_SPRITE / TTWALL_CB to override. */
+var CB=window.TTWALL_CB||'?c=2db8f84';
+var BASE=window.TTWALL_BASE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@2db8f84da4671975e461cdefc621145b96324c6c/a/27/';
 if(BASE.slice(-1)!=='/')BASE+='/';
-var SPR=window.TTWALL_SPRITE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@f10e334299eca3d061d24ad93b3327b154510e4c/a/26s/';if(SPR.slice(-1)!=='/')SPR+='/';
+var SPR=window.TTWALL_SPRITE||'https://cdn.jsdelivr.net/gh/TherapyToaster/tt-live@2db8f84da4671975e461cdefc621145b96324c6c/a/27s/';if(SPR.slice(-1)!=='/')SPR+='/';
 var SPC=24,spCell=0,spDead=false,near=false,DPR=Math.min(3,window.devicePixelRatio||1);
 var G={};
 var CS=72,GAP=4,PI=CS+GAP,COLS=36;
