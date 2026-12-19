@@ -159,3 +159,20 @@
 @media (max-width: 768px) and (prefers-reduced-motion: reduce) {
   #tt-mdock-btn, #tt-mdock-tray { transition: none !important; }
 }
+
+/* v2: Nearest Chipotle finder moved off mobile Home and onto mobile Fat Coty's Food Reviews.
+   Mobile Home (<=768px, html.tt-mdock-on): hide the finder completely (it is no longer in the tray).
+   Desktop (>=769px) never gets .tt-mdock-on, so Home desktop keeps its finder unchanged. */
+@media (max-width: 768px) {
+  html.tt-mdock-on #ttcl { display: none !important; }
+}
+/* Mobile /food-reviews (<=768px, html.tt-mdock-food): the finder sits bottom-right as its own pill/card. */
+@media (max-width: 768px) {
+  html.tt-mdock-food #ttcl[data-ttmd-food] {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 9990;
+  }
+  html.tt-mdock-food body.header--menu-open #ttcl,
+  html.tt-mdock-food.ttx-menu-open #ttcl { display: none !important; }
+}
