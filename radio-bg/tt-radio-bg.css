@@ -1,0 +1,37 @@
+/* TT RADIO BG v2 - Toaster Radio (/music) only.
+   Served from https://therapytoaster.github.io/tt-live/radio-bg/tt-radio-bg.css
+   Loaded by tt-radio-bg.js (one Footer Code Injection <script>), which only runs on /music.
+   Every rule is scoped to html.tt-rbg2, which the JS adds only on /music. */
+
+/* Deep black base (replaces the Squarespace light section colour if it ever shows) */
+html.tt-rbg2,
+html.tt-rbg2 body{background:#050507!important}
+html.tt-rbg2 #siteWrapper,
+html.tt-rbg2 #page{background:transparent!important}
+
+/* The /music content section's Squarespace .section-background / .section-border are light (#f4f4f3).
+   Keep them invisible so the backdrop shows through. Footer sections are untouched. */
+html.tt-rbg2 #page .page-section .section-background,
+html.tt-rbg2 #page .page-section .section-border{opacity:0!important}
+
+/* Retire the older in-page backdrop (TT TOASTER RADIO BG v1) while v2 is active */
+html.tt-rbg2 #ttrb-bg{display:none!important}
+
+/* Backdrop layer: fixed, behind all content, never catches clicks.
+   z-index 0 (not -1): on /music the root <html> paints an opaque background, which covers any
+   negative z-index layer placed in body's stacking context. The page content (#siteWrapper) is
+   lifted into its own stacking layer above the backdrop. */
+#tt-rbg2{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -8%,rgba(255,212,0,.17),rgba(255,212,0,0) 62%),
+    radial-gradient(ellipse 55% 45% at 100% 105%,rgba(255,150,30,.10),rgba(255,150,30,0) 65%),
+    radial-gradient(ellipse 45% 40% at 0% 100%,rgba(255,180,40,.07),rgba(255,180,40,0) 65%),
+    #050507}
+#tt-rbg2 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* soft vignette keeps edges deep black and text crisp */
+#tt-rbg2 .tt-rbg2-vig{position:absolute;inset:0;background:radial-gradient(ellipse 95% 85% at 50% 45%,rgba(5,5,7,0) 55%,rgba(5,5,7,.55) 100%)}
+/* faint CRT scanlines, static */
+#tt-rbg2 .tt-rbg2-scan{position:absolute;inset:0;opacity:.40;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,rgba(0,0,0,0) 1px 3px)}
+
+/* Keep page content (and the fixed header inside it) above the z-index:0 backdrop */
+html.tt-rbg2 #siteWrapper{position:relative;z-index:1}

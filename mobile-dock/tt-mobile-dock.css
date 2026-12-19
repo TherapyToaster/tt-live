@@ -1,0 +1,213 @@
+/* TT HOME MOBILE WIDGET DOCK v1 - yellow #FFD400 on black.
+   Only active when <html> has .tt-mdock-on, which tt-mobile-dock.js adds ONLY on Home at <=768px.
+   Desktop (>=769px) never gets the class, so nothing here applies there. */
+@media (max-width: 768px) {
+  html.tt-mdock-on {
+    --ttmd-dock-h: var(--ttx-dock-h, 62px);
+    --ttmd-btn: 46px;
+    --ttmd-gap: 10px;
+  }
+
+  /* launcher pill, bottom-right, sitting just above the phone quick-links dock */
+  #tt-mdock-btn {
+    position: fixed;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--ttmd-dock-h) + var(--ttmd-gap) + env(safe-area-inset-bottom, 0px));
+    z-index: 9996;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: var(--ttmd-btn);
+    min-width: var(--ttmd-btn);
+    margin: 0;
+    padding: 0 14px 0 11px;
+    border: 2px solid #FFD400;
+    border-radius: 999px;
+    background: #000;
+    color: #FFD400;
+    font: 800 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    box-shadow: -2px 0 0 rgba(255, 45, 85, .75), 2px 0 0 rgba(0, 229, 255, .7), 0 6px 18px rgba(0, 0, 0, .65);
+    transition: background .18s ease, color .18s ease, transform .18s ease;
+  }
+  #tt-mdock-btn svg { display: block; width: 24px; height: 22px; flex: none; }
+  #tt-mdock-btn .ttmd-lbl { display: block; }
+  #tt-mdock-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  html.tt-mdock-open #tt-mdock-btn { background: #FFD400; color: #000; }
+  html.tt-mdock-open #tt-mdock-btn svg rect, html.tt-mdock-open #tt-mdock-btn svg path.ttmd-body { fill: #000; }
+  #tt-mdock-btn .ttmd-dot {
+    position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%;
+    background: #4dff7c; border: 2px solid #000; display: none;
+  }
+  #tt-mdock-btn.ttmd-playing .ttmd-dot { display: block; }
+
+  /* tray / sheet above the pill */
+  #tt-mdock-tray {
+    position: fixed;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--ttmd-dock-h) + var(--ttmd-gap) + var(--ttmd-btn) + var(--ttmd-gap) + env(safe-area-inset-bottom, 0px));
+    z-index: 9996;
+    box-sizing: border-box;
+    width: min(340px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-height: calc(100vh - var(--ttmd-dock-h) - var(--ttmd-btn) - 3 * var(--ttmd-gap) - 96px - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - var(--ttmd-dock-h) - var(--ttmd-btn) - 3 * var(--ttmd-gap) - 96px - env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px;
+    background: rgba(0, 0, 0, .96);
+    border: 2px solid #FFD400;
+    border-radius: 16px;
+    box-shadow: -3px 0 0 rgba(255, 45, 85, .6), 3px 0 0 rgba(0, 229, 255, .55), 0 12px 34px rgba(0, 0, 0, .75);
+    color: #FFD400;
+    font: 700 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    display: none;
+    opacity: 0;
+    transform: translateY(10px) scale(.98);
+    transform-origin: 100% 100%;
+    transition: opacity .2s ease, transform .22s ease, display .22s allow-discrete;
+  }
+  html.tt-mdock-open #tt-mdock-tray {
+    display: block;
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    html.tt-mdock-open #tt-mdock-tray { opacity: 0; transform: translateY(10px) scale(.98); }
+  }
+  #tt-mdock-tray .ttmd-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 0 2px 8px; padding: 0 2px 7px;
+    border-bottom: 1px solid rgba(255, 212, 0, .35);
+    letter-spacing: .16em; text-transform: uppercase; font-size: 11px;
+  }
+  #tt-mdock-tray .ttmd-hd span::before { content: "\2605  "; }
+  #tt-mdock-tray .ttmd-list { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  #tt-mdock-tray .ttmd-empty { margin: 4px 2px; opacity: .8; }
+
+  /* rows inside the tray: the real widgets, switched from position:fixed to normal flow */
+  html.tt-mdock-on #tt-mdock-tray #tt-carols-root,
+  html.tt-mdock-on #tt-mdock-tray #ttcl,
+  html.tt-mdock-on #tt-mdock-tray #ttx-chip,
+  html.tt-mdock-on #tt-mdock-tray #ttpa {
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important; right: auto !important; top: auto !important; bottom: auto !important;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    z-index: auto !important;
+    pointer-events: auto !important;
+  }
+  html.tt-mdock-on #tt-mdock-tray #tt-carols-root { display: flex !important; justify-content: stretch; order: 1; }
+  html.tt-mdock-on #tt-mdock-tray #tt-carols-root .ttcr-btn { width: 100%; justify-content: flex-start; min-height: 44px; }
+  html.tt-mdock-on #tt-mdock-tray #tt-carols-root .ttcr-tx { flex: 1 1 auto; text-align: left; }
+
+  html.tt-mdock-on #tt-mdock-tray #ttcl { display: block !important; order: 2; }
+  html.tt-mdock-on #tt-mdock-tray #ttcl .ttcl-wrap { align-items: stretch; }
+  html.tt-mdock-on #tt-mdock-tray #ttcl .ttcl-pill { display: none !important; }
+  /* the card's own minimize button would only collapse it back to the hidden pill */
+  html.tt-mdock-on #tt-mdock-tray #ttcl .ttcl-x { display: none !important; }
+  html.tt-mdock-on #tt-mdock-tray #ttcl .ttcl-card,
+  html.tt-mdock-on #tt-mdock-tray #ttcl.ttcl-closed .ttcl-card { display: block !important; width: 100% !important; }
+
+  html.tt-mdock-on #tt-mdock-tray #ttx-chip { display: flex !important; justify-content: center; flex-wrap: wrap; order: 3; }
+  html.tt-mdock-on #tt-mdock-tray #ttpa { order: 4; }
+
+  /* Toaster Radio mini player: Custom CSS hides #ttmp on Home at <=799px.
+     Inside the mobile tray it is shown again (mobile only), in normal flow. */
+  html.tt-mdock-on body #tt-mdock-tray #ttmp {
+    display: block !important;
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important; right: auto !important; top: auto !important; bottom: auto !important;
+    transform: none !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    order: 0;
+  }
+  html.tt-mdock-on body #tt-mdock-tray #ttmp.min .mp-card { display: grid !important; }
+  html.tt-mdock-on body #tt-mdock-tray #ttmp .mp-mini { display: none !important; }
+  /* minimize is pointless inside the tray */
+  html.tt-mdock-on body #tt-mdock-tray #ttmp .mp-x { display: none !important; }
+
+  /* fallback links, only if the real widget is missing */
+  #tt-mdock-tray .ttmd-link {
+    display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 6px 14px;
+    border: 2px solid #FFD400; border-radius: 999px; background: #000; color: #FFD400 !important;
+    text-decoration: none !important; letter-spacing: .09em; text-transform: uppercase;
+  }
+
+  /* the sleigh is decorative (pointer-events:none) and flies across the header area:
+     let taps pass through it as before; nothing else changes. */
+
+  /* hide launcher + tray while the Squarespace mobile menu is open, like #ttx-dock does */
+  body.header--menu-open #tt-mdock-btn, html.ttx-menu-open #tt-mdock-btn,
+  body.header--menu-open #tt-mdock-tray, html.ttx-menu-open #tt-mdock-tray { display: none !important; }
+
+  /* while the intro video / prank overlay is up, keep the dock out of the way */
+  body:has(#tt-intro:not(.tt-out)) #tt-mdock-btn, body:has(#tt-intro:not(.tt-out)) #tt-mdock-tray,
+  body:has(#tt-prank404.on) #tt-mdock-btn, body:has(#tt-prank404.on) #tt-mdock-tray { visibility: hidden !important; }
+}
+@media (max-width: 768px) and (prefers-reduced-motion: reduce) {
+  #tt-mdock-btn, #tt-mdock-tray { transition: none !important; }
+}
+
+/* v2: Nearest Chipotle finder moved off mobile Home and onto mobile Fat Coty's Food Reviews.
+   Mobile Home (<=768px, html.tt-mdock-on): hide the finder completely (it is no longer in the tray).
+   Desktop (>=769px) never gets .tt-mdock-on, so Home desktop keeps its finder unchanged. */
+@media (max-width: 768px) {
+  html.tt-mdock-on #ttcl { display: none !important; }
+}
+/* Mobile /food-reviews (<=768px, html.tt-mdock-food): the finder sits bottom-right as its own pill/card. */
+@media (max-width: 768px) {
+  html.tt-mdock-food #ttcl[data-ttmd-food] {
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    z-index: 9990;
+  }
+  html.tt-mdock-food body.header--menu-open #ttcl,
+  html.tt-mdock-food.ttx-menu-open #ttcl { display: none !important; }
+}
+
+/* v3: no "Widgets" button / tray on mobile. On mobile Home (<=768px, html.tt-mdock-on) only
+   Toaster Carols (#tt-carols-root) floats, bottom-right, just above the phone quick-links dock
+   (#ttx-dock). Toaster Radio (#ttmp), Shake + tilt (#ttx-chip) and the Chipotle finder (#ttcl)
+   are hidden there. Desktop (>=769px) never gets .tt-mdock-on, so it is unchanged. */
+@media (max-width: 768px) {
+  #tt-mdock-btn, #tt-mdock-tray { display: none !important; }
+
+  html.tt-mdock-on body #ttmp,
+  html.tt-mdock-on body #ttx-chip { display: none !important; }
+
+  html.tt-mdock-on body #tt-carols-root {
+    position: fixed !important;
+    left: auto !important;
+    right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+    top: auto !important;
+    bottom: calc(var(--ttx-dock-h, 64px) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    z-index: 9996 !important;
+  }
+  html.tt-mdock-on body #tt-carols-root .ttcr-btn { max-width: 100%; }
+
+  /* hide Toaster Carols while the Squarespace mobile menu is open, like the other corner widgets */
+  html.tt-mdock-on body.header--menu-open #tt-carols-root,
+  html.tt-mdock-on.ttx-menu-open #tt-carols-root { display: none !important; }
+  /* and while the intro video / prank overlay is up */
+  html.tt-mdock-on body:has(#tt-intro:not(.tt-out)) #tt-carols-root,
+  html.tt-mdock-on body:has(#tt-prank404.on) #tt-carols-root { visibility: hidden !important; }
+}
