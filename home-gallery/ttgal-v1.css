@@ -139,3 +139,14 @@
   #ttgal,#ttgal .gl-go,#ttgal .gl-img,#ttgal .gl-h-l,#ttgal .gl-t,#ttgal .gl-h-r i,#ttgal .gl-bulbs::before,#ttgal .gl-bulbs::after,#ttgal .gl-scan::after{transition:none;animation:none}
   #ttgal:hover,#ttgal:focus-visible{transform:none}
 }
+/* ttgal v1.1 — 4 wings (The Crossroads added). Applied only once ttgal-ticker-v1.js marks the card
+   .gl-4, so the 3-wing markup keeps its 3-column row until the swap. 2x2 on desktop and mobile. */
+#ttgal.gl-4 .gl-wings{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ttgal.gl-4 .gl-w{padding:7px 8px 8px}
+@media (max-width:520px){
+  #ttgal.gl-4 .gl-wings{gap:6px}
+  #ttgal.gl-4 .gl-w{padding:6px 5px 7px}
+  #ttgal.gl-4 .gl-wn{font-size:13px}
+  #ttgal.gl-4 .gl-wc{font-size:9px;letter-spacing:.16em}
+  #ttgal.gl-4 .gl-wp{font-size:9px;letter-spacing:.06em}
+}
