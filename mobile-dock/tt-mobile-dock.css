@@ -176,3 +176,38 @@
   html.tt-mdock-food body.header--menu-open #ttcl,
   html.tt-mdock-food.ttx-menu-open #ttcl { display: none !important; }
 }
+
+/* v3: no "Widgets" button / tray on mobile. On mobile Home (<=768px, html.tt-mdock-on) only
+   Toaster Carols (#tt-carols-root) floats, bottom-right, just above the phone quick-links dock
+   (#ttx-dock). Toaster Radio (#ttmp), Shake + tilt (#ttx-chip) and the Chipotle finder (#ttcl)
+   are hidden there. Desktop (>=769px) never gets .tt-mdock-on, so it is unchanged. */
+@media (max-width: 768px) {
+  #tt-mdock-btn, #tt-mdock-tray { display: none !important; }
+
+  html.tt-mdock-on body #ttmp,
+  html.tt-mdock-on body #ttx-chip { display: none !important; }
+
+  html.tt-mdock-on body #tt-carols-root {
+    position: fixed !important;
+    left: auto !important;
+    right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+    top: auto !important;
+    bottom: calc(var(--ttx-dock-h, 64px) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+    transform: none !important;
+    translate: none !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    z-index: 9996 !important;
+  }
+  html.tt-mdock-on body #tt-carols-root .ttcr-btn { max-width: 100%; }
+
+  /* hide Toaster Carols while the Squarespace mobile menu is open, like the other corner widgets */
+  html.tt-mdock-on body.header--menu-open #tt-carols-root,
+  html.tt-mdock-on.ttx-menu-open #tt-carols-root { display: none !important; }
+  /* and while the intro video / prank overlay is up */
+  html.tt-mdock-on body:has(#tt-intro:not(.tt-out)) #tt-carols-root,
+  html.tt-mdock-on body:has(#tt-prank404.on) #tt-carols-root { visibility: hidden !important; }
+}
