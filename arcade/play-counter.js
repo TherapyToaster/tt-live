@@ -25,7 +25,8 @@
     crumb: "crumb-dungeon",
     pf: "prize-floor",
     summer: "summer",
-    tb: "toasty-bros"
+    tb: "toasty-bros",
+    fs: "flappy-skullz"
   };
 
   var CFG = {

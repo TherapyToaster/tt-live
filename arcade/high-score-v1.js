@@ -22,7 +22,8 @@
     kart: "kart",
     bo: "burnt-offerings",
     crumb: "crumb-dungeon",
-    pf: "prize-floor"
+    pf: "prize-floor",
+    fs: "flappy-skullz"
   };
 
   /* no score to keep: show a dash */
