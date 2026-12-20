@@ -12,7 +12,7 @@
 if(window.__ttFsCard)return;window.__ttFsCard=1;
 var NAME="Flappy Skullz",NAME_UP="FLAPPY SKULLZ";
 var LIVE="https://therapytoaster.github.io/flappy-skullz/";
-var ART_V="1";
+var ART_V="2";
 var U=(function(){
   var s=document.currentScript&&document.currentScript.src;
   if(s){var u=s.replace(/arcade-card\.js(?:\?.*)?$/i,"");if(u)return u}
