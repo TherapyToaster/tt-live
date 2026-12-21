@@ -21,6 +21,17 @@
   var tokens = (T && T.tokens) || TOK;
   var BASE = "https://abacus.jasoncameron.dev", NS = "therapytoaster", CAP = 99999999;
   var key = (prefix + "hiscore-" + slug).slice(0, 64);
+  /* Abacus alias keys: if arcade/games.json is loaded and lists an explicit abacusScoreKey for this
+     game (e.g. toasty-bros -> hiscore-tb, tag-wall -> hiscore-tagwall, toast-survivors -> hiscore-tsth),
+     write to that exact live key. Unknown slugs keep today's "hiscore-" + data-slug key. */
+  function aliasKey(){
+    try {
+      var M = window.__ttArcadeManifest;
+      if (!M || !M.state.loaded || !M.game) return;
+      var g = M.game(slug) || (M.slugForAttr && M.game(M.slugForAttr(slug)));
+      if (g && typeof g.abacusScoreKey === "string" && g.abacusScoreKey) key = (prefix + g.abacusScoreKey).slice(0, 64);
+    } catch(e) {}
+  }
   var best = 0, busy = false, want = 0, record = -1;
 
   function tell(rec, mine){
@@ -41,11 +52,18 @@
   function pump(){
     if (busy || !want) return;
     var score = want; want = 0; busy = true;
+    aliasKey();
     retry(function(){ return call("get"); }).then(function(cur){
       record = Math.max(record, cur);
       if (score <= cur) return cur;
       var tok = tokens[key];
       if (!tok) return cur;
+      var M = window.__ttArcadeManifest;
+      if (M && !prefix) {
+        return M.post({ type: "hiscore", slug: slug, score: score })["catch"](function(){
+          return retry(function(){ return call("set", "?value=" + score + "&token=" + encodeURIComponent(tok)); });
+        }).then(function(v){ record = Math.max(record, v); return v; });
+      }
       return retry(function(){ return call("set", "?value=" + score + "&token=" + encodeURIComponent(tok)); })
         .then(function(v){ record = Math.max(record, v); return v; });
     }).then(function(v){ tell(v, score); }, function(){ best = Math.min(best, score - 1); })
@@ -61,6 +79,18 @@
     } catch(e) {}
   }
   window.__ttHS = submit;
+
+  /* staged v2: load the manifest client so writes can use the batched stats endpoint when configured. */
+  try {
+    if (!window.__ttArcadeManifest && !window.__ttArcadeManifestLoading) {
+      window.__ttArcadeManifestLoading = 1;
+      var msrc = (me && me.src) || "";
+      var mbase = (msrc.match(/^(.*\/)arcade\//) || [0, "https://therapytoaster.github.io/tt-live/"])[1];
+      var mtag = document.createElement("script");
+      mtag.src = mbase + "arcade/games-manifest-v1.js"; mtag.async = true;
+      (document.head || document.documentElement).appendChild(mtag);
+    }
+  } catch(e) {}
 
   if (lsKey) {
     var last = -1;

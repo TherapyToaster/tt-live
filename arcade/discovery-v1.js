@@ -409,8 +409,55 @@
       ((n.matches && n.matches('.tt-ns, .ta-cab, .tt-pc, .tt-hs, #tt-arc')) || (n.querySelector && n.querySelector('.tt-ns, .ta-cab, .tt-pc, .tt-hs')));
   }
 
+  /* staged v2: read spotlight / score metadata from arcade/games.json.
+     Only EXISTING rotation entries are adjusted (spotlight:false -> norot, hasScore:false -> none),
+     so today's daily START HERE order is unchanged. games.json entries missing from GAMES are added
+     only when games.json sets "discoveryAppendNew": true (would change the rotation). */
+  function applyManifest() {
+    try {
+      var M = window.__ttArcadeManifest, gs = M && M.games();
+      if (!gs) return;
+      var byId = {};
+      GAMES.forEach(function (g) { byId[g.id] = g; });
+      gs.forEach(function (m) {
+        if (!m || !m.slug) return;
+        var id = m.discoveryId || m.slug, g = byId[id] || byId[m.slug];
+        /* alias ids: live Abacus key suffixes (tb / tagwall / tsth) also identify the same game */
+        if (!g) { try { var s1 = M.abacusSlug && M.abacusSlug('plays', m.slug), s2 = M.abacusSlug && M.abacusSlug('hiscores', m.slug);
+          g = (s1 && byId[s1]) || (s2 && byId[s2]) || (m.attr && byId[m.attr]) || null; } catch (e2) {} }
+        if (g) {
+          if (m.spotlight === false) g.norot = 1;
+          if (m.hasScore === false) g.none = 1;
+        } else if (M.state.data && M.state.data.discoveryAppendNew === true && m.spotlight !== false) {
+          var ng = { id: m.slug, name: m.title, short: m.short || m.title, hook: m.hook || '' };
+          if (m.kind === 'cabinet') ng.k = m.k || m.slug; else ng.f = m.attr;
+          if (m.clip) ng.clip = m.clipFolder || m.slug;
+          if (m.hasScore === false) ng.none = 1;
+          GAMES.push(ng); byId[m.slug] = ng;
+        }
+      });
+      if (wrap) render();
+    } catch (e) {}
+  }
+  function loadManifest() {
+    try {
+      if (!window.__ttArcadeManifest && !window.__ttArcadeManifestLoading) {
+        window.__ttArcadeManifestLoading = 1;
+        var t = document.createElement('script');
+        t.src = ROOT + 'arcade/games-manifest-v1.js'; t.async = true;
+        (document.head || document.documentElement).appendChild(t);
+      }
+      var n = 0, iv = setInterval(function () {
+        var M = window.__ttArcadeManifest;
+        if (M) { clearInterval(iv); M.ready.then(applyManifest, function () {}); }
+        else if (++n > 80) clearInterval(iv);
+      }, 100);
+    } catch (e) {}
+  }
+
   function start() {
     injectStyle();
+    loadManifest();
     tick();
     try {
       new MutationObserver(function (ms) {

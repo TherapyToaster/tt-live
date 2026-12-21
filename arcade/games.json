@@ -1,7 +1,7 @@
 {
   "version": 1,
   "updated": "2026-12-20",
-  "note": "Single source of truth for /arcade cards, counters, high scores, preview clips and the daily START HERE spotlight. Staged locally on feat/modernize-loaders-arcade; not live.",
+  "note": "Single source of truth for /arcade cards, counters, high scores, preview clips and the daily START HERE spotlight. abacusPlayKey / abacusScoreKey are the exact live Abacus keys (aliases: toasty-bros plays arcade-toasty-bros, score hiscore-tb; tag-wall arcade-tagwall / hiscore-tagwall; toast-survivors arcade-tsth / hiscore-tsth). abacusScoreKey null = no high score.",
   "stats": {
     "endpoint": null,
     "fallback": "abacus",
@@ -9,7 +9,7 @@
     "abacusNamespace": "therapytoaster",
     "playsKeyPrefix": "arcade-",
     "hiscoreKeyPrefix": "hiscore-",
-    "note": "endpoint stays null until the Vercel /api/arcade-stats service is deployed and verified; scripts then keep using Abacus."
+    "note": "endpoint stays null: stats keep using Abacus (therapytoaster namespace) with the per-game abacusPlayKey / abacusScoreKey."
   },
   "scoreCap": 99999999,
   "games": [
@@ -25,7 +25,9 @@
       "hasScore": true,
       "spotlight": true,
       "order": 1,
-      "discoveryId": "skullz"
+      "discoveryId": "skullz",
+      "abacusPlayKey": "arcade-skullz",
+      "abacusScoreKey": "hiscore-skullz"
     },
     {
       "slug": "crypt",
@@ -38,7 +40,9 @@
       "clip": "arcade-clip-v2",
       "hasScore": true,
       "spotlight": true,
-      "order": 2
+      "order": 2,
+      "abacusPlayKey": "arcade-crypt",
+      "abacusScoreKey": "hiscore-crypt"
     },
     {
       "slug": "toaster-pit",
@@ -51,7 +55,9 @@
       "clip": "arcade-clip-v2",
       "hasScore": true,
       "spotlight": true,
-      "order": 3
+      "order": 3,
+      "abacusPlayKey": "arcade-toaster-pit",
+      "abacusScoreKey": "hiscore-toaster-pit"
     },
     {
       "slug": "kart",
@@ -64,7 +70,9 @@
       "clip": "arcade-clip",
       "hasScore": false,
       "spotlight": true,
-      "order": 4
+      "order": 4,
+      "abacusPlayKey": "arcade-kart",
+      "abacusScoreKey": null
     },
     {
       "slug": "burnt-offerings",
@@ -77,7 +85,9 @@
       "clip": "arcade-clip-v2",
       "hasScore": true,
       "spotlight": true,
-      "order": 5
+      "order": 5,
+      "abacusPlayKey": "arcade-burnt-offerings",
+      "abacusScoreKey": "hiscore-burnt-offerings"
     },
     {
       "slug": "crumb-dungeon",
@@ -90,7 +100,9 @@
       "clip": "arcade-clip",
       "hasScore": true,
       "spotlight": true,
-      "order": 6
+      "order": 6,
+      "abacusPlayKey": "arcade-crumb-dungeon",
+      "abacusScoreKey": "hiscore-crumb-dungeon"
     },
     {
       "slug": "prize-floor",
@@ -103,7 +115,9 @@
       "clip": "arcade-clip-v2",
       "hasScore": true,
       "spotlight": true,
-      "order": 7
+      "order": 7,
+      "abacusPlayKey": "arcade-prize-floor",
+      "abacusScoreKey": "hiscore-prize-floor"
     },
     {
       "slug": "summer",
@@ -116,7 +130,9 @@
       "clip": "arcade-clip-v2",
       "hasScore": true,
       "spotlight": true,
-      "order": 8
+      "order": 8,
+      "abacusPlayKey": "arcade-summer",
+      "abacusScoreKey": "hiscore-summer"
     },
     {
       "slug": "toasty-bros",
@@ -129,7 +145,9 @@
       "clip": "arcade-clip-v2",
       "hasScore": true,
       "spotlight": true,
-      "order": 9
+      "order": 9,
+      "abacusPlayKey": "arcade-toasty-bros",
+      "abacusScoreKey": "hiscore-tb"
     },
     {
       "slug": "flappy-skullz",
@@ -144,7 +162,9 @@
       "spotlight": true,
       "order": 10,
       "cardCommit": "7de92dd",
-      "note": "Flappy Skullz v0.2 card + refreshed thumbnail (7de92dd). Live /arcade tag still pins a774385."
+      "note": "Flappy Skullz v0.2 card + refreshed thumbnail (7de92dd). Live /arcade tag still pins a774385.",
+      "abacusPlayKey": "arcade-flappy-skullz",
+      "abacusScoreKey": "hiscore-flappy-skullz"
     },
     {
       "slug": "tag-wall",
@@ -157,7 +177,9 @@
       "clip": null,
       "hasScore": true,
       "spotlight": true,
-      "order": 11
+      "order": 11,
+      "abacusPlayKey": "arcade-tagwall",
+      "abacusScoreKey": "hiscore-tagwall"
     },
     {
       "slug": "toast-survivors",
@@ -171,7 +193,9 @@
       "hasScore": true,
       "spotlight": true,
       "order": 12,
-      "clipFolder": "toast-survivors"
+      "clipFolder": "toast-survivors",
+      "abacusPlayKey": "arcade-tsth",
+      "abacusScoreKey": "hiscore-tsth"
     },
     {
       "slug": "stickdeath",
@@ -185,7 +209,9 @@
       "clip": null,
       "hasScore": false,
       "spotlight": false,
-      "order": 13
+      "order": 13,
+      "abacusPlayKey": "arcade-stickdeath",
+      "abacusScoreKey": null
     },
     {
       "slug": "mars",
@@ -199,7 +225,9 @@
       "clip": null,
       "hasScore": true,
       "spotlight": true,
-      "order": 14
+      "order": 14,
+      "abacusPlayKey": "arcade-mars",
+      "abacusScoreKey": "hiscore-mars"
     },
     {
       "slug": "feed",
@@ -213,7 +241,9 @@
       "clip": null,
       "hasScore": true,
       "spotlight": true,
-      "order": 15
+      "order": 15,
+      "abacusPlayKey": "arcade-feed",
+      "abacusScoreKey": "hiscore-feed"
     },
     {
       "slug": "bite",
@@ -227,7 +257,9 @@
       "clip": null,
       "hasScore": true,
       "spotlight": true,
-      "order": 16
+      "order": 16,
+      "abacusPlayKey": "arcade-bite",
+      "abacusScoreKey": "hiscore-bite"
     },
     {
       "slug": "tanks",
@@ -241,7 +273,9 @@
       "clip": null,
       "hasScore": true,
       "spotlight": false,
-      "order": 17
+      "order": 17,
+      "abacusPlayKey": "arcade-tanks",
+      "abacusScoreKey": "hiscore-tanks"
     }
   ]
 }

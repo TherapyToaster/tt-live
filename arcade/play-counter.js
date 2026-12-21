@@ -39,6 +39,37 @@
   };
 
   var me = document.currentScript;
+  var MANIFEST_SRC = (me && me.src) || "";
+
+  /* staged v2: load arcade/games-manifest-v1.js (games.json + optional batched stats endpoint). */
+  function loadManifest(){
+    try {
+      if (window.__ttArcadeManifest) return window.__ttArcadeManifest.ready;
+      if (!window.__ttArcadeManifestLoading) {
+        window.__ttArcadeManifestLoading = 1;
+        var ms = document.createElement("script");
+        var base = "https://therapytoaster.github.io/tt-live/";
+        try { var cs = MANIFEST_SRC; var mm = cs && cs.match(/^(.*\/)arcade\//); if (mm) base = mm[1]; } catch(e) {}
+        ms.src = base + "arcade/games-manifest-v1.js"; ms.async = true;
+        (document.head || document.documentElement).appendChild(ms);
+      }
+    } catch(e) {}
+    return new Promise(function(res){
+      var n = 0, t = setInterval(function(){
+        if (window.__ttArcadeManifest) { clearInterval(t); window.__ttArcadeManifest.ready.then(res, res); }
+        else if (++n > 80) { clearInterval(t); res(null); }
+      }, 100);
+    });
+  }
+  function manifestMergeAttrs(map){
+    try {
+      var M = window.__ttArcadeManifest; if (!M || !M.state.loaded) return;
+      /* map card attr -> the LIVE Abacus key suffix (aliases: tb stays "tb" for high scores,
+         tagwall / tsth stay "tagwall" / "tsth"), never the canonical manifest slug. */
+      var ba = M.state.byAttrPlays || {};
+      for (var a in ba) if (Object.prototype.hasOwnProperty.call(ba, a) && a.indexOf("k:") !== 0 && !map[a]) map[a] = ba[a];
+    } catch(e) {}
+  }
   var prefix = "";
   try {
     if (window.__ttPlayCounterPrefix != null) prefix = String(window.__ttPlayCounterPrefix);
@@ -153,6 +184,12 @@
   }
 
   function keyFor(slug){
+    /* prefer the exact live Abacus key from arcade/games.json (abacusPlayKey / abacusScoreKey) */
+    try {
+      var M = window.__ttArcadeManifest;
+      var ak = M && M.state.loaded && M.abacusKey && M.abacusKey("plays", slug);
+      if (ak) return (prefix + ak).slice(0, 64);
+    } catch(e) {}
     return (prefix + CFG.keyHead + slug).slice(0, 64);
   }
 
@@ -196,15 +233,27 @@
       });
   }
   function delay(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
-  function getCount(key){
+  function slugFromKey(key){ var h = prefix + CFG.keyHead; return key.indexOf(h) === 0 ? key.slice(h.length) : key; }
+  function abacusGet(key){
     return req("get", key).catch(function(){
       return delay(600).then(function(){ return req("get", key); });
     });
   }
-  function hitCount(key){
+  function abacusHit(key){
     return req("hit", key).catch(function(){
       return delay(600).then(function(){ return req("hit", key); });
     });
+  }
+
+  function getCount(key){
+    var M = window.__ttArcadeManifest;
+    if (M && !testMode) return M.getStat("plays", slugFromKey(key))["catch"](function(){ return abacusGet(key); });
+    return abacusGet(key);
+  }
+  function hitCount(key){
+    var M = window.__ttArcadeManifest;
+    if (M && !testMode) return M.post({ type: "play", slug: slugFromKey(key) })["catch"](function(){ return abacusHit(key); });
+    return abacusHit(key);
   }
 
   function digits(n){
@@ -398,7 +447,7 @@
 
   function start(){
     injectStyle();
-    scan();
+    loadManifest().then(function(){ manifestMergeAttrs(ATTR_SLUG); scan(); }, function(){ scan(); });
     if (!window.__ttPlayCounterClick) {
       window.__ttPlayCounterClick = 1;
       document.addEventListener("click", onClick, true);

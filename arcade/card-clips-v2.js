@@ -78,6 +78,26 @@ function scan(){
 }
 var queued=0;
 function later(){if(queued)return;queued=1;(window.requestAnimationFrame||setTimeout)(function(){queued=0;scan()})}
+/* staged v2: merge clip metadata from arcade/games.json (entries with attr + clip). Built-in CARDS stay as fallback. */
+(function(){
+ try{
+  if(!window.__ttArcadeManifest&&!window.__ttArcadeManifestLoading){window.__ttArcadeManifestLoading=1;var t=document.createElement("script");t.src=ROOT+"arcade/games-manifest-v1.js";t.async=true;(document.head||document.documentElement).appendChild(t)}
+  var n=0,iv=setInterval(function(){
+   var M=window.__ttArcadeManifest;
+   if(M){clearInterval(iv);M.ready.then(function(){
+    try{var gs=M.games();if(!gs)return;var have={},added=0;
+     for(var i=0;i<CARDS.length;i++)have[CARDS[i][0]]=1;
+     gs.forEach(function(g){if(!g||!g.attr||!g.clip)return;var folder=(g.clipFolder||g.slug);BASE[folder]=g.clip;
+      /* alias ids (tagwall / tsth card attrs, live Abacus key suffixes) resolve to the same clip folder */
+      if(g.attr&&!BASE[g.attr])BASE[g.attr]=g.clip;
+      try{var sfx=M.abacusSlug&&(M.abacusSlug("plays",g.slug)||M.abacusSlug("hiscores",g.slug));if(sfx&&!BASE[sfx])BASE[sfx]=g.clip;}catch(e2){}
+      if(!have[g.attr]){CARDS.push([g.attr,folder,g.clip]);have[g.attr]=1;added++}});
+     if(added)later();else scan();
+    }catch(e){}
+   })}else if(++n>80)clearInterval(iv);
+  },100);
+ }catch(e){}
+})();
 document.addEventListener("visibilitychange",function(){
  var vs=document.querySelectorAll("#tt-arc video.tt-clip");
  for(var i=0;i<vs.length;i++){if(document.hidden){try{vs[i].pause()}catch(e){}}else if(vs[i].__vis)go(vs[i])}
