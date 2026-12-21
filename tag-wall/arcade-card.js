@@ -38,6 +38,11 @@ var CARD='<button type="button" class="tt-ns-shot" data-tagwall-play aria-label=
  '<p class="tt-ns-keys">HOLD TO SPRAY &middot; DOUBLE-CLICK FOR A TOAST BURST &middot; PICK A COLOUR + BRUSH &middot; DOWNLOAD YOUR TAG &middot; PHONES: TOUCH TO PAINT</p></div>';
 
 function anchor(root){
+  /* Sit directly under Flappy Skullz when that card is present. Flappy Skullz anchors
+     directly under Toasty Bros, so both scripts must not fight for the slot right after
+     Toasty Bros (that ping-pong re-inserts both cards forever and hangs the page). */
+  var fs=root.querySelector("[data-fs-card]");
+  if(fs)return{parent:fs.parentNode,ref:fs.nextSibling};
   /* Sit under Toaster Summer when that card is present so both scripts
      do not fight for the slot immediately after Prize Floor. */
   var tb=root.querySelector("[data-tb-card]");
