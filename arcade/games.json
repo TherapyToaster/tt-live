@@ -157,7 +157,7 @@
       "url": "https://therapytoaster.github.io/flappy-skullz/",
       "cardScript": "https://therapytoaster.github.io/tt-live/flappy-skullz/arcade-card.js?c=7de92dd",
       "thumb": "https://therapytoaster.github.io/tt-live/flappy-skullz/arcade-thumb.jpg",
-      "clip": null,
+      "clip": "arcade-clip",
       "hasScore": true,
       "spotlight": true,
       "order": 10,
