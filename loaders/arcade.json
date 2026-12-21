@@ -1,1 +1,1 @@
-{ "version": "live-2026-12-20", "html": "loaders/arcade.html", "manifest": "arcade/games.json" }
+{"version": "live-2026-12-21-tanks", "html": "loaders/arcade.html?v=tanks-20261221", "manifest": "arcade/games.json"}
