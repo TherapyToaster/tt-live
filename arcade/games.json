@@ -276,6 +276,38 @@
       "order": 17,
       "abacusPlayKey": "arcade-tanks",
       "abacusScoreKey": "hiscore-tanks"
+    },
+    {
+      "slug": "blister",
+      "attr": "blister",
+      "kind": "featured",
+      "title": "Mr. Toasty's Blister Pack",
+      "url": "https://therapytoaster.github.io/fbm/blister/",
+      "cardScript": "https://therapytoaster.github.io/fbm/blister/arcade-card.js",
+      "thumb": "https://therapytoaster.github.io/fbm/blister/thumb.webp",
+      "clip": null,
+      "hasScore": false,
+      "spotlight": false,
+      "order": 18,
+      "inject": true,
+      "abacusPlayKey": "arcade-blister",
+      "abacusScoreKey": null
+    },
+    {
+      "slug": "beats",
+      "attr": "beats",
+      "kind": "featured",
+      "title": "Mr. Toasty's Beats",
+      "url": "https://therapytoaster.github.io/fbm/beats/",
+      "cardScript": "https://therapytoaster.github.io/fbm/beats/arcade-card.js",
+      "thumb": "https://therapytoaster.github.io/fbm/beats/thumb.webp",
+      "clip": null,
+      "hasScore": false,
+      "spotlight": false,
+      "order": 19,
+      "inject": true,
+      "abacusPlayKey": "arcade-beats",
+      "abacusScoreKey": null
     }
   ]
 }
