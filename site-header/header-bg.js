@@ -983,8 +983,9 @@
     var boxT=box.getBoundingClientRect().top-ir.top-pushPx; /* position without our push */
     if(!(navB>0)||!(boxT>0))return;
     var ih=w/WALL_RATIO,avail=boxT-navB-2*WALL_GAP,push=0,top;
-    if(avail>=ih){top=navB+WALL_GAP+(avail-ih)/2;}
-    else{push=Math.ceil(ih-avail);top=navB+WALL_GAP;}
+    /* v6.30 neon sign: keep the picture pinned just under the menu (no re-centering when there is spare room) */
+    top=navB+WALL_GAP;
+    if(avail<ih){push=Math.ceil(ih-avail);}
     if(Math.abs(push-pushPx)>1){pushPx=push;root.style.setProperty('--tt-wall-push',push+'px');}
     img.style.setProperty('--tt-wall-top',Math.round(top)+'px');
     img.style.setProperty('--tt-wall-w',Math.round(w)+'px');
@@ -3170,3 +3171,88 @@
   if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',boot);else boot();
 })();
 /* /TT BIO CRT */
+
+/* TT HOME HERO NEON v4 =====
+   Home: the #tt-topwall banner picture ("Hello my name is Mr. Toasty" shutter wall, home-wall-v2-*)
+   is replaced by Coty's "THERAPY TOASTER / THERAPY WILL FIND YOU" yellow neon sign
+   (site-header/home-wall-neon-twfy-2400/1200/fill), with a warm yellow neon glow:
+   a brighter "tube boost" copy of the sign (lighten) + a blurred halo copy (screen), both on a slow
+   4.6s hum/pulse. prefers-reduced-motion: static glow. The old #tt-neon tube overlay (masks traced
+   from the old wall) is hidden. The dark scanline veil (.tw-shade) is lightened over the sign only.
+   Desktop >=1024: Daily Glitch (#tt-notice) moves down 130px so the slogan + Daily Glitch clear the
+   3:1 sign; placeWall() keeps the picture pinned just under the menu instead of re-centering it.
+   Home desktop (>=800px): Toaster Radio (#ttmp, minimized = class "min") and Nearest Chipotle
+   (#ttcl, minimized = class "ttcl-closed") START minimized on each Home load so they do not cover
+   the sign. Only classes are changed (no localStorage writes), once per widget per page view, and
+   only after each widget's own script has initialised; clicking their compact button/pill opens
+   them normally. Other pages and mobile are unchanged. */
+(function(){
+  var W=window,D=document;
+  if(W.__ttHomeHeroNeon)return;W.__ttHomeHeroNeon=1;
+  try{if(W.self!==W.top)return;}catch(e){return;}
+  if((W.__ttWallKey||'v2')!=='v2')return; /* wall preview variants 1-4 keep their own picture */
+  var A='https://therapytoaster.github.io/tt-live/site-header/home-wall-neon-twfy-';
+  var V='?v=twfy1';
+  function is(n){return 'image-set(url("'+A+n+'.webp'+V+'") type("image/webp"),url("'+A+n+'.jpg'+V+'") type("image/jpeg"))';}
+  var S='html.tt-site-ook-wall #tt-topwall ';
+  var css=''
+  +S+'.tw-img{background-image:url("'+A+'2400.jpg'+V+'"),url("'+A+'fill.jpg'+V+'")!important;background-image:'+is('2400')+','+is('fill')+'!important;}'
+  +'@media (max-width:767px){'+S+'.tw-img{background-image:url("'+A+'1200.jpg'+V+'"),url("'+A+'fill.jpg'+V+'")!important;background-image:'+is('1200')+','+is('fill')+'!important;}}'
+  +S+'#tt-neon{display:none!important;}'
+  +S+'.tw-img::before,'+S+'.tw-img::after{content:"";position:absolute;left:0;width:var(--tt-wall-w,100%);top:var(--tt-wall-top,50%);aspect-ratio:3/1;pointer-events:none;}'
+  +'@media (max-width:799px){'+S+'.tw-img::before,'+S+'.tw-img::after{top:160px;}}'
+  +S+'.tw-img::before{z-index:4;background:url("'+A+'2400.webp'+V+'") 50% 50%/100% 100% no-repeat;filter:brightness(1.22) saturate(1.55) contrast(1.05);mix-blend-mode:lighten;opacity:.55;animation:tt-hero-neon-hum 4.6s ease-in-out infinite;}'
+  +S+'.tw-img::after{z-index:0;background:url("'+A+'glow-800.webp'+V+'") 50% 50%/100% 100% no-repeat;filter:blur(26px) brightness(1.5) saturate(1.8);mix-blend-mode:screen;opacity:.55;animation:tt-hero-neon-halo 4.6s ease-in-out infinite;}'
+  +'@keyframes tt-hero-neon-hum{0%,100%{opacity:.42}46%{opacity:.72}50%{opacity:.58}54%{opacity:.74}72%{opacity:.5}}'
+  +'@keyframes tt-hero-neon-halo{0%,100%{opacity:.4}46%{opacity:.72}50%{opacity:.56}54%{opacity:.74}72%{opacity:.46}}'
+  +'@media (max-width:767px){'+S+'.tw-img::before{background-image:url("'+A+'1200.webp'+V+'")}'+S+'.tw-img::after{filter:blur(13px) brightness(1.5) saturate(1.8);}}'
+  +'@media (prefers-reduced-motion:reduce){'+S+'.tw-img::before,'+S+'.tw-img::after{animation:none}'+S+'.tw-img::before{opacity:.55}'+S+'.tw-img::after{opacity:.55}}'
+  +S+'.tw-shade{-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-bot,976px),#000 var(--tt-neon-shade-bot,976px),#000 100%);'
+  +'mask-image:linear-gradient(to bottom,#000 0,#000 var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-bot,976px),#000 var(--tt-neon-shade-bot,976px),#000 100%);}'
+  +'@media screen and (min-width:1024px){html.tt-site-ook-wall.tt-topwall body.homepage #tt-vc.tt-vc-on ~ #tt-notice.ttdg-moved.ttdg{margin-top:calc(max(46.875vw, 850px) + 114px)!important;}}';
+  function addCss(){
+    if(D.getElementById('tt-home-hero-neon-css'))return;
+    var s=D.createElement('style');s.id='tt-home-hero-neon-css';s.textContent=css;
+    (D.head||D.documentElement).appendChild(s);
+  }
+  function shadeVars(){
+    var tw=D.getElementById('tt-topwall');if(!tw)return;
+    var im=tw.querySelector('.tw-img');if(!im)return;
+    var bp=getComputedStyle(im).backgroundPosition.split(',')[0].trim().split(/\s+/);
+    var top=parseFloat(bp[bp.length-1]);if(!isFinite(top)||bp[bp.length-1].indexOf('px')<0)return;
+    var h=im.getBoundingClientRect().width/3;
+    tw.style.setProperty('--tt-neon-shade-top',Math.round(top-14)+'px');
+    tw.style.setProperty('--tt-neon-shade-bot',Math.round(top+h+8)+'px');
+  }
+  /* ---- Home desktop: widgets start minimized (classes only) ---- */
+  var mpDone=false,clDone=false,tries=0;
+  function isHome(){var b=D.body;return !!(b&&((' '+b.className+' ').indexOf(' homepage ')>=0||D.getElementById('tt-topwall')));}
+  function desk(){return W.innerWidth>=800;}
+  function widgets(){
+    if(mpDone&&clDone)return true;
+    if(!isHome()||!desk())return false;
+    if(!mpDone){
+      var mp=D.getElementById('ttmp');
+      if(mp&&mp.getAttribute('data-ok')){mp.classList.add('min');mpDone=true;}
+    }
+    if(!clDone){
+      var cl=D.getElementById('ttcl');
+      if(cl&&cl.getAttribute('data-ready')){
+        cl.classList.add('ttcl-closed');
+        var pill=cl.querySelector('.ttcl-pill');if(pill)pill.setAttribute('aria-expanded','false');
+        clDone=true;
+      }
+    }
+    return mpDone&&clDone;
+  }
+  function tick(){
+    addCss();shadeVars();
+    if(!widgets()&&tries++<80)setTimeout(tick,250);
+  }
+  function start(){tick();[500,1500,3000,6000].forEach(function(ms){setTimeout(shadeVars,ms);});}
+  if(D.readyState==='loading')D.addEventListener('DOMContentLoaded',start);else start();
+  W.addEventListener('load',function(){addCss();shadeVars();});
+  W.addEventListener('resize',function(){setTimeout(shadeVars,120);});
+  ['mercury:load','mercury:navigate'].forEach(function(ev){W.addEventListener(ev,function(){setTimeout(start,300);});});
+})();
+/* /TT HOME HERO NEON v4 */
