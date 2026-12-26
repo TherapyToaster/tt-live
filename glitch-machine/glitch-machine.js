@@ -22,20 +22,20 @@
     { label: 'FRIED', k: 1.9 }
   ];
 
-  // Coty's own art, hosted on therapytoaster.github.io (CORS: access-control-allow-origin *).
+  // Coty's own Skull Art, hosted on therapytoaster.github.io (CORS: access-control-allow-origin *).
   var SAMPLES = [
     { name: 'Mr. Toasty Acid Skull', full: 'alt-art/mr-toasty-acid-skull.jpg', thumb: 'alt-art/mr-toasty-acid-skull-thumb.jpg' },
-    { name: 'Mr. Toasty Acid Portrait', full: 'alt-art/mr-toasty-acid-portrait.jpg', thumb: 'alt-art/mr-toasty-acid-portrait-thumb.jpg' },
+    { name: 'Gold & Black Split Skull', full: 'glitch-machine/skulls/gold-black-split-skull.jpg', thumb: 'glitch-machine/skulls/gold-black-split-skull-thumb.jpg' },
     { name: 'Halo X-Eye Skull', full: 'alt-art/halo-x-eye-skull.jpg', thumb: 'alt-art/halo-x-eye-skull-thumb.jpg' },
+    { name: 'The 3 Skullz (Neon Chrome & Crystal)', full: 'glitch-machine/skulls/three-skullz-neon-chrome-crystal.jpg', thumb: 'glitch-machine/skulls/three-skullz-neon-chrome-crystal-thumb.jpg' },
     { name: 'Dripping Skull Crest', full: 'alt-art/dripping-skull-crest.jpg', thumb: 'alt-art/dripping-skull-crest-thumb.jpg' },
-    { name: 'Bubble Gum Hat', full: 'alt-art/bubble-gum-hat.jpg', thumb: 'alt-art/bubble-gum-hat-thumb.jpg' },
-    { name: 'Champagne Splash Portrait', full: 'alt-art/champagne-splash-portrait.jpg', thumb: 'alt-art/champagne-splash-portrait-thumb.jpg' },
-    { name: 'Halo Avatar', full: 'alt-art/halo-avatar.jpg', thumb: 'alt-art/halo-avatar-thumb.jpg' },
-    { name: 'Never Stop', full: 'alt-art/never-stop.jpg', thumb: 'alt-art/never-stop-thumb.jpg' },
-    { name: 'Delta Ape Laser Visor', full: 'alt-art/delta-ape-laser-visor.jpg', thumb: 'alt-art/delta-ape-laser-visor-thumb.jpg' },
-    { name: 'Drive-Thru Headset', full: 'alt-art/drive-thru-headset.jpg', thumb: 'alt-art/drive-thru-headset-thumb.jpg' },
-    { name: 'Vault Runner Bull Bear', full: 'alt-art/vault-runner-bull-bear.jpg', thumb: 'alt-art/vault-runner-bull-bear-thumb.jpg' },
-    { name: 'Ratt Skull Welding Hood', full: 'alt-art/ratt-skull-welding-hood.jpg', thumb: 'alt-art/ratt-skull-welding-hood-thumb.jpg' }
+    { name: 'Golden Splatter: CRT Scanline Skull', full: 'glitch-machine/skulls/golden-splatter-crt-scanline-skull.jpg', thumb: 'glitch-machine/skulls/golden-splatter-crt-scanline-skull-thumb.jpg' },
+    { name: 'Midnight Skull: Mr. Toasty Portrait', full: 'glitch-machine/skulls/midnight-skull-mr-toasty-portrait.jpg', thumb: 'glitch-machine/skulls/midnight-skull-mr-toasty-portrait-thumb.jpg' },
+    { name: 'Neon Pink Skull Signal Tear', full: 'glitch-machine/skulls/neon-pink-skull-signal-tear.jpg', thumb: 'glitch-machine/skulls/neon-pink-skull-signal-tear-thumb.jpg' },
+    { name: 'Toasted: Chrome Cyborg Skull', full: 'glitch-machine/skulls/toasted-chrome-cyborg-skull.jpg', thumb: 'glitch-machine/skulls/toasted-chrome-cyborg-skull-thumb.jpg' },
+    { name: 'Crimson Crystal Skull', full: 'glitch-machine/skulls/crimson-crystal-skull.jpg', thumb: 'glitch-machine/skulls/crimson-crystal-skull-thumb.jpg' },
+    { name: 'Chrome Flame Skull', full: 'glitch-machine/skulls/chrome-flame-skull.jpg', thumb: 'glitch-machine/skulls/chrome-flame-skull-thumb.jpg' },
+    { name: 'Cherry Bomb Skull', full: 'glitch-machine/skulls/cherry-bomb-skull.jpg', thumb: 'glitch-machine/skulls/cherry-bomb-skull-thumb.jpg' }
   ];
   var DEFAULT_SAMPLE = 0;
 
