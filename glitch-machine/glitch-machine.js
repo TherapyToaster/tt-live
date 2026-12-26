@@ -1,0 +1,656 @@
+/* Therapy Toaster Glitch Machine.
+   100% client-side: drop a picture, pick a glitch style, save a looping GIF. Nothing is uploaded.
+   Mounts into #ttgm-root (full page) and/or #ttgm-home (Home widget). No globals. */
+(function () {
+  'use strict';
+
+  var BASE = 'https://therapytoaster.github.io/tt-live/';
+  var FULL_URL = '/glitch-machine';
+  var SIZE = 440;            // square GIF output, px
+  var FRAMES = 8;            // frames per loop
+  var DELAY = 9;             // 1/100 s per frame
+
+  var STYLES = [
+    { id: 'rgb', label: 'RGB TEAR' },
+    { id: 'vhs', label: 'VHS STATIC' },
+    { id: 'corrupt', label: 'CORRUPT' },
+    { id: 'toasted', label: 'TOASTED' }
+  ];
+  var LEVELS = [
+    { label: 'LOW', k: 0.5 },
+    { label: 'MEDIUM', k: 1 },
+    { label: 'FRIED', k: 1.9 }
+  ];
+
+  // Coty's own art, hosted on therapytoaster.github.io (CORS: access-control-allow-origin *).
+  var SAMPLES = [
+    { name: 'Mr. Toasty Acid Skull', full: 'alt-art/mr-toasty-acid-skull.jpg', thumb: 'alt-art/mr-toasty-acid-skull-thumb.jpg' },
+    { name: 'Mr. Toasty Acid Portrait', full: 'alt-art/mr-toasty-acid-portrait.jpg', thumb: 'alt-art/mr-toasty-acid-portrait-thumb.jpg' },
+    { name: 'Halo X-Eye Skull', full: 'alt-art/halo-x-eye-skull.jpg', thumb: 'alt-art/halo-x-eye-skull-thumb.jpg' },
+    { name: 'Dripping Skull Crest', full: 'alt-art/dripping-skull-crest.jpg', thumb: 'alt-art/dripping-skull-crest-thumb.jpg' },
+    { name: 'Bubble Gum Hat', full: 'alt-art/bubble-gum-hat.jpg', thumb: 'alt-art/bubble-gum-hat-thumb.jpg' },
+    { name: 'Champagne Splash Portrait', full: 'alt-art/champagne-splash-portrait.jpg', thumb: 'alt-art/champagne-splash-portrait-thumb.jpg' },
+    { name: 'Halo Avatar', full: 'alt-art/halo-avatar.jpg', thumb: 'alt-art/halo-avatar-thumb.jpg' },
+    { name: 'Never Stop', full: 'alt-art/never-stop.jpg', thumb: 'alt-art/never-stop-thumb.jpg' },
+    { name: 'Delta Ape Laser Visor', full: 'alt-art/delta-ape-laser-visor.jpg', thumb: 'alt-art/delta-ape-laser-visor-thumb.jpg' },
+    { name: 'Drive-Thru Headset', full: 'alt-art/drive-thru-headset.jpg', thumb: 'alt-art/drive-thru-headset-thumb.jpg' },
+    { name: 'Vault Runner Bull Bear', full: 'alt-art/vault-runner-bull-bear.jpg', thumb: 'alt-art/vault-runner-bull-bear-thumb.jpg' },
+    { name: 'Ratt Skull Welding Hood', full: 'alt-art/ratt-skull-welding-hood.jpg', thumb: 'alt-art/ratt-skull-welding-hood-thumb.jpg' }
+  ];
+  var DEFAULT_SAMPLE = 0;
+
+  /* ======================= GIF89a encoder (self-contained) ======================= */
+
+  // Median-cut palette from sampled pixels. Returns array of [r,g,b].
+  function medianCut(data, maxColors, stride) {
+    var px = [];
+    for (var i = 0; i < data.length; i += 4 * stride) px.push([data[i], data[i + 1], data[i + 2]]);
+    if (!px.length) return [[0, 0, 0]];
+    var boxes = [px];
+    function range(box) {
+      var mn = [255, 255, 255], mx = [0, 0, 0];
+      for (var j = 0; j < box.length; j++) for (var c = 0; c < 3; c++) { var v = box[j][c]; if (v < mn[c]) mn[c] = v; if (v > mx[c]) mx[c] = v; }
+      var r = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+      var ch = r[1] > r[0] ? 1 : 0; if (r[2] > r[ch]) ch = 2;
+      return { ch: ch, span: r[ch] };
+    }
+    while (boxes.length < maxColors) {
+      var best = -1, bestScore = 0, bestCh = 0;
+      for (var b = 0; b < boxes.length; b++) {
+        if (boxes[b].length < 2) continue;
+        var rg = range(boxes[b]);
+        var score = rg.span * Math.sqrt(boxes[b].length);
+        if (score > bestScore) { bestScore = score; best = b; bestCh = rg.ch; }
+      }
+      if (best < 0) break;
+      var box = boxes[best], ch = bestCh;
+      box.sort(function (p, q) { return p[ch] - q[ch]; });
+      var mid = box.length >> 1;
+      boxes.splice(best, 1, box.slice(0, mid), box.slice(mid));
+    }
+    return boxes.map(function (bx) {
+      var r = 0, g = 0, bl = 0;
+      for (var j = 0; j < bx.length; j++) { r += bx[j][0]; g += bx[j][1]; bl += bx[j][2]; }
+      var n = bx.length || 1;
+      return [Math.round(r / n), Math.round(g / n), Math.round(bl / n)];
+    });
+  }
+
+  // Map RGBA pixels to palette indices, with a 15-bit cache for speed.
+  function applyPalette(data, pal) {
+    var n = data.length >> 2, out = new Uint8Array(n);
+    var cache = new Int16Array(32768).fill(-1);
+    for (var i = 0, p = 0; i < n; i++, p += 4) {
+      var r = data[p], g = data[p + 1], b = data[p + 2];
+      var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      var idx = cache[key];
+      if (idx < 0) {
+        var bd = Infinity; idx = 0;
+        for (var k = 0; k < pal.length; k++) {
+          var dr = r - pal[k][0], dg = g - pal[k][1], db = b - pal[k][2];
+          var d = dr * dr * 2 + dg * dg * 4 + db * db * 3;
+          if (d < bd) { bd = d; idx = k; if (!d) break; }
+        }
+        cache[key] = idx;
+      }
+      out[i] = idx;
+    }
+    return out;
+  }
+
+  function GifWriter() {
+    this.buf = new Uint8Array(1 << 16); this.len = 0;
+  }
+  GifWriter.prototype.need = function (n) {
+    if (this.len + n <= this.buf.length) return;
+    var size = this.buf.length; while (size < this.len + n) size *= 2;
+    var nb = new Uint8Array(size); nb.set(this.buf.subarray(0, this.len)); this.buf = nb;
+  };
+  GifWriter.prototype.byte = function (b) { this.need(1); this.buf[this.len++] = b & 255; };
+  GifWriter.prototype.short = function (v) { this.byte(v); this.byte(v >> 8); };
+  GifWriter.prototype.str = function (s) { for (var i = 0; i < s.length; i++) this.byte(s.charCodeAt(i)); };
+  GifWriter.prototype.bytes = function () { return this.buf.slice(0, this.len); };
+
+  // LZW-compress palette indices (min code size 8) into GIF sub-blocks.
+  function lzwEncode(indices, w) {
+    var minCode = 8, clear = 1 << minCode, end = clear + 1;
+    var dict = new Map();
+    var codeSize = minCode + 1, next = end + 1;
+    var cur = 0, curBits = 0;
+    var block = new Uint8Array(255), bl = 0;
+    function outByte(b) { block[bl++] = b; if (bl === 255) { w.byte(255); w.need(255); w.buf.set(block, w.len); w.len += 255; bl = 0; } }
+    function emit(code) {
+      cur |= code << curBits; curBits += codeSize;
+      while (curBits >= 8) { outByte(cur & 255); cur >>= 8; curBits -= 8; }
+    }
+    emit(clear);
+    var prefix = indices[0];
+    for (var i = 1; i < indices.length; i++) {
+      var k = indices[i];
+      var key = (prefix << 8) | k;
+      var found = dict.get(key);
+      if (found !== undefined) { prefix = found; continue; }
+      emit(prefix);
+      if (next < 4096) {
+        dict.set(key, next++);
+        if (next > (1 << codeSize) && codeSize < 12) codeSize++;
+      } else {
+        emit(clear); dict.clear(); codeSize = minCode + 1; next = end + 1;
+      }
+      prefix = k;
+    }
+    emit(prefix);
+    emit(end);
+    if (curBits > 0) outByte(cur & 255);
+    if (bl > 0) { w.byte(bl); w.need(bl); w.buf.set(block.subarray(0, bl), w.len); w.len += bl; }
+    w.byte(0);
+  }
+
+  // frames: array of index arrays (same palette). palette: [[r,g,b]...]
+  function encodeGif(frames, width, height, palette, delay) {
+    var w = new GifWriter();
+    var bits = 1; while ((1 << bits) < palette.length) bits++;
+    if (bits < 1) bits = 1;
+    var tableSize = 1 << bits;
+    w.str('GIF89a');
+    w.short(width); w.short(height);
+    w.byte(0x80 | ((bits - 1) << 4) | (bits - 1)); // global table, color resolution, table size
+    w.byte(0); w.byte(0);
+    for (var i = 0; i < tableSize; i++) { var c = palette[i] || [0, 0, 0]; w.byte(c[0]); w.byte(c[1]); w.byte(c[2]); }
+    // Netscape loop forever
+    w.byte(0x21); w.byte(0xFF); w.byte(11); w.str('NETSCAPE2.0'); w.byte(3); w.byte(1); w.short(0); w.byte(0);
+    for (var f = 0; f < frames.length; f++) {
+      w.byte(0x21); w.byte(0xF9); w.byte(4); w.byte(0x04); w.short(delay); w.byte(0); w.byte(0); // GCE, dispose to background-none
+      w.byte(0x2C); w.short(0); w.short(0); w.short(width); w.short(height); w.byte(0);
+      w.byte(8);
+      lzwEncode(frames[f], w);
+    }
+    w.byte(0x3B);
+    return w.bytes();
+  }
+
+  /* ======================= glitch engine ======================= */
+
+  function rng(seed) {
+    return function () {
+      seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  // Shift one channel horizontally by dx (wrapping within the row).
+  function shiftChannel(src, dst, N, ch, dx) {
+    dx = Math.round(dx);
+    for (var y = 0; y < N; y++) {
+      var row = y * N;
+      for (var x = 0; x < N; x++) {
+        var sx = x - dx; if (sx < 0) sx += N; else if (sx >= N) sx -= N;
+        dst[(row + x) * 4 + ch] = src[(row + sx) * 4 + ch];
+      }
+    }
+  }
+
+  // Copy a horizontal band [y0,y1) shifted by dx, wrapping.
+  function shiftBand(buf, N, y0, y1, dx, tmp) {
+    dx = Math.round(dx); if (!dx) return;
+    y0 = clamp(y0, 0, N); y1 = clamp(y1, 0, N);
+    for (var y = y0; y < y1; y++) {
+      var row = y * N * 4;
+      tmp.set(buf.subarray(row, row + N * 4));
+      for (var x = 0; x < N; x++) {
+        var sx = x - dx; sx %= N; if (sx < 0) sx += N;
+        var d = row + x * 4, s = sx * 4;
+        buf[d] = tmp[s]; buf[d + 1] = tmp[s + 1]; buf[d + 2] = tmp[s + 2]; buf[d + 3] = 255;
+      }
+    }
+  }
+
+  function scanlines(buf, N, strength, offset) {
+    for (var y = offset % 3; y < N; y += 3) {
+      var row = y * N * 4;
+      for (var x = 0; x < N; x++) { var p = row + x * 4; buf[p] *= strength; buf[p + 1] *= strength; buf[p + 2] *= strength; }
+    }
+  }
+
+  function noiseBand(buf, N, y0, y1, amount, rnd) {
+    y0 = clamp(y0, 0, N); y1 = clamp(y1, 0, N);
+    for (var y = y0; y < y1; y++) {
+      var row = y * N * 4;
+      for (var x = 0; x < N; x++) {
+        if (rnd() < amount) {
+          var v = rnd() * 255, p = row + x * 4;
+          buf[p] = buf[p] * 0.35 + v * 0.65; buf[p + 1] = buf[p + 1] * 0.35 + v * 0.65; buf[p + 2] = buf[p + 2] * 0.35 + v * 0.65;
+        }
+      }
+    }
+  }
+
+  // Render one glitched frame from the base pixels into out.
+  function glitchFrame(base, out, N, style, k, f, tmp) {
+    var rnd = rng(f * 7919 + style.length * 131 + 17);
+    var t = f / FRAMES;
+    out.set(base);
+
+    if (style === 'rgb') {
+      var off = (3 + 7 * Math.abs(Math.sin(t * Math.PI * 2 + 0.6))) * k + 1;
+      var dir = f % 2 ? 1 : -1;
+      shiftChannel(base, out, N, 0, off * dir);
+      shiftChannel(base, out, N, 2, -off * dir);
+      var slices = Math.round(3 + 3 * k);
+      for (var s = 0; s < slices; s++) {
+        var y0 = Math.floor(rnd() * N), h = Math.floor(4 + rnd() * 26 * k);
+        shiftBand(out, N, y0, y0 + h, (rnd() * 2 - 1) * 40 * k, tmp);
+      }
+      if (f === 3 || f === 6) { // hard tear burst
+        var by = Math.floor(rnd() * N * 0.8);
+        shiftBand(out, N, by, by + Math.floor(18 + 30 * k), (rnd() < 0.5 ? -1 : 1) * 70 * k, tmp);
+      }
+      scanlines(out, N, 0.78, f);
+    }
+
+    else if (style === 'vhs') {
+      // tracking band rolls down the frame
+      var bandY = Math.floor(((t + 0.15) % 1) * (N + 80)) - 40;
+      var bandH = Math.floor(26 + 22 * k);
+      shiftBand(out, N, bandY, bandY + bandH, Math.sin(f * 1.7) * 34 * k + (rnd() * 2 - 1) * 10 * k, tmp);
+      noiseBand(out, N, bandY, bandY + bandH, 0.35, rnd);
+      // horizontal sync jitter: wavy rows
+      var src = new Uint8ClampedArray(out);
+      var amp = 3.5 * k;
+      for (var y = 0; y < N; y++) {
+        var dx = Math.round(Math.sin(y * 0.045 + f * 0.9) * amp + (rnd() < 0.06 * k ? (rnd() * 2 - 1) * 18 * k : 0));
+        if (!dx) continue;
+        var row = y * N * 4;
+        for (var x = 0; x < N; x++) {
+          var sx = (x - dx) % N; if (sx < 0) sx += N;
+          var d = row + x * 4, sp = row + sx * 4;
+          out[d] = src[sp]; out[d + 1] = src[sp + 1]; out[d + 2] = src[sp + 2];
+        }
+      }
+      // chroma bleed
+      var bleed = new Uint8ClampedArray(out);
+      shiftChannel(bleed, out, N, 0, 2 * k);
+      shiftChannel(bleed, out, N, 2, -2 * k);
+      // static noise bands
+      var nb = 1 + Math.round(k);
+      for (var n = 0; n < nb; n++) { var ny = Math.floor(rnd() * N); noiseBand(out, N, ny, ny + Math.floor(3 + rnd() * 10), 0.5, rnd); }
+      // head-switching noise at the bottom
+      noiseBand(out, N, N - Math.floor(6 + 5 * k), N, 0.55, rnd);
+      shiftBand(out, N, N - Math.floor(6 + 5 * k), N, 12 * k, tmp);
+      scanlines(out, N, 0.72, 0);
+    }
+
+    else if (style === 'corrupt') {
+      // blocky datamosh tile shifts
+      var tile = Math.round(N / (k > 1.5 ? 7 : 9));
+      var tiles = Math.round(4 + 6 * k);
+      var snap = new Uint8ClampedArray(out);
+      for (var q = 0; q < tiles; q++) {
+        var tx = Math.floor(rnd() * (N / tile)) * tile, ty = Math.floor(rnd() * (N / tile)) * tile;
+        var ox = Math.round((rnd() * 2 - 1) * tile * 1.2 * k), oy = Math.round((rnd() * 2 - 1) * tile * 0.5 * k);
+        var tw = tile * (rnd() < 0.3 ? 2 : 1);
+        for (var yy = 0; yy < tile; yy++) {
+          var dy = ty + yy; if (dy >= N) break;
+          var sy = clamp(dy - oy, 0, N - 1);
+          for (var xx = 0; xx < tw; xx++) {
+            var dxx = tx + xx; if (dxx >= N) break;
+            var sxx = clamp(dxx - ox, 0, N - 1);
+            var d = (dy * N + dxx) * 4, sp2 = (sy * N + sxx) * 4;
+            out[d] = snap[sp2]; out[d + 1] = snap[sp2 + 1]; out[d + 2] = snap[sp2 + 2];
+          }
+        }
+      }
+      // heavy slice tears
+      var hs = Math.round(2 + 3 * k);
+      for (var h2 = 0; h2 < hs; h2++) {
+        var hy = Math.floor(rnd() * N), hh = Math.floor(8 + rnd() * 40 * k);
+        shiftBand(out, N, hy, hy + hh, (rnd() * 2 - 1) * 90 * k, tmp);
+      }
+      // channel split on torn slices
+      var pre = new Uint8ClampedArray(out);
+      shiftChannel(pre, out, N, 0, (f % 2 ? 1 : -1) * 6 * k);
+      shiftChannel(pre, out, N, 2, (f % 2 ? -1 : 1) * 6 * k);
+      // solarize / invert flash frame
+      if (f === 2 || (k > 1.5 && f === 5)) {
+        for (var p3 = 0; p3 < out.length; p3 += 4) {
+          out[p3] = 255 - out[p3];
+          out[p3 + 1] = out[p3 + 1] > 128 ? 255 - out[p3 + 1] : out[p3 + 1];
+          out[p3 + 2] = 255 - out[p3 + 2];
+        }
+      } else if (f === 6) {
+        for (var p4 = 0; p4 < out.length; p4 += 4) { // posterize crush
+          out[p4] = out[p4] & 0xC0; out[p4 + 1] = out[p4 + 1] & 0xC0; out[p4 + 2] = out[p4 + 2] & 0xE0;
+        }
+      }
+      scanlines(out, N, 0.85, f);
+    }
+
+    else { // toasted
+      // duotone bursts: map luminance to yellow/black, or cyan/magenta, in bands
+      var burst = (f === 1 || f === 4 || f === 6);
+      if (burst) {
+        var bands = 2 + Math.round(k);
+        for (var bb = 0; bb < bands; bb++) {
+          var yb = Math.floor(rnd() * N), hb = Math.floor(14 + rnd() * 60 * k);
+          var mode = bb % 3;
+          for (var y2 = yb; y2 < Math.min(N, yb + hb); y2++) {
+            var row2 = y2 * N * 4;
+            for (var x2 = 0; x2 < N; x2++) {
+              var p5 = row2 + x2 * 4;
+              var L = (out[p5] * 0.299 + out[p5 + 1] * 0.587 + out[p5 + 2] * 0.114) / 255;
+              if (mode === 0) { out[p5] = 255 * L; out[p5 + 1] = 212 * L; out[p5 + 2] = 0; }
+              else if (mode === 1) { out[p5] = 0; out[p5 + 1] = 240 * L; out[p5 + 2] = 255 * L; }
+              else { out[p5] = 255 * L; out[p5 + 1] = 0; out[p5 + 2] = 200 * L; }
+            }
+          }
+        }
+      } else {
+        // subtle warm toast: push toward yellow highlights
+        for (var p6 = 0; p6 < out.length; p6 += 4) {
+          out[p6] = Math.min(255, out[p6] * 1.05 + 4);
+          out[p6 + 2] = out[p6 + 2] * 0.9;
+        }
+      }
+      // slice tearing
+      var ts = Math.round(3 + 3 * k);
+      for (var s3 = 0; s3 < ts; s3++) {
+        var ty2 = Math.floor(rnd() * N), th = Math.floor(5 + rnd() * 30 * k);
+        shiftBand(out, N, ty2, ty2 + th, (rnd() * 2 - 1) * 50 * k, tmp);
+      }
+      // yellow / cyan / magenta channel split
+      var pre2 = new Uint8ClampedArray(out);
+      var sp3 = (2 + 5 * Math.abs(Math.sin(t * Math.PI * 2))) * k;
+      shiftChannel(pre2, out, N, 0, sp3);
+      shiftChannel(pre2, out, N, 2, -sp3 * 0.8);
+      if (f === 5) { var fy = Math.floor(rnd() * N * 0.8); shiftBand(out, N, fy, fy + Math.floor(20 + 26 * k), (rnd() < 0.5 ? -1 : 1) * 80 * k, tmp); }
+      // CRT scanlines
+      scanlines(out, N, 0.7, 0);
+      for (var y3 = 1; y3 < N; y3 += 3) { // slight RGB mask shimmer
+        var row3 = y3 * N * 4;
+        for (var x3 = (f % 3); x3 < N; x3 += 3) { var p7 = row3 + x3 * 4; out[p7 + 1] = Math.min(255, out[p7 + 1] * 1.06); }
+      }
+    }
+    for (var a = 3; a < out.length; a += 4) out[a] = 255;
+  }
+
+  // Therapy Toaster frame: black border, yellow rule, RGB split edges.
+  function drawFrame(buf, N) {
+    var B = Math.round(N * 0.036);          // border thickness
+    function px(x, y, r, g, b) { if (x < 0 || y < 0 || x >= N || y >= N) return; var p = (y * N + x) * 4; buf[p] = r; buf[p + 1] = g; buf[p + 2] = b; buf[p + 3] = 255; }
+    function rect(x0, y0, x1, y1, r, g, b) { for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) px(x, y, r, g, b); }
+    function ring(inset, thick, r, g, b) {
+      rect(inset, inset, N - inset, inset + thick, r, g, b);
+      rect(inset, N - inset - thick, N - inset, N - inset, r, g, b);
+      rect(inset, inset, inset + thick, N - inset, r, g, b);
+      rect(N - inset - thick, inset, N - inset, N - inset, r, g, b);
+    }
+    // black border
+    ring(0, B, 0, 0, 0);
+    // RGB edge split just inside the border
+    ring(B, 2, 0, 240, 255);
+    ring(B + 2, 3, 255, 212, 0);
+    ring(B + 5, 2, 255, 0, 200);
+    // outer yellow hairline
+    ring(1, 2, 255, 212, 0);
+    // corner ticks
+    var L = Math.round(N * 0.09), T = 4;
+    [[0, 0, 1, 1], [N, 0, -1, 1], [0, N, 1, -1], [N, N, -1, -1]].forEach(function (c) {
+      for (var i = 0; i < L; i++) for (var j = 0; j < T; j++) {
+        px(c[0] + c[2] * i - (c[2] < 0 ? 1 : 0), c[1] + c[3] * j - (c[3] < 0 ? 1 : 0), 255, 212, 0);
+        px(c[0] + c[2] * j - (c[2] < 0 ? 1 : 0), c[1] + c[3] * i - (c[3] < 0 ? 1 : 0), 255, 212, 0);
+      }
+    });
+    // glitch notches on the border
+    for (var n = 0; n < 6; n++) {
+      var pos = Math.round(N * (0.15 + n * 0.13));
+      rect(pos, 0, pos + 10, 3, n % 2 ? 0 : 255, n % 2 ? 240 : 40, n % 2 ? 255 : 80);
+      rect(N - 3, pos, N, pos + 10, n % 2 ? 255 : 0, n % 2 ? 40 : 240, n % 2 ? 80 : 255);
+    }
+  }
+
+  function makeCanvas(N) { var c = document.createElement('canvas'); c.width = c.height = N; return c; }
+
+  // Draw source image cover-cropped into an N x N square.
+  function squareBase(pic, N, framed) {
+    var c = makeCanvas(N), x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
+    var inset = framed ? Math.round(N * 0.036) + 7 : 0;
+    var box = N - inset * 2;
+    var pw = pic.width || pic.naturalWidth, ph = pic.height || pic.naturalHeight;
+    var side = Math.min(pw, ph), sx = (pw - side) / 2, sy = (ph - side) / 2;
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(pic, sx, sy, side, side, inset, inset, box, box);
+    return x.getImageData(0, 0, N, N).data;
+  }
+
+  // Build the looping GIF. Returns { blob, ms, frames }.
+  function buildGif(pic, style, level, framed) {
+    var t0 = performance.now();
+    var N = SIZE, k = LEVELS[level].k;
+    var base = squareBase(pic, N, framed);
+    var tmp = new Uint8ClampedArray(N * 4);
+    var rendered = [];
+    for (var f = 0; f < FRAMES; f++) {
+      var out = new Uint8ClampedArray(N * N * 4);
+      glitchFrame(base, out, N, style, k, f, tmp);
+      if (framed) drawFrame(out, N);
+      rendered.push(out);
+    }
+    // palette from frames 0 and the flash frame (2) so inverted colors survive
+    var sampleSrc = new Uint8ClampedArray(rendered[0].length + rendered[2].length);
+    sampleSrc.set(rendered[0], 0); sampleSrc.set(rendered[2], rendered[0].length);
+    var pal = medianCut(sampleSrc, 256, 3);
+    // reserve brand colors
+    [[255, 212, 0], [0, 240, 255], [255, 0, 200], [255, 40, 80], [0, 0, 0], [255, 255, 255]].forEach(function (c) {
+      if (pal.length < 256) pal.push(c);
+    });
+    var idx = rendered.map(function (r) { return applyPalette(r, pal); });
+    var bytes = encodeGif(idx, N, N, pal, DELAY);
+    return { blob: new Blob([bytes], { type: 'image/gif' }), ms: Math.round(performance.now() - t0), frames: FRAMES, first: rendered[0], size: N };
+  }
+
+  /* ======================= image loading ======================= */
+
+  function loadBlob(blob) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () { return loadBlobImg(blob); });
+    }
+    return loadBlobImg(blob);
+  }
+  function loadBlobImg(blob) {
+    return new Promise(function (ok, no) {
+      var u = URL.createObjectURL(blob), im = new Image();
+      im.onload = function () { ok(im); };
+      im.onerror = function () { URL.revokeObjectURL(u); no(new Error('decode')); };
+      im.src = u;
+    });
+  }
+  function loadUrl(url) {
+    return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(loadBlob);
+  }
+
+  /* ======================= UI ======================= */
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  function machineMarkup(uid, home) {
+    var head = home
+      ? '<p class="gm-kicker">Therapy Toaster Glitch Lab</p>' +
+        '<h2 class="gm-h">The Glitch Machine<small>Drop a pic. Fry it. Save the GIF.</small></h2>' +
+        '<p class="gm-sub">Turn any picture into a looping glitch GIF. It all happens in your browser.</p>'
+      : '<p class="gm-panel-h">Fry <b>your</b> picture</p>';
+    return '<div class="gm-card"><div class="gm-stripe" aria-hidden="true"></div><div class="gm-row">' +
+      '<div class="gm-stage" data-stage title="Drop a picture here">' +
+        '<img data-img alt="Glitched looping GIF preview" hidden>' +
+        '<p class="gm-hint" data-hint>Loading Mr. Toasty&hellip;</p>' +
+        '<span class="gm-badge" data-badge hidden></span>' +
+        '<div class="gm-busy" aria-hidden="true"><span>Frying&hellip;</span></div>' +
+      '</div>' +
+      '<div class="gm-panel">' + head +
+        '<div class="gm-btns">' +
+          '<input class="gm-file" id="' + uid + '-file" type="file" accept="image/*" data-file>' +
+          '<label class="gm-btn gm-pick" for="' + uid + '-file">1. Pick a picture</label>' +
+          '<button class="gm-btn gm-opt" type="button" data-style>Style: <b>' + STYLES[3].label + '</b></button>' +
+          '<button class="gm-btn gm-opt" type="button" data-level>Glitch: <b>' + LEVELS[1].label + '</b></button>' +
+          '<button class="gm-btn gm-opt" type="button" data-frame aria-pressed="true">Frame: <b>ON</b></button>' +
+          '<button class="gm-btn gm-save" type="button" data-save disabled>2. Save the GIF</button>' +
+          (home ? '<a class="gm-btn gm-full" href="' + FULL_URL + '">Open full Glitch Machine</a>' : '') +
+        '</div>' +
+        '<p class="gm-msg" data-msg aria-live="polite"></p>' +
+        '<p class="gm-meta" data-meta></p>' +
+        '<p class="gm-foot">Nothing is uploaded. Your picture never leaves this device.</p>' +
+      '</div>' +
+    '</div></div>';
+  }
+
+  function wallMarkup() {
+    return '<section class="gm-wall" aria-label="Try it on Mr. Toasty\'s art"><h2>Try it on Mr. Toasty\'s art<small>Click any piece to load it into the machine.</small></h2>' +
+      '<div class="gm-grid" data-wall>' + SAMPLES.map(function (s, i) {
+        return '<button type="button" class="gm-tile" data-i="' + i + '" aria-label="Glitch ' + esc(s.name) + '">' +
+          '<img src="' + BASE + s.thumb + '" loading="lazy" decoding="async" alt="' + esc(s.name) + ' by Therapy Toaster" width="450" height="450">' +
+          '<span>' + esc(s.name) + '</span></button>';
+      }).join('') + '</div></section>';
+  }
+
+  function mount(root, home) {
+    if (!root || root.getAttribute('data-gm-ready')) return;
+    root.setAttribute('data-gm-ready', '1');
+    var uid = home ? 'ttgm-home' : 'ttgm-full';
+    if (home) {
+      root.innerHTML = machineMarkup(uid, true);
+    } else {
+      root.innerHTML =
+        '<header class="gm-hero"><p class="gm-kicker">Therapy Toaster Glitch Lab</p>' +
+        '<h1 class="gm-title gm-glitch">The Glitch Machine</h1>' +
+        '<p class="gm-tag">Drop a pic. <b>Fry it.</b> Save the GIF.</p>' +
+        '<p class="gm-lede">Turn any photo or art piece into a looping glitch GIF. Pick a style, crank the glitch, add the Therapy Toaster frame, and save it. Everything runs in your browser. Nothing is uploaded.</p></header>' +
+        machineMarkup(uid, false) + wallMarkup() +
+        '<p class="gm-legal">Proudly Veteran-Owned. Glitch Machine by Therapy Toaster.</p>';
+    }
+
+    var q = function (s) { return root.querySelector(s); };
+    var stage = q('[data-stage]'), img = q('[data-img]'), hint = q('[data-hint]'), badge = q('[data-badge]');
+    var file = q('[data-file]'), msg = q('[data-msg]'), meta = q('[data-meta]');
+    var bStyle = q('[data-style]'), bLevel = q('[data-level]'), bFrame = q('[data-frame]'), bSave = q('[data-save]');
+    var wall = q('[data-wall]');
+
+    var state = { pic: null, style: 3, level: 1, framed: true, blob: null, url: '', job: 0, sample: -1, stillUrl: '' };
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function say(t, err) { msg.textContent = t || ''; msg.className = 'gm-msg' + (err ? ' err' : ''); }
+    function refreshLabels() {
+      bStyle.innerHTML = 'Style: <b>' + STYLES[state.style].label + '</b>';
+      bLevel.innerHTML = 'Glitch: <b>' + LEVELS[state.level].label + '</b>';
+      bFrame.innerHTML = 'Frame: <b>' + (state.framed ? 'ON' : 'OFF') + '</b>';
+      bFrame.setAttribute('aria-pressed', state.framed ? 'true' : 'false');
+    }
+    function markWall() {
+      if (!wall) return;
+      wall.querySelectorAll('.gm-tile').forEach(function (t) { t.classList.toggle('on', +t.getAttribute('data-i') === state.sample); });
+    }
+
+    function render() {
+      if (!state.pic) return;
+      var job = ++state.job;
+      stage.classList.add('busy');
+      say('Frying it\u2026');
+      setTimeout(function () {
+        if (job !== state.job) return;
+        try {
+          var res = buildGif(state.pic, STYLES[state.style].id, state.level, state.framed);
+          if (job !== state.job) return;
+          if (state.url) URL.revokeObjectURL(state.url);
+          state.blob = res.blob;
+          state.url = URL.createObjectURL(res.blob);
+          if (reduce) {
+            // show a still frame instead of the animation
+            var c = makeCanvas(res.size), cx = c.getContext('2d');
+            cx.putImageData(new ImageData(new Uint8ClampedArray(res.first), res.size, res.size), 0, 0);
+            img.src = c.toDataURL('image/png');
+          } else {
+            img.src = state.url;
+          }
+          img.hidden = false; hint.hidden = true;
+          badge.hidden = false;
+          badge.textContent = STYLES[state.style].label + ' / ' + LEVELS[state.level].label;
+          bSave.disabled = false;
+          meta.textContent = res.size + '\u00d7' + res.size + ' GIF \u00b7 ' + res.frames + ' frames \u00b7 ' + Math.round(res.blob.size / 1024) + ' KB \u00b7 made in ' + res.ms + ' ms' + (reduce ? ' \u00b7 still preview (reduced motion)' : '');
+          say('Fresh out of the toaster.');
+          root.setAttribute('data-gm-ms', String(res.ms));
+          root.setAttribute('data-gm-style', STYLES[state.style].id);
+        } catch (e) {
+          say('That one wouldn\u2019t fry. Try a different picture.', true);
+        }
+        stage.classList.remove('busy');
+      }, 20);
+    }
+
+    function useFile(f) {
+      if (!f) return;
+      if (!/^image\//.test(f.type || '') && !/\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i.test(f.name || '')) { say('That is not a picture. Try a JPG, PNG, GIF or WebP.', true); return; }
+      say('Loading your picture\u2026');
+      loadBlob(f).then(function (pic) { state.pic = pic; state.sample = -1; markWall(); render(); })
+        .catch(function () { say('Can\u2019t read that one. Try a different picture.', true); });
+    }
+
+    function useSample(i, scroll) {
+      var s = SAMPLES[i]; if (!s) return;
+      say('Loading ' + s.name + '\u2026');
+      loadUrl(BASE + s.full).catch(function () { return loadUrl(BASE + s.thumb); }).then(function (pic) {
+        state.pic = pic; state.sample = i; markWall(); render();
+        if (scroll) {
+          var card = root.querySelector('.gm-card');
+          if (card) card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }
+      }).catch(function () { say('Couldn\u2019t load that art piece. Try picking your own picture.', true); hint.textContent = 'Drop a picture here'; });
+    }
+
+    file.addEventListener('change', function (e) { useFile(e.target.files && e.target.files[0]); e.target.value = ''; });
+    bStyle.addEventListener('click', function () { state.style = (state.style + 1) % STYLES.length; refreshLabels(); render(); });
+    bLevel.addEventListener('click', function () { state.level = (state.level + 1) % LEVELS.length; refreshLabels(); render(); });
+    bFrame.addEventListener('click', function () { state.framed = !state.framed; refreshLabels(); render(); });
+
+    ['dragenter', 'dragover'].forEach(function (ev) { stage.addEventListener(ev, function (e) { e.preventDefault(); stage.classList.add('drag'); }); });
+    ['dragleave', 'dragend'].forEach(function (ev) { stage.addEventListener(ev, function () { stage.classList.remove('drag'); }); });
+    stage.addEventListener('drop', function (e) {
+      e.preventDefault(); stage.classList.remove('drag');
+      var dt = e.dataTransfer; if (dt && dt.files && dt.files[0]) useFile(dt.files[0]);
+    });
+    stage.addEventListener('click', function () { file.click(); });
+
+    bSave.addEventListener('click', function () {
+      if (!state.blob) return;
+      var name = 'therapytoaster-glitch.gif';
+      var f = new File([state.blob], name, { type: 'image/gif' });
+      var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+      if (coarse && navigator.canShare && navigator.canShare({ files: [f] })) {
+        navigator.share({ files: [f], title: 'Therapy Toaster Glitch' }).then(function () { say('Shared.'); })
+          .catch(function (e) { if (e && e.name === 'AbortError') return; download(name); });
+        return;
+      }
+      download(name);
+    });
+    function download(name) {
+      var a = document.createElement('a'); a.href = state.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      say('Saved ' + name + '. On a phone, press and hold the GIF to save it.');
+    }
+
+    if (wall) wall.addEventListener('click', function (e) {
+      var b = e.target.closest('.gm-tile'); if (!b) return;
+      useSample(+b.getAttribute('data-i'), true);
+    });
+
+    refreshLabels();
+    useSample(DEFAULT_SAMPLE, false);
+  }
+
+  function boot() {
+    mount(document.getElementById('ttgm-root'), false);
+    mount(document.getElementById('ttgm-home'), true);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
