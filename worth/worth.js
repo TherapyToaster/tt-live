@@ -42,7 +42,67 @@
 
     function say(t, err) { msg.className = 'ttw-msg' + (err ? ' err' : ''); msg.innerHTML = t; }
 
+    /* @TherapyToaster's own appraisal is shown at 100x the appraised amount, for fun.
+       Render-time only: stored snapshots and the API stay at the true 1x value. */
+    var FUN_HANDLE = 'therapytoaster', FUN_MULT = 100;
+    function tierFor(total){
+      if(total>=1e6)return 'Unicorn territory';
+      if(total>=1e5)return 'Blue-chip account';
+      if(total>=1e4)return 'Solid investment';
+      if(total>=1e3)return 'Penny stock';
+      if(total>=0)return 'Pocket change';
+      if(total>=-500)return 'Financial hazard';
+      return 'Toxic liability';
+    }
+    function roastFor(s){
+      var debts=(s.items||[]).filter(function(i){return i.kind==='debt'}).sort(function(a,b){return a.amount-b.amount});
+      var worst=debts[0]&&debts[0].label, viral=(s.stats&&s.stats.viral30)||0, total=s.total;
+      if(total>=1e6)return viral?'The timeline is a printing press. Viral hits on tap.':'Seven figures of pure reach. The algorithm pays rent here.';
+      if(total>=1e5)return 'Blue-chip. Analysts would call this a strong hold.';
+      if(worst==='Follow-back inflation')return 'Followers were acquired the old-fashioned way: by trade. The market noticed.';
+      if(worst==='Follows way more than follow back')return 'Following column is writing checks the follower column can\'t cash.';
+      if(worst==='Silent for 30 days')return 'Quiet quarter. Dividends are paid in posts, and none were issued.';
+      if(worst==='Posting into the void')return 'High volume, low turnout. The posts go out, the engagement does not come back.';
+      if(worst==='Default egg avatar')return 'Still in the original egg packaging. Collectors are not interested.';
+      if(worst==='Barely ever posted')return 'Asset is mostly an empty lot with a username on it.';
+      if(worst==='Likes everything, posts nothing')return 'Professional liker. Zero content in inventory.';
+      if(total>=1e4)return 'Solid fundamentals. Not flashy, but the numbers hold up.';
+      if(total>=1e3)return 'Penny stock with upside. A couple of hits away from a breakout.';
+      if(total>=0)return 'Technically an asset. Like a gift card with three dollars on it.';
+      return 'Liabilities exceed assets. Filing for timeline bankruptcy.';
+    }
+    /* Scale dollar figures inside a line-item note by FUN_MULT.
+       "N followers at $X each" is recomputed from the boosted line amount / N so rounding stays exact
+       (e.g. $1.53 -> $153.30, matching $432,300 / 2,820). Other $ amounts are multiplied directly. */
+    function boostNote(note,amount){
+      note=String(note==null?'':note);
+      var m=note.match(/^([\d,]+) followers at \$/), followers, dollar=/\$[\d,]+(?:\.\d+)?/;
+      if(m){
+        followers=parseInt(m[1].replace(/,/g,''),10);
+        if(followers>0){
+          var each=(Math.abs(amount)/followers).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+          return note.replace(dollar, String.fromCharCode(36)+each);
+        }
+      }
+      return note.replace(/\$(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?/g,function(_,whole,dec){
+        var n=parseFloat(whole.replace(/,/g,'')+(dec||''))*FUN_MULT, decimals=dec?dec.length-1:0, parts=n.toFixed(decimals).split('.');
+        parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');
+        return String.fromCharCode(36)+parts.join('.');
+      });
+    }
+    function boost(r) {
+      if (!r || String(r.handle || '').replace(/^@/, '').toLowerCase() !== FUN_HANDLE || r.fun100) return r;
+      var o = {}, k;
+      for (k in r) o[k] = r[k];
+      o.total = Math.round((r.total || 0) * FUN_MULT);
+      o.items = (r.items || []).map(function (i) { var c = {}, j; for (j in i) c[j] = i[j]; c.amount = Math.round((i.amount || 0) * FUN_MULT); c.note = boostNote(i.note, c.amount); return c; });
+      o.tier = tierFor(o.total);
+      o.roast = roastFor(o);
+      o.fun100 = true;
+      return o;
+    }
     function render(r) {
+      r = boost(r);
       var neg = r.total < 0, s = r.stats || {};
       var rows = (r.items || []).map(function (i) {
         return '<tr class="' + (i.kind === 'debt' ? 'd' : 'a') + '"><td>' + esc(i.label) + '<span class="note">' + esc(i.note) + '</span></td><td>' + (i.amount > 0 ? '+' : '') + full(i.amount) + '</td></tr>';
@@ -99,7 +159,7 @@
       feat.querySelector('.ttw-sub').textContent = num(f.appraised) + ' of @' + f.owner.handle + '\u2019s ' + num(f.owner.followers) + ' followers appraised';
       var ex = feat.querySelector('.ttw-ex');
       if (f.owner.appraisal) {
-        ex.innerHTML = '<button type="button">@' + esc(f.owner.handle) + '</button> See an example appraisal: <b style="color:#FFD400">' + full(f.owner.appraisal.total) + '</b>';
+        ex.innerHTML = '<button type="button">@' + esc(f.owner.handle) + '</button> See an example appraisal: <b style="color:#FFD400">' + full(boost(f.owner.appraisal).total) + '</b>';
         ex.querySelector('button').onclick = function () { say('Example appraisal from the featured portfolio.'); render(f.owner.appraisal); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
       }
       function board(list, cls, title) {
