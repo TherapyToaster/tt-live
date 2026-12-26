@@ -6,8 +6,8 @@
 body:has(#v9c),body:has(#v9c) *{cursor:none!important}
 #v9c *{position:fixed;left:-3px;top:-3px;pointer-events:none;z-index:2147483647}
 #v9c i{padding:3px;background:#FFD400;opacity:.4}
-#v9c img{width:30px;transition:scale .15s,opacity .15s}
-#v9c.k img{scale:.6;opacity:.65}
+#v9c img{width:30px;transition:width .15s,opacity .15s}
+#v9c.k img{width:18px;left:-1.8px;top:-1.8px;opacity:.65}
 #tt48 .t4l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #v9s,#v9m a,#ttarcb .ab-stage:hover:after{background:#000;color:#FFD400;font:700 12px monospace;text-decoration:none;border:2px solid;border-radius:9px;box-shadow:-4px 0 #f22,4px 0 #0ef}
 #tt-topwall .tw-img{translate:-15%}
