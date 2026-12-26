@@ -23,7 +23,8 @@
   }
   function isXmas(){
     /* Merry Toastmas window, same cutoff as Home: midnight Jan 1, 2027 Eastern */
-    try{return Date.now()<Date.parse('2027-01-01T05:00:00.000Z');}catch(e){return false;}
+    /* Christmas wreath/bulbs removed Dec 26, 2026 at Coty's request */
+    return false;
   }
   function reduced(){
     return !!(W.matchMedia&&W.matchMedia('(prefers-reduced-motion: reduce)').matches);

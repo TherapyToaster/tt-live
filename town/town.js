@@ -8133,7 +8133,7 @@
   (function xmasEdition() {
     const XM_CUT = Date.UTC(2027, 0, 1, 5, 0, 0); /* 2027-01-01 00:00 EST */
     const xp = Q.get("xmas");
-    const XM_ON = xp === "0" ? false : (xp === "1" || Date.now() < XM_CUT);
+    const XM_ON = false; /* Christmas Edition removed Dec 26, 2026 at Coty's request (was date-gated to 2027-01-01 NY) */
     if (!XM_ON) return;
 
     const LAMP_COLS = ["#FFD400", "#ff3b3b", "#00f0ff", "#ff5fa2", "#5dff7a"];
