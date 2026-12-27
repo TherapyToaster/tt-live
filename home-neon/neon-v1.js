@@ -1,4 +1,4 @@
-/*! ttneon v2 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
+/*! ttneon v3 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
    Top neon LED strip, neon section dividers, synthwave road grid + cruising Cybertruck,
    Easter eggs (click the Cybertruck / mini toaster) and a compact Vibe Switcher.
    Loaded by home-xmas/xmas-v3.js (the Home ttxmas-boot tag). Home only: / and /home.
@@ -7,6 +7,8 @@
    Decorative layers are pointer-events:none; only the truck, toaster, switcher and pill links are clickable.
    v2 (Dec 27, 2026): each vibe transforms the whole Home page (ambient backdrop, card neon, headings,
    dividers, LEDs, road + Cybertruck), with a mode-switch pulse and a color-coded switcher pill. Off = stock site.
+   v3 (Dec 27, 2026): chunky top neon LED bar (dark mounting rail, glowing tube, big white-core bulbs, downward wash);
+   the page is pushed down by the bar height so the announcement ticker and nav stay clear. Off removes the spacing.
 */
 (function (W, D) {
   'use strict';
@@ -492,6 +494,83 @@
   '}' +
   '';
   CSS = CSS + CSS2;
+  /* ======================= ttneon v3: chunky top neon LED bar ======================= */
+  var CSS3 = '' +
+  'html.ttneon-on{--ttn-bar:64px}' +
+  /* push the page (announcement ticker + header) down so the bar never covers the ticker, logo or nav */
+  'html.ttneon-on:not([data-ttneon="off"]) #siteWrapper{margin-top:var(--ttn-bar)!important}' +
+  'html.ttneon-on #ttneon-top{height:var(--ttn-bar)!important;overflow:visible!important;pointer-events:none!important;' +
+    'background:linear-gradient(180deg,#2b2b2b 0%,#141414 22%,#070707 60%,#101010 100%)!important;' +
+    'box-sizing:border-box;border-bottom:3px solid #000;box-shadow:inset 0 2px 0 rgba(255,255,255,.14),inset 0 -2px 0 rgba(255,255,255,.05),0 4px 0 rgba(0,0,0,.85),0 10px 26px rgba(0,0,0,.7)!important}' +
+  /* mounting screws on the rail */
+  'html.ttneon-on #ttneon-top:before{content:"";position:absolute;left:0;right:0;top:5px;height:6px;pointer-events:none;' +
+    'background:radial-gradient(circle at 50% 50%,#6a6a6a 0 2px,#1a1a1a 2.6px 3.4px,transparent 3.8px) 0 0/25% 6px repeat-x;background-position:12.5% 0;opacity:.8}' +
+  /* downward neon light wash, 50-80px onto the page */
+  'html.ttneon-on #ttneon-top:after{content:"";position:absolute;left:0;right:0;top:100%;height:78px;pointer-events:none;opacity:.95;' +
+    'mix-blend-mode:screen;background:linear-gradient(180deg,rgba(255,212,0,.42),rgba(255,170,0,.18) 40%,rgba(255,140,0,.06) 72%,transparent 100%)}' +
+  /* continuous glowing neon tube behind the bulbs */
+  'html.ttneon-on #ttneon-top .ttneon-leds{inset:0!important;padding:0 10px!important;align-items:center!important}' +
+  'html.ttneon-on #ttneon-top .ttneon-leds:before{content:"";position:absolute;left:0;right:0;top:50%;height:11px;margin-top:-3px;border-radius:6px;pointer-events:none;' +
+    'background:linear-gradient(180deg,#fffbe0 0%,#FFD400 38%,#ffb000 70%,#a35f00 100%);' +
+    'box-shadow:0 0 6px #FFD400,0 0 16px #FFD400,0 0 34px rgba(255,176,0,.85),0 0 60px rgba(255,140,0,.45)}' +
+  /* big glowing bulbs with white-hot cores */
+  'html.ttneon-on #ttneon-top i{position:relative;z-index:1;width:28px!important;height:28px!important;border-radius:50%!important;' +
+    'background:radial-gradient(circle at 36% 30%,#fff 0 14%,#fff8cf 26%,#FFD400 52%,#ff9d00 82%,#b86a00 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(20,14,0,.85),0 0 0 3.5px rgba(255,212,0,.55),0 0 10px 3px #FFD400,0 0 24px 8px rgba(255,190,0,.75),0 0 44px 12px rgba(255,150,0,.35),inset -2px -3px 5px rgba(120,60,0,.45),inset 2px 2px 3px rgba(255,255,255,.75)!important;' +
+    'opacity:1;animation:ttneon-bulb 2.6s ease-in-out infinite!important;animation-delay:calc(var(--i) * -0.11s)!important}' +
+  'html.ttneon-on[data-ttneon="yellow"] #ttneon-top i:nth-child(3n+2){background:radial-gradient(circle at 36% 30%,#fff 0 14%,#fff1c2 26%,#ffb000 54%,#ff7a00 84%,#a34700 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(20,10,0,.85),0 0 0 3.5px rgba(255,176,0,.55),0 0 10px 3px #ffb000,0 0 24px 8px rgba(255,140,0,.75),0 0 44px 12px rgba(255,110,0,.35),inset -2px -3px 5px rgba(120,50,0,.45),inset 2px 2px 3px rgba(255,255,255,.75)!important}' +
+  '@keyframes ttneon-bulb{0%,100%{filter:brightness(.72) saturate(1.05);transform:scale(.94)}12%{filter:brightness(1.55) saturate(1.1);transform:scale(1.1)}30%{filter:brightness(1) saturate(1);transform:scale(1)}55%{filter:brightness(.8);transform:scale(.96)}}' +
+  /* glossy sweep across the tube */
+  'html.ttneon-on #ttneon-top .ttneon-sweep{top:0!important;bottom:0!important;width:14%!important;z-index:2;mix-blend-mode:screen;' +
+    'background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent)!important}' +
+
+  /* ---------- Cyberpunk ---------- */
+  'html.ttneon-on[data-ttneon="cyber"] #ttneon-top{background:linear-gradient(180deg,#241640 0%,#120a26 24%,#07030f 62%,#0e0720 100%)!important}' +
+  'html.ttneon-on[data-ttneon="cyber"] #ttneon-top:after{background:linear-gradient(90deg,rgba(255,42,133,.42),rgba(122,60,255,.18) 50%,rgba(0,240,255,.42)),linear-gradient(180deg,#000,transparent);background-blend-mode:normal;opacity:.9;' +
+    'mix-blend-mode:screen;-webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}' +
+  'html.ttneon-on[data-ttneon="cyber"] #ttneon-top .ttneon-leds:before{background:linear-gradient(90deg,#FF2A85,#00F0FF 50%,#FF2A85);' +
+    'box-shadow:0 0 6px #FF2A85,0 0 16px #FF2A85,0 0 34px rgba(0,240,255,.8),0 0 60px rgba(255,42,133,.45)}' +
+  'html.ttneon-on[data-ttneon="cyber"] #ttneon-top i:nth-child(2n+1){background:radial-gradient(circle at 36% 30%,#fff 0 14%,#ffe0ef 26%,#FF2A85 54%,#c4005a 84%,#6e0033 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(20,0,10,.85),0 0 0 3.5px rgba(255,42,133,.6),0 0 10px 3px #FF2A85,0 0 24px 8px rgba(255,42,133,.75),0 0 44px 12px rgba(255,42,133,.35),inset -2px -3px 5px rgba(90,0,40,.5),inset 2px 2px 3px rgba(255,255,255,.75)!important}' +
+  'html.ttneon-on[data-ttneon="cyber"] #ttneon-top i:nth-child(2n){background:radial-gradient(circle at 36% 30%,#fff 0 14%,#dcfbff 26%,#00F0FF 54%,#0090b8 84%,#004a60 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(0,12,16,.85),0 0 0 3.5px rgba(0,240,255,.6),0 0 10px 3px #00F0FF,0 0 24px 8px rgba(0,240,255,.75),0 0 44px 12px rgba(0,240,255,.35),inset -2px -3px 5px rgba(0,60,80,.5),inset 2px 2px 3px rgba(255,255,255,.75)!important}' +
+
+  /* ---------- Glitch RGB ---------- */
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top{background:linear-gradient(180deg,#1c2420 0%,#0c120e 24%,#030604 62%,#0a0f0b 100%)!important;animation:ttneon-power 1.4s ease-out both,ttneon-barflick 7s steps(1,end) infinite!important}' +
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top:after{background:linear-gradient(90deg,rgba(255,42,85,.42),rgba(57,255,122,.36) 34%,rgba(0,216,255,.4) 67%,rgba(150,80,255,.42));opacity:.9;' +
+    'mix-blend-mode:screen;-webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}' +
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top .ttneon-leds:before{background:linear-gradient(90deg,#ff2a55,#39ff7a 33%,#00d8ff 66%,#9b5cff);' +
+    'box-shadow:-3px 0 8px #ff2a55,3px 0 8px #00d8ff,0 0 18px #39ff7a,0 0 40px rgba(155,92,255,.6)}' +
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top i{animation-name:ttneon-bulb!important;filter:none}' +
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top i:nth-child(4n+1){background:radial-gradient(circle at 36% 30%,#fff 0 14%,#ffd9e1 26%,#ff2a55 54%,#c0002e 84%,#6a0018 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(16,0,4,.85),0 0 0 3.5px rgba(255,42,85,.6),0 0 10px 3px #ff2a55,0 0 24px 8px rgba(255,42,85,.75),0 0 44px 12px rgba(255,42,85,.35),inset -2px -3px 5px rgba(90,0,20,.5),inset 2px 2px 3px rgba(255,255,255,.75)!important}' +
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top i:nth-child(4n+2){background:radial-gradient(circle at 36% 30%,#fff 0 14%,#dcffe8 26%,#39ff7a 54%,#00b347 84%,#00602a 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(0,14,6,.85),0 0 0 3.5px rgba(57,255,122,.6),0 0 10px 3px #39ff7a,0 0 24px 8px rgba(57,255,122,.75),0 0 44px 12px rgba(57,255,122,.35),inset -2px -3px 5px rgba(0,70,30,.5),inset 2px 2px 3px rgba(255,255,255,.75)!important}' +
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top i:nth-child(4n+3){background:radial-gradient(circle at 36% 30%,#fff 0 14%,#d9f8ff 26%,#00d8ff 54%,#0088b8 84%,#00465e 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(0,10,14,.85),0 0 0 3.5px rgba(0,216,255,.6),0 0 10px 3px #00d8ff,0 0 24px 8px rgba(0,216,255,.75),0 0 44px 12px rgba(0,216,255,.35),inset -2px -3px 5px rgba(0,50,70,.5),inset 2px 2px 3px rgba(255,255,255,.75)!important}' +
+  'html.ttneon-on[data-ttneon="rgb"] #ttneon-top i:nth-child(4n){background:radial-gradient(circle at 36% 30%,#fff 0 14%,#ece0ff 26%,#9b5cff 54%,#6420d8 84%,#340a78 100%)!important;' +
+    'box-shadow:0 0 0 2px rgba(8,0,16,.85),0 0 0 3.5px rgba(155,92,255,.6),0 0 10px 3px #9b5cff,0 0 24px 8px rgba(155,92,255,.75),0 0 44px 12px rgba(155,92,255,.35),inset -2px -3px 5px rgba(40,10,90,.5),inset 2px 2px 3px rgba(255,255,255,.75)!important}' +
+  '@keyframes ttneon-barflick{0%,91%,100%{opacity:1;translate:0 0}92%{opacity:.55;translate:-3px 0}93%{opacity:1;translate:2px 0}94.5%{opacity:.75}96%{opacity:1;translate:0 0}}' +
+
+  /* ---------- mobile ---------- */
+  '@media (max-width:767px){' +
+    'html.ttneon-on{--ttn-bar:46px}' +
+    'html.ttneon-on #ttneon-top{border-bottom-width:2px}' +
+    'html.ttneon-on #ttneon-top:before{top:3px;height:5px}' +
+    'html.ttneon-on #ttneon-top:after{height:56px}' +
+    'html.ttneon-on #ttneon-top .ttneon-leds{padding:0 6px!important}' +
+    'html.ttneon-on #ttneon-top .ttneon-leds:before{height:7px;margin-top:-2px}' +
+    'html.ttneon-on #ttneon-top i{width:21px!important;height:21px!important}' +
+  '}' +
+
+  /* ---------- reduced motion ---------- */
+  '@media (prefers-reduced-motion:reduce){' +
+    'html.ttneon-on #ttneon-top,html.ttneon-on #ttneon-top i,html.ttneon-on #ttneon-top .ttneon-sweep{animation:none!important}' +
+    'html.ttneon-on #ttneon-top i{filter:none!important;transform:none!important;opacity:1!important}' +
+  '}' +
+  '';
+  CSS = CSS + CSS3;
 
   /* ---------------- helpers ---------------- */
   function el(tag, id, cls, html) {
@@ -518,7 +597,8 @@
 
   function buildTop() {
     if (D.getElementById('ttneon-top')) return;
-    var n = Math.max(24, Math.ceil((W.innerWidth || 1200) / 26));
+    var vw = W.innerWidth || 1200;
+    var n = vw < 768 ? Math.max(8, Math.round(vw / 32)) : Math.max(14, Math.round(vw / 52));
     top = el('div', 'ttneon-top', '', leds(n) + '<span class="ttneon-sweep" aria-hidden="true"></span>');
     top.setAttribute('aria-hidden', 'true');
     D.body.appendChild(top);
