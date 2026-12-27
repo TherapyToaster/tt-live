@@ -1,6 +1,6 @@
 {
   "source": "/music Crumb Radio (Toaster Radio)",
-  "updated": "2026-11-25",
+  "updated": "2026-12-27",
   "tracks": [
     {
       "id": "9ce7aece-669c-4791-bdd2-ff7ccf2d44a3",
@@ -126,6 +126,42 @@
       "audio": "https://cdn1.suno.ai/5ce09690-4c09-4053-b237-c96f4a3e8d4e.mp4",
       "cover": "https://cdn2.suno.ai/903bcaa0-f40a-4d5f-8bb7-fe41bf4a9c95.jpeg",
       "suno": "https://suno.com/song/5ce09690-4c09-4053-b237-c96f4a3e8d4e",
+      "main": false
+    },
+    {
+      "id": "72345e24-3fd7-4a1d-8a6d-b65e91bdaa42",
+      "title": "Therapy Will Find You",
+      "by": "TherapyToaster",
+      "audio": "https://cdn1.suno.ai/72345e24-3fd7-4a1d-8a6d-b65e91bdaa42.mp4",
+      "cover": "https://cdn2.suno.ai/dccae241-cbc5-419f-9261-f6c3c93dd59e.jpeg",
+      "suno": "https://suno.com/song/72345e24-3fd7-4a1d-8a6d-b65e91bdaa42",
+      "main": false
+    },
+    {
+      "id": "e5c6c457-1492-49f2-82cf-62b11c50e88d",
+      "title": "Behind the Curtain (The Toaster Never Sleeps)",
+      "by": "TherapyToaster",
+      "audio": "https://cdn1.suno.ai/e5c6c457-1492-49f2-82cf-62b11c50e88d.mp4",
+      "cover": "https://cdn2.suno.ai/c33b0c41-ca33-4b46-9362-641ae28765d8.jpeg",
+      "suno": "https://suno.com/song/e5c6c457-1492-49f2-82cf-62b11c50e88d",
+      "main": false
+    },
+    {
+      "id": "d1a096c1-ca36-4ad3-ba67-38bf68643a84",
+      "title": "Sterling Skulls & Stickers",
+      "by": "TherapyToaster",
+      "audio": "https://cdn1.suno.ai/d1a096c1-ca36-4ad3-ba67-38bf68643a84.mp4",
+      "cover": "https://cdn2.suno.ai/d4eb948f-1045-413c-8b66-474e1d3f03b1.jpeg",
+      "suno": "https://suno.com/song/d1a096c1-ca36-4ad3-ba67-38bf68643a84",
+      "main": false
+    },
+    {
+      "id": "5a363e41-d50a-42e9-bd99-bf276e928e3c",
+      "title": "The Therapy Toaster Experiment",
+      "by": "TherapyToaster",
+      "audio": "https://cdn1.suno.ai/5a363e41-d50a-42e9-bd99-bf276e928e3c.mp4",
+      "cover": "https://cdn2.suno.ai/bf8e4cc9-9df4-40b0-b5e0-cb79c6862fc8.jpeg",
+      "suno": "https://suno.com/song/5a363e41-d50a-42e9-bd99-bf276e928e3c",
       "main": false
     }
   ]
