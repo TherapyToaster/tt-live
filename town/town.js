@@ -7603,48 +7603,270 @@
     if (chance(0.35)) { const b = pick(buildings); b.flash = 0.8; }
     if (party > 0.2 && soundOn && !radioOn) sfx("kick");
   }
-  function fallbackPlainAudio() {
-    noAnalyser = true; zeroT = 0;
-    const t = audio ? audio.currentTime : 0;
-    if (audio) { try { audio.pause(); } catch (e) {} }
-    audio = null; mediaSrc = null; analyser = null; bins = null;
-    const a = ensureAudio(); a.src = currentTrack().audio;
-    a.addEventListener("loadedmetadata", function once() { a.removeEventListener("loadedmetadata", once); try { a.currentTime = t; } catch (e) {} });
-    a.play().catch(function () {});
+  let radioGen = 0, radioTimer = 0, radioFrame = null, radioDock = null, radioMode = "", radioSkips = 0;
+  function clearRadioTimer() { if (radioTimer) { clearTimeout(radioTimer); radioTimer = 0; } }
+  function sunoEmbedId(t) {
+    if (!t) return "";
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    try {
+      if (t.suno) {
+        const u = new URL(t.suno);
+        if (u.hostname === "suno.com" || u.hostname === "www.suno.com") {
+          const m = u.pathname.match(/^\/(?:song|embed)\/([a-zA-Z0-9-]+)\/?$/);
+          if (m) return m[1];
+        }
+      }
+      if (t.audio) {
+        const u = new URL(t.audio, location.href);
+        if (u.hostname === "suno.ai" || /\.suno\.ai$/.test(u.hostname)) {
+          if (t.id && uuid.test(String(t.id))) return String(t.id);
+          const m = u.pathname.match(/^\/([a-zA-Z0-9-]+)\.(?:mp3|mp4|m4a|wav)$/);
+          if (m && uuid.test(m[1])) return m[1];
+        }
+      }
+    } catch (e) {}
+    return "";
+  }
+  function releaseRadioSources() {
+    clearRadioTimer();
+    if (audio) {
+      const a = audio; audio = null;
+      try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+    }
+    if (mediaSrc) { try { mediaSrc.disconnect(); } catch (e) {} }
+    if (analyser) { try { analyser.disconnect(); } catch (e) {} }
+    mediaSrc = null; analyser = null; bins = null; zeroT = 0; lastCT = 0;
+    if (radioFrame) {
+      const f = radioFrame; radioFrame = null;
+      try { f.src = "about:blank"; } catch (e) {}
+      f.remove();
+    }
   }
   function loadTracks() {
     tracks = FALLBACK_TRACKS.slice();
-    return fetch(TRACKS_SRC, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.tracks && j.tracks.length) tracks = j.tracks; }).catch(function () {});
+    return fetch(TRACKS_SRC, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && j.tracks && j.tracks.length) {
+        const prev = radioOn ? currentTrack() : null;
+        tracks = j.tracks;
+        if (prev) {
+          let ix = -1;
+          for (let i = 0; i < tracks.length; i++) if (tracks[i].id === prev.id) { ix = i; break; }
+          if (ix >= 0) trackIndex = ix;
+          else { tracks = [prev].concat(tracks); trackIndex = 0; }
+        }
+        if (radioOn) renderRadioDock();
+      }
+    }).catch(function () {});
   }
   function currentTrack() { return tracks[trackIndex] || FALLBACK_TRACKS[0]; }
+  function announceRadio(auto) {
+    const t = currentTrack();
+    radioOn = true;
+    if (elRadio) { elRadio.classList.add("on"); elRadio.setAttribute("aria-pressed", "true"); elRadio.textContent = "■ Radio"; elRadio.setAttribute("aria-label", "Turn Toaster Radio off"); }
+    if (elNow) elNow.textContent = t.title + " · " + (t.by || "TherapyToaster");
+    if (!auto) {
+      logEvent("Toaster Radio: " + t.title);
+      for (let i = 0; i < 5; i++) { const c = pick(citizens); if (c && c.state !== "inside" && !c.family) { const p = danceSpot(); walkTo(c, p.x, p.y, "dance"); leaveQueue(c); releaseArcade(c); } }
+    }
+    ambGain();
+  }
+  function createRadioDock() {
+    if (radioDock) return radioDock;
+    if (!document.getElementById("town-radio-style")) {
+      const st = document.createElement("style"); st.id = "town-radio-style";
+      st.textContent =
+        "#town-radio{position:fixed;z-index:5;top:76px;left:14px;width:440px;max-width:calc(100vw - 16px);max-height:calc(100vh - 160px);overflow:auto;box-sizing:border-box;padding:10px;background:#000;color:#FFD400;border:1px solid #FFD400;border-radius:8px;box-shadow:0 0 18px rgba(255,212,0,.22),0 10px 28px rgba(0,0,0,.65);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;pointer-events:auto;user-select:none;touch-action:manipulation}" +
+        "#town-radio *{box-sizing:border-box}" +
+        "#town-radio .tr-head,#town-radio .tr-controls{display:flex;align-items:center;gap:6px}" +
+        "#town-radio .tr-head{justify-content:space-between;margin-bottom:8px;min-height:26px}" +
+        "#town-radio .tr-brand{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}" +
+        "#town-radio .tr-dot{width:7px;height:7px;border-radius:50%;background:#FFD400;box-shadow:0 0 8px #FFD400}" +
+        "#town-radio button,#town-radio select{font-family:inherit;color:#FFD400;background:#000;border:1px solid rgba(255,212,0,.6);border-radius:4px;cursor:pointer;margin:0;touch-action:manipulation}" +
+        "#town-radio button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;padding:0;font-size:18px;line-height:1}" +
+        "#town-radio .tr-close{width:26px;height:26px;font-size:17px}" +
+        "#town-radio button:hover,#town-radio button:focus-visible{background:#FFD400;color:#000;outline:none}" +
+        "#town-radio select{flex:1 1 auto;min-width:0;width:100%;height:32px;padding:0 7px;font-size:12px;font-weight:700;text-overflow:ellipsis;color-scheme:dark}" +
+        "#town-radio select:focus-visible{outline:2px solid #FFD400;outline-offset:1px}" +
+        "#town-radio option{background:#000;color:#FFD400}" +
+        "#town-radio .tr-status{margin-top:7px;font-size:10px;line-height:1.4;letter-spacing:.02em;color:#FFD400}" +
+        "#town-radio .tr-frame{margin-top:8px}" +
+        "#town-radio .tr-frame:empty{display:none}" +
+        "#town-radio iframe{display:block;width:100%;height:200px;border:1px solid rgba(255,212,0,.35);border-radius:6px;background:#000}" +
+        "@media(max-width:700px){#town-radio{top:80px;left:8px;right:8px;width:auto;max-width:none;padding:8px;max-height:calc(100vh - 330px)}#town-radio .tr-head{margin-bottom:6px}#town-radio select{font-size:12px;height:36px}#town-radio .tr-controls button{width:36px;height:36px}#town-radio iframe{height:210px}}" +
+        "@media(max-height:500px){#town-radio{top:8px;max-height:calc(100vh - 80px)}}" +
+        "body.town-radio-on #hint{opacity:0}" +
+        "@media(max-width:700px){body.town-radio-on #log{top:var(--town-radio-log-top,330px)}}";
+      document.head.appendChild(st);
+    }
+    const d = document.createElement("section");
+    d.id = "town-radio"; d.setAttribute("aria-label", "Toaster Radio");
+    d.innerHTML = '<div class="tr-head"><div class="tr-brand"><span class="tr-dot" aria-hidden="true"></span>Toaster Radio <span class="tr-count"></span></div><button class="tr-close" type="button" aria-label="Turn radio off" title="Turn radio off">×</button></div>' +
+      '<div class="tr-controls"><button class="tr-prev" type="button" aria-label="Previous track" title="Previous track">‹</button><select class="tr-pick" aria-label="Choose a radio track"></select><button class="tr-next" type="button" aria-label="Next track" title="Next track">›</button></div>' +
+      '<div class="tr-frame"></div><div class="tr-status" role="status" aria-live="polite"></div>';
+    d.querySelector(".tr-close").addEventListener("click", function () { stopRadio(); if (elRadio) elRadio.focus({ preventScroll: true }); });
+    d.querySelector(".tr-prev").addEventListener("click", function () { shiftRadio(-1); });
+    d.querySelector(".tr-next").addEventListener("click", function () { shiftRadio(1); });
+    d.querySelector(".tr-pick").addEventListener("change", function (e) {
+      const i = Number(e.target.value);
+      if (!radioOn || !Number.isInteger(i) || i < 0 || i >= tracks.length) return;
+      radioSkips = 0; trackIndex = i; playTrack(true);
+    });
+    ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchmove", "touchend", "click", "dblclick", "wheel", "keydown", "keyup", "contextmenu"].forEach(function (name) {
+      d.addEventListener(name, function (e) {
+        e.stopPropagation();
+        if (name === "keydown" && e.key === "Escape") { stopRadio(); if (elRadio) elRadio.focus({ preventScroll: true }); }
+      }, { passive: name === "touchmove" || name === "wheel" });
+    });
+    document.body.appendChild(d);
+    document.body.classList.add("town-radio-on");
+    radioDock = d;
+    if (window.ResizeObserver) {
+      const hud = document.getElementById("hud");
+      const ro = new ResizeObserver(function () {
+        if (radioDock !== d) { ro.disconnect(); return; }
+        if (window.innerHeight > 500 && hud) d.style.top = Math.ceil(hud.getBoundingClientRect().bottom + 10) + "px";
+        else d.style.removeProperty("top");
+        document.body.style.setProperty("--town-radio-log-top", Math.ceil(d.getBoundingClientRect().bottom + 8) + "px");
+      });
+      ro.observe(d);
+      if (hud) ro.observe(hud);
+    }
+    return d;
+  }
+  function renderRadioDock() {
+    if (!radioOn) return;
+    const d = createRadioDock(), t = currentTrack();
+    const sel = d.querySelector(".tr-pick");
+    const sig = tracks.map(function (x) { return x.id + ":" + x.title; }).join("|");
+    if (sel._sig !== sig) {
+      sel.textContent = "";
+      tracks.forEach(function (x, i) {
+        const o = document.createElement("option"); o.value = String(i);
+        o.textContent = x.title; sel.appendChild(o);
+      });
+      sel._sig = sig;
+    }
+    sel.value = String(trackIndex);
+    sel.title = t.title + " · " + (t.by || "TherapyToaster");
+    d.querySelector(".tr-count").textContent = "· " + (trackIndex + 1) + "/" + tracks.length;
+    d.querySelector(".tr-status").textContent = radioMode === "embed" ? "Press ▶ in Suno to listen · " + (t.by || "TherapyToaster") :
+      radioMode === "direct" ? "Now playing · " + (t.by || "TherapyToaster") : "Tuning in…";
+  }
   function ensureAudio() {
     if (audio) return audio;
-    audio = new Audio();
-    audio.preload = "none";
-    if (!noAnalyser) audio.crossOrigin = "anonymous";
-    audio.addEventListener("ended", function () { trackIndex = (trackIndex + 1) % tracks.length; playTrack(true); });
-    audio.addEventListener("error", function () { if (!radioOn) return; logEvent("Radio skipped a track"); trackIndex = (trackIndex + 1) % tracks.length; playTrack(true); });
-    return audio;
+    const a = new Audio(); audio = a;
+    const gen = radioGen;
+    a.preload = "none";
+    if (!noAnalyser) a.crossOrigin = "anonymous";
+    const valid = function () { return radioOn && gen === radioGen && audio === a; };
+    a.addEventListener("ended", function () { if (!valid()) return; radioSkips = 0; shiftRadio(1); });
+    a.addEventListener("error", function () { if (!valid()) return; directRadioFailed(); });
+    a.addEventListener("playing", function () {
+      if (!valid()) return;
+      clearRadioTimer(); radioSkips = 0;
+      radioMode = "direct";
+      announceRadio(radioAnnounced);
+      radioAnnounced = true;
+      renderRadioDock();
+    });
+    a.addEventListener("waiting", function () { if (valid() && !radioTimer) armRadioTimer(radioMode === "direct" ? 10000 : 6000); });
+    a.addEventListener("timeupdate", function () { if (valid() && radioMode === "direct" && !a.paused) clearRadioTimer(); });
+    return a;
+  }
+  let radioAnnounced = false;
+  function fallbackPlainAudio() {
+    if (!radioOn || !audio || radioMode === "embed") return;
+    noAnalyser = true; zeroT = 0;
+    const t = audio.currentTime;
+    releaseRadioSources();
+    const a = ensureAudio(); a.src = currentTrack().audio;
+    a.addEventListener("loadedmetadata", function once() { a.removeEventListener("loadedmetadata", once); if (audio === a) { try { a.currentTime = t; } catch (e) {} } });
+    startDirectRadio(a);
+  }
+  function armRadioTimer(ms) {
+    clearRadioTimer();
+    const gen = radioGen;
+    radioTimer = setTimeout(function () {
+      radioTimer = 0;
+      if (!radioOn || gen !== radioGen || !audio) return;
+      if (hidden) return;
+      directRadioFailed();
+    }, ms);
+  }
+  function startDirectRadio(a) {
+    const gen = radioGen;
+    armRadioTimer(6000);
+    const fail = function () { if (radioOn && gen === radioGen && audio === a) directRadioFailed(); };
+    try {
+      const p = a.play();
+      if (p && p.catch) p.catch(function (e) {
+        if (hidden && e && e.name === "AbortError") return;
+        fail();
+      });
+    } catch (e) { fail(); }
+  }
+  function directRadioFailed() {
+    if (!radioOn) return;
+    const t = currentTrack(), id = sunoEmbedId(t);
+    releaseRadioSources();
+    if (id) {
+      radioMode = "embed"; radioSkips = 0;
+      announceRadio(radioAnnounced); radioAnnounced = true;
+      const d = createRadioDock();
+      const f = document.createElement("iframe");
+      f.title = "Suno player — " + t.title;
+      f.allow = "autoplay; encrypted-media";
+      f.src = "https://suno.com/embed/" + encodeURIComponent(id);
+      radioFrame = f;
+      d.querySelector(".tr-frame").appendChild(f);
+      renderRadioDock();
+      return;
+    }
+    radioSkips++;
+    if (radioSkips < tracks.length) {
+      logEvent("Radio skipped a track");
+      trackIndex = (trackIndex + 1) % tracks.length;
+      playTrack(true);
+    } else {
+      stopRadio(); logEvent("Radio is unavailable right now");
+    }
+  }
+  function shiftRadio(delta) {
+    if (!radioOn || !tracks.length) return;
+    radioSkips = 0;
+    trackIndex = (trackIndex + delta + tracks.length) % tracks.length;
+    playTrack(true);
   }
   function playTrack(auto) {
+    if (!tracks.length) tracks = FALLBACK_TRACKS.slice();
     const t = currentTrack(); if (!t) return;
+    radioGen++;
+    releaseRadioSources();
+    radioOn = true; radioMode = "loading";
+    if (!auto) radioAnnounced = false;
+    else radioAnnounced = true;
+    if (elRadio) { elRadio.classList.add("on"); elRadio.setAttribute("aria-pressed", "true"); elRadio.textContent = "■ Radio"; elRadio.setAttribute("aria-label", "Turn Toaster Radio off"); }
+    if (elNow) elNow.textContent = t.title + " · " + (t.by || "TherapyToaster");
+    renderRadioDock(); ambGain();
+    if (!t.audio) { directRadioFailed(); return; }
     const a = ensureAudio();
     if (!noAnalyser) hookAnalyser(a);
-    a.src = t.audio;
-    a.play().then(function () {
-      radioOn = true; elRadio.classList.add("on"); elRadio.setAttribute("aria-pressed", "true"); elRadio.textContent = "⏸ Radio";
-      if (elNow) elNow.textContent = t.title + " · " + (t.by || "TherapyToaster");
-      if (!auto) { logEvent("Toaster Radio: " + t.title); for (let i = 0; i < 5; i++) { const c = pick(citizens); if (c && c.state !== "inside" && !c.family) { const p = danceSpot(); walkTo(c, p.x, p.y, "dance"); leaveQueue(c); releaseArcade(c); } } }
-      ambGain();
-    }).catch(function () { radioOn = false; logEvent("Tap Radio again to play"); });
+    try { a.src = t.audio; } catch (e) { directRadioFailed(); return; }
+    startDirectRadio(a);
+  }
+  function stopRadio() {
+    radioGen++; radioOn = false; radioMode = ""; radioSkips = 0; radioAnnounced = false;
+    releaseRadioSources();
+    if (radioDock) { radioDock.remove(); radioDock = null; }
+    document.body.classList.remove("town-radio-on");
+    document.body.style.removeProperty("--town-radio-log-top");
+    if (elRadio) { elRadio.classList.remove("on"); elRadio.setAttribute("aria-pressed", "false"); elRadio.textContent = "▶ Radio"; elRadio.setAttribute("aria-label", "Turn Toaster Radio on"); }
+    if (elNow) elNow.textContent = "";
+    ambGain();
   }
   function toggleRadio() {
+    if (radioOn) { stopRadio(); return; }
     ensureCtx();
-    if (radioOn && audio && !audio.paused) {
-      audio.pause(); radioOn = false;
-      elRadio.classList.remove("on"); elRadio.setAttribute("aria-pressed", "false"); elRadio.textContent = "▶ Radio";
-      if (elNow) elNow.textContent = ""; ambGain(); return;
-    }
     if (!tracks.length) tracks = FALLBACK_TRACKS.slice();
     playTrack(false);
   }
@@ -8116,7 +8338,7 @@
   document.addEventListener("visibilitychange", function () {
     hidden = document.hidden;
     if (hidden) { running = false; if (audio && radioOn && !audio.paused) audio.pause(); if (actx && soundOn) actx.suspend().catch(function () {}); }
-    else { if (radioOn && audio) audio.play().catch(function () {}); if (actx && soundOn) actx.resume().catch(function () {}); startLoop(); }
+    else { if (radioOn && audio) { if (radioMode === "loading") startDirectRadio(audio); else { const resumed = audio; resumed.play().catch(function () { if (radioOn && audio === resumed) directRadioFailed(); }); } } if (actx && soundOn) actx.resume().catch(function () {}); startLoop(); }
   });
 
   /* =====================================================================
