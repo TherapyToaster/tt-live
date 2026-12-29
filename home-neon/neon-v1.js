@@ -1,4 +1,4 @@
-/*! ttneon v5 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
+/*! ttneon v6 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
    Top neon LED strip, neon section dividers, synthwave road grid + cruising Cybertruck,
    Easter eggs (click the Cybertruck / mini toaster) and a compact Vibe Switcher.
    Loaded by home-xmas/xmas-v3.js (the Home ttxmas-boot tag). Home only: / and /home.
@@ -9,6 +9,8 @@
    dividers, LEDs, road + Cybertruck), with a mode-switch pulse and a color-coded switcher pill. Off = stock site.
    v3 (Dec 27, 2026): chunky top neon LED bar (dark mounting rail, glowing tube, big white-core bulbs, downward wash);
    the page is pushed down by the bar height so the announcement ticker and nav stay clear. Off removes the spacing.
+   v6 (Dec 29, 2026): toaster click launches random physics toast: varied launch angles/speeds, edge ricochets with crumb bursts,
+   six burst flavors (cannon, volley, fountain, pinball, popcorn, spiral), mini/giant slices, neon glitch toast and skulls.
    v5 (Dec 29, 2026): toaster click launches a full-screen wave of spinning toast, crumbs and sparks.
    v4 (Dec 29, 2026): clearly labeled two-line Vibe Switcher with action text, active mode and four mode indicators.
 */
@@ -282,6 +284,9 @@
     'box-shadow:0 0 8px var(--ttn-a);color:var(--ttn-a);padding:4px;display:inline-flex;align-items:center;justify-content:center}' +
   '#ttneon-toaster svg{width:24px;height:24px;overflow:visible;filter:drop-shadow(0 0 3px var(--ttn-a))}' +
   '#ttneon-toaster.ttneon-pop svg{animation:ttneon-toastpop .6s ease both}' +
+  '#ttneon-toaster.ttneon-pop{animation:ttneon-toasterrecoil .6s cubic-bezier(.2,1.5,.4,1) both}' +
+  '@keyframes ttneon-toasterrecoil{0%{transform:translateY(4px) scale(.82);box-shadow:0 0 4px var(--ttn-a)}30%{transform:translateY(-8px) scale(1.22) rotate(-12deg);box-shadow:0 0 10px #fff,0 0 26px var(--ttn-a),0 0 44px var(--ttn-a)}62%{transform:translateY(2px) scale(.95) rotate(7deg);box-shadow:0 0 14px var(--ttn-a)}100%{transform:none}}' +
+  '@media (prefers-reduced-motion:reduce){#ttneon-toaster.ttneon-pop{animation:none}}' +
   '@keyframes ttneon-toastpop{0%{transform:none}30%{transform:translateY(-2px) rotate(-6deg)}60%{transform:translateY(1px) rotate(5deg)}100%{transform:none}}' +
   '@media (max-width:767px){#ttneon-dock{right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}' +
     '#ttneon-vibe{height:32px;font-size:10px;padding:0 10px 0 8px}#ttneon-toaster{width:32px;height:32px}}' +
@@ -841,9 +846,11 @@
     if (ev) ev.preventDefault();
   }
 
-  /* ---------------- full-screen toaster burst ---------------- */
+  /* ---------------- full-screen toaster burst (v6: random physics) ---------------- */
   var toastBursts = [];
   var toastMotion = null;
+  var toastClickN = 0;
+  var toastLastFlavor = '';
   try { toastMotion = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) {}
 
   function toastReduced() {
@@ -870,154 +877,321 @@
     else if (toastMotion.addListener) toastMotion.addListener(onToastMotionChange);
   }
 
+  var TOAST_FLAVORS = ['cannon', 'volley', 'fountain', 'pinball', 'popcorn', 'spiral'];
+  var TOAST_MAX_LAYERS = 3;
+  var TOAST_MAX_NODES = 260;
+
+  function toastLiveNodes() {
+    var n = 0;
+    for (var i = 0; i < toastBursts.length; i++) n += toastBursts[i].live || 0;
+    return n;
+  }
+
+  /* Toast art variants. Classic golden buttered, crispy dark, neon-outlined glitch. */
+  function toastArt(variant, neon) {
+    var crust, inner, stroke, sw, extra = '';
+    if (variant === 'crispy') { crust = '#c9822b'; inner = '#e9b45c'; stroke = '#5a2f08'; sw = 1.5; }
+    else if (variant === 'neon') { crust = '#2a2110'; inner = '#4a3a14'; stroke = neon; sw = 1.8; }
+    else { crust = '#f6c453'; inner = '#ffe6a3'; stroke = '#7a4a12'; sw = 1.4; }
+    var s = '<svg viewBox="3.5 1.5 19 23" aria-hidden="true" focusable="false">' +
+      '<path d="M5 9.5C5 5.6 8.2 3 13 3s8 2.6 8 6.5c0 1.6-.8 2.6-1.6 3.2V22c0 .6-.4 1-1 1H7.6c-.6 0-1-.4-1-1v-9.3C5.8 12.1 5 11.1 5 9.5z" fill="' + crust + '" stroke="' + stroke + '" stroke-width="' + sw + '" stroke-linejoin="round"/>' +
+      '<path d="M7.6 10c0-2.6 2.2-4.3 5.4-4.3s5.4 1.7 5.4 4.3c0 1-.5 1.7-1.1 2.1V20H8.7v-7.9C8.1 11.7 7.6 11 7.6 10z" fill="' + inner + '"/>';
+    if (variant === 'neon') {
+      s += '<path d="M8.6 9.6l2.2-1.4M15.2 8.2l2.2 1.4" stroke="' + neon + '" stroke-width="1.1" stroke-linecap="round" opacity=".9"/>' +
+        '<path d="M10.4 15.5h5.2" stroke="' + neon + '" stroke-width="1" stroke-linecap="round" opacity=".75"/>';
+    } else if (variant === 'crispy') {
+      s += '<circle cx="10.5" cy="12" r=".8" fill="#8a4d10"/><circle cx="15.4" cy="14.6" r=".7" fill="#8a4d10"/><circle cx="12.2" cy="17.4" r=".6" fill="#8a4d10"/>';
+    } else if (Math.random() < .6) {
+      extra = '<path d="M11 12.5l4-1.3 2.2 2.6-4 1.5z" fill="#FFD400" stroke="#d9a000" stroke-width=".5" stroke-linejoin="round"/>';
+    }
+    return s + extra + '</svg>';
+  }
+
   function fullScreenToast(x, y) {
     if (toastReduced()) return;
-    /* Bound the DOM and animation work when visitors click repeatedly. */
-    while (toastBursts.length >= 2) endToastBurst(toastBursts[0]);
+    /* Bound DOM + animation work when visitors click repeatedly. */
+    while (toastBursts.length >= TOAST_MAX_LAYERS) endToastBurst(toastBursts[0]);
+    if (toastLiveNodes() > TOAST_MAX_NODES - 40) endToastBurst(toastBursts[0]);
 
     var vw = W.innerWidth || D.documentElement.clientWidth || 1440;
     var vh = W.innerHeight || D.documentElement.clientHeight || 900;
     var mobile = vw <= 767;
-    var cols = mobile ? 4 : 6;
-    var rows = 5;
-    var count = cols * rows; /* 30 desktop, 20 mobile */
     var colors = SPARK_COLORS[mode] || SPARK_COLORS.yellow;
+    var neon = colors[0];
+    var crumbs = ['#f6c453', '#d99a35', '#ffe6a3', '#b97525'];
+    var diag = Math.sqrt(vw * vw + vh * vh);
+
+    /* Pick a burst flavor; never the same one twice in a row. */
+    var flavor;
+    do { flavor = TOAST_FLAVORS[Math.floor(Math.random() * TOAST_FLAVORS.length)]; } while (flavor === toastLastFlavor);
+    toastLastFlavor = flavor;
+    toastClickN++;
+
     var layer = D.createElement('div');
     layer.className = 'ttneon-toastburst';
     layer.setAttribute('aria-hidden', 'true');
+    layer.setAttribute('data-flavor', flavor);
+    D.body.appendChild(layer);
 
-    var targets = [];
-    for (var row = 0; row < rows; row++) {
-      for (var col = 0; col < cols; col++) {
-        targets.push({
-          x: (col + .5 + (Math.random() - .5) * .42) / cols,
-          y: (row + .5 + (Math.random() - .5) * .38) / rows
-        });
-      }
-    }
-    for (var j = targets.length - 1; j > 0; j--) {
-      var swap = Math.floor(Math.random() * (j + 1));
-      var tmp = targets[j]; targets[j] = targets[swap]; targets[swap] = tmp;
-    }
+    var b = { layer: layer, raf: 0, timer: 0, live: 0, particles: [], flavor: flavor, impacts: 0 };
+    toastBursts.push(b);
 
-    var particles = [];
-    var extras = mobile ? 28 : 52;
-    var crumbs = ['#f6c453', '#d99a35', '#ffe6a3', '#b97525'];
+    var now = function () { return W.performance && W.performance.now ? W.performance.now() : Date.now(); };
+    var start = now();
+    var last = start;
 
-    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function rnd(a, c) { return a + Math.random() * (c - a); }
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-    for (var i = 0; i < count + extras; i++) {
-      var isToast = i < count;
-      var kind = isToast ? 'toast' : (i % 10 === 0 ? 'skull' : (i % 2 === 0 ? 'crumb' : 'spark'));
+    function addNode(kind, size, color) {
       var p = D.createElement('span');
-      var size;
-      if (kind === 'toast') size = mobile ? 34 + Math.random() * 22 : 54 + Math.random() * 44;
-      else if (kind === 'skull') size = mobile ? 17 + Math.random() * 8 : 23 + Math.random() * 12;
-      else if (kind === 'crumb') size = 3 + Math.random() * 5;
-      else size = 3 + Math.random() * 5;
-
-      var color = kind === 'crumb' ? crumbs[i % crumbs.length] : colors[i % colors.length];
       p.className = 'ttneon-tp ttneon-tp-' + kind;
       p.style.width = size.toFixed(1) + 'px';
       p.style.height = size.toFixed(1) + 'px';
       p.style.setProperty('--c', color);
-      if (kind === 'toast') {
-        var art = toastSVG('').replace('viewBox="0 0 26 26"', 'viewBox="3.5 1.5 19 23"');
-        if (i % 3 === 0) {
-          art = art.replace('</svg>', '<path d="M11 12.5l4-1.3 2.2 2.6-4 1.5z" fill="#FFD400" stroke="#d9a000" stroke-width=".5" stroke-linejoin="round"/></svg>');
-        }
-        p.innerHTML = art;
-      } else if (kind === 'skull') {
-        p.innerHTML = skullSVG('', color);
-      }
       p.style.opacity = '0';
       layer.appendChild(p);
+      b.live++;
+      return p;
+    }
 
-      var target = isToast ? targets[i] : {
-        x: .03 + Math.random() * .94,
-        y: .04 + Math.random() * .92
-      };
-      var pad = size * .62 + 4;
-      var tx = clamp(target.x * vw, Math.min(pad, vw / 2), Math.max(vw / 2, vw - pad));
-      var ty = clamp(target.y * vh, Math.min(pad, vh / 2), Math.max(vh / 2, vh - pad));
+    function spawnDebris(px, py, n, spread, up, big) {
+      for (var i = 0; i < n; i++) {
+        if (toastLiveNodes() >= TOAST_MAX_NODES) return;
+        var kind = Math.random() < .45 ? 'spark' : 'crumb';
+        var size = kind === 'spark' ? rnd(2.5, 5) : rnd(3, big ? 8 : 6);
+        var color = kind === 'crumb' ? pick(crumbs) : pick(colors);
+        var ang = up ? rnd(-Math.PI * .95, -Math.PI * .05) : rnd(0, Math.PI * 2);
+        var sp = rnd(spread * .35, spread);
+        b.particles.push({
+          node: addNode(kind, size, color), kind: kind, size: size, r: size / 2,
+          x: px, y: py, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - (up ? 0 : rnd(20, 120)),
+          rot: rnd(0, 360), spin: rnd(-720, 720), gravity: vh * rnd(.9, 1.4), drag: rnd(.4, 1.1),
+          bounce: Math.random() < .3, bottomBounce: false, bounces: 0, maxBounces: 2,
+          delay: 0, life: rnd(550, 1150), born: elapsedNow(), tumble: 0, tumbleSpeed: 0,
+          swirl: 0, trail: 0, trailEvery: 0, gone: false, debris: true, flip: false
+        });
+      }
+    }
+    function elapsedNow() { return now() - start; }
 
-      /* Curved launch: pop upward from the toaster, then fan across the viewport.
-         Both the target and control point stay inside the viewport. */
-      var cx = clamp(x + (tx - x) * (.30 + Math.random() * .30), Math.min(pad, vw / 2), Math.max(vw / 2, vw - pad));
-      var cy = clamp(Math.min(y, ty) - vh * (.02 + Math.random() * .10) - Math.max(0, ty - vh * .55) * .30,
-                     Math.min(pad, vh / 2), Math.max(vh / 2, vh - pad));
+    /* ---- toast slices ---- */
+    var count = mobile ? Math.round(rnd(11, 15)) : Math.round(rnd(16, 22));
+    if (flavor === 'volley') count = Math.round(count * 1.1);
+    var giants = 0;
+    var baseAng = rnd(-Math.PI * .92, -Math.PI * .58); /* mostly up-left from the bottom-right toaster */
+    var spiralDir = Math.random() < .5 ? -1 : 1;
 
-      particles.push({
-        node: p, size: size, tx: tx, ty: ty, cx: cx, cy: cy,
-        delay: Math.random() * 35,
-        reach: (isToast ? 390 : 360) + Math.random() * 65,
-        life: isToast ? 2200 + Math.random() * 650 : 1250 + Math.random() * 1050,
-        angle: (Math.random() - .5) * 100,
-        spin: (Math.random() < .5 ? -1 : 1) * (150 + Math.random() * 300),
-        drift: (Math.random() - .5) * vw * .065,
-        gravity: vh * (.13 + Math.random() * .10),
-        phase: Math.random() * Math.PI * 2,
-        flip: kind === 'toast' && i % 3 === 1,
-        gone: false
+    for (var i = 0; i < count; i++) {
+      var roll = Math.random();
+      var tier = roll < .3 ? 'mini' : (roll > .9 && giants < 2 ? 'giant' : 'normal');
+      if (tier === 'giant') giants++;
+      var size;
+      if (tier === 'mini') size = mobile ? rnd(18, 26) : rnd(26, 38);
+      else if (tier === 'giant') size = mobile ? rnd(70, 88) : rnd(104, 136);
+      else size = mobile ? rnd(32, 48) : rnd(48, 74);
+
+      var vr = Math.random();
+      var variant = vr < .45 ? 'butter' : (vr < .72 ? 'crispy' : 'neon');
+      var node = addNode('toast', size, neon);
+      node.setAttribute('data-tier', tier);
+      node.setAttribute('data-variant', variant);
+      node.innerHTML = toastArt(variant, pick(colors));
+      if (variant === 'neon') node.style.setProperty('--ttn-a', pick(colors));
+
+      var ang, sp, delay = rnd(0, 90), grav = vh * rnd(.85, 1.25), drag = rnd(.12, .4);
+      var bounce = Math.random() < .55, swirl = 0;
+      var u = count > 1 ? i / (count - 1) : .5;
+      if (flavor === 'cannon') {
+        ang = rnd(-Math.PI * .98, -Math.PI * .08);
+        sp = vh * rnd(1.25, 2.1);
+        bounce = Math.random() < .6;
+      } else if (flavor === 'volley') {
+        var wave = i % 2;
+        delay = wave * rnd(260, 420) + rnd(0, 70);
+        ang = wave ? rnd(-Math.PI * .7, -Math.PI * .05) : rnd(-Math.PI * .98, -Math.PI * .35);
+        sp = vh * rnd(1.2, 1.9);
+      } else if (flavor === 'fountain') {
+        ang = -Math.PI / 2 + (u - .5) * rnd(1.3, 2.1) + rnd(-.12, .12) - (mobile ? 0 : .25);
+        sp = vh * rnd(1.35, 1.9);
+        grav = vh * rnd(1.0, 1.35);
+        bounce = Math.random() < .35;
+      } else if (flavor === 'pinball') {
+        ang = rnd(-Math.PI * .95, -Math.PI * .1);
+        sp = vh * rnd(1.3, 2.0);
+        bounce = true;
+        drag = rnd(.05, .18);
+        grav = vh * rnd(.6, .95);
+      } else if (flavor === 'popcorn') {
+        ang = rnd(-Math.PI * .95, -Math.PI * .15);
+        sp = vh * rnd(.9, 1.9);
+        delay = rnd(0, 520);
+        grav = vh * rnd(1.1, 1.6);
+      } else { /* spiral */
+        /* fan from straight up to hard left, each slice curling its own amount */
+        ang = -Math.PI / 2 - u * rnd(.9, 1.35) + rnd(-.15, .15);
+        sp = vh * rnd(1.25, 1.9);
+        swirl = spiralDir * rnd(.8, 2.2) * (.4 + u);
+        bounce = true;
+        grav = vh * rnd(.55, .85);
+        drag = rnd(.2, .45);
+      }
+      /* every burst sends a share of slices streaking across toward the far side */
+      if (flavor !== 'spiral' && Math.random() < .38) {
+        ang = Math.PI + rnd(-.42, .5);
+        sp = Math.max(sp, vw * rnd(1.0, 1.6));
+      }
+      if (tier === 'giant') sp *= .8;
+      if (tier === 'mini') sp *= 1.1;
+
+      b.particles.push({
+        node: node, kind: 'toast', size: size, r: size * .46,
+        x: x + rnd(-6, 6), y: y + rnd(-4, 4),
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        rot: rnd(-40, 40), spin: (Math.random() < .5 ? -1 : 1) * rnd(tier === 'giant' ? 90 : 180, tier === 'mini' ? 900 : 620),
+        gravity: grav, drag: drag,
+        bounce: bounce, bottomBounce: Math.random() < .22, bounces: 0, maxBounces: flavor === 'pinball' ? 8 : 6,
+        delay: delay, life: rnd(2600, 3500), born: 0, tumble: rnd(0, Math.PI * 2), tumbleSpeed: rnd(3, 9) * (Math.random() < .5 ? -1 : 1),
+        swirl: swirl, trail: 0, trailEvery: rnd(55, 95), gone: false, debris: false,
+        flip: Math.random() < .7, tier: tier
       });
     }
 
-    D.body.appendChild(layer);
-    var b = { layer: layer, raf: 0, timer: 0 };
-    toastBursts.push(b);
-    var now = function () { return W.performance && W.performance.now ? W.performance.now() : Date.now(); };
-    var start = now();
+    /* ---- mini neon skulls ---- */
+    var skulls = mobile ? 2 + Math.floor(Math.random() * 2) : 3 + Math.floor(Math.random() * 3);
+    for (var s = 0; s < skulls; s++) {
+      var ss = mobile ? rnd(16, 24) : rnd(22, 34);
+      var scol = pick(colors);
+      var sn = addNode('skull', ss, scol);
+      sn.innerHTML = skullSVG('', scol);
+      var sa = rnd(-Math.PI * .95, -Math.PI * .1), ssp = vh * rnd(1.1, 1.7);
+      b.particles.push({
+        node: sn, kind: 'skull', size: ss, r: ss * .45,
+        x: x, y: y, vx: Math.cos(sa) * ssp, vy: Math.sin(sa) * ssp,
+        rot: rnd(-30, 30), spin: (Math.random() < .5 ? -1 : 1) * rnd(240, 720),
+        gravity: vh * rnd(.7, 1.1), drag: rnd(.15, .4),
+        bounce: Math.random() < .6, bottomBounce: Math.random() < .2, bounces: 0, maxBounces: 6,
+        delay: rnd(0, 200), life: rnd(2300, 3200), born: 0, tumble: rnd(0, 6), tumbleSpeed: rnd(4, 8),
+        swirl: flavor === 'spiral' ? -spiralDir * rnd(1.5, 3) : 0, trail: 0, trailEvery: 0, gone: false, debris: false, flip: true
+      });
+    }
 
-    function render(elp, t) {
-      var px, py, scale;
-      if (t < elp.reach) {
-        var u = Math.max(0, t / elp.reach);
-        var e = 1 - Math.pow(1 - u, 2.6);
-        var inv = 1 - e;
-        px = inv * inv * x + 2 * inv * e * elp.cx + e * e * elp.tx;
-        py = inv * inv * y + 2 * inv * e * elp.cy + e * e * elp.ty;
-        scale = .25 + .75 * Math.min(1, .35 + e * 1.5);
-      } else {
-        var d = (t - elp.reach) / 1000;
-        px = elp.tx + elp.drift * d + Math.sin(d * 3.2 + elp.phase) * 5 * Math.min(1, d * 3) - Math.sin(elp.phase) * 5 * Math.min(1, d * 3);
-        py = elp.ty - 28 * d + .5 * elp.gravity * d * d;
-        scale = 1;
+    /* ---- launch puff of crumbs + sparks at the toaster ---- */
+    spawnDebris(x, y, mobile ? 12 : 20, vh * .6, true, false);
+
+    var maxLife = 0;
+    for (var m = 0; m < b.particles.length; m++) maxLife = Math.max(maxLife, b.particles[m].delay + b.particles[m].life);
+
+    function impact(p, ix, iy) {
+      p.bounces++;
+      b.impacts++;
+      if (p.kind === 'toast' || p.kind === 'skull') {
+        spawnDebris(ix, iy, p.tier === 'giant' ? 7 : (mobile ? 3 : 4), vh * .4, false, p.tier === 'giant');
+        p.spin *= -rnd(.6, 1.1);
       }
-      var k = Math.max(0, t / elp.life);
-      var opacity = t < 0 ? 0 : (k < .68 ? 1 : Math.max(0, 1 - (k - .68) / .32));
-      var rot = elp.angle + elp.spin * Math.max(0, t) / 1000;
-      var flip = elp.flip ? .72 + .28 * Math.cos(Math.max(0, t) / 170 + elp.phase) : 1;
-      elp.node.style.transform = 'translate3d(' + (px - elp.size / 2).toFixed(1) + 'px,' +
-        (py - elp.size / 2).toFixed(1) + 'px,0) rotate(' + rot.toFixed(1) + 'deg) scale(' +
-        (scale * flip).toFixed(3) + ',' + scale.toFixed(3) + ')';
-      elp.node.style.opacity = opacity.toFixed(3);
+    }
+
+    function step(p, dt, t) {
+      if (p.swirl) {
+        var a = p.swirl * dt * Math.max(0, 1 - t / 2200), cs = Math.cos(a), sn2 = Math.sin(a);
+        var nvx = p.vx * cs - p.vy * sn2;
+        p.vy = p.vx * sn2 + p.vy * cs;
+        p.vx = nvx;
+      }
+      var damp = Math.exp(-p.drag * dt);
+      p.vx *= damp; p.vy *= damp;
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.rot += p.spin * dt;
+      p.tumble += p.tumbleSpeed * dt;
+
+      var r = p.r, rest = p.debris ? .4 : rnd(.7, .92);
+      var canBounce = !p.debris && p.bounces < p.maxBounces;
+      var softBounce = p.debris && p.bounce;
+      if (p.x - r < 0 && p.vx < 0) {
+        if (canBounce) { p.x = r; p.vx = -p.vx * rest; p.vy += rnd(-80, 80); impact(p, 0, p.y); }
+        else if (p.debris) { p.x = r; p.vx = -p.vx * (softBounce ? .5 : .3); }
+      } else if (p.x + r > vw && p.vx > 0) {
+        if (canBounce) { p.x = vw - r; p.vx = -p.vx * rest; p.vy += rnd(-80, 80); impact(p, vw, p.y); }
+        else if (p.debris) { p.x = vw - r; p.vx = -p.vx * (softBounce ? .5 : .3); }
+      }
+      if (p.y - r < 0 && p.vy < 0) {
+        if (canBounce) { p.y = r; p.vy = -p.vy * rest; p.vx += rnd(-160, 160); impact(p, p.x, 0); }
+        else if (p.debris) { p.y = r; p.vy = -p.vy * .3; }
+      }
+      if (p.y + r > vh && p.vy > 0 && p.bottomBounce && p.bounces < p.maxBounces) {
+        p.y = vh - r; p.vy = -p.vy * rnd(.55, .75); impact(p, p.x, vh);
+      }
+
+      /* glowing crumb trail behind flying toast */
+      if (p.kind === 'toast' && t < p.life * .7) {
+        p.trail += dt * 1000;
+        if (p.trail >= p.trailEvery && toastLiveNodes() < TOAST_MAX_NODES) {
+          p.trail = 0;
+          var tsz = rnd(2.5, p.tier === 'giant' ? 7 : 5);
+          var tcol = Math.random() < .5 ? pick(colors) : pick(crumbs);
+          b.particles.push({
+            node: addNode(Math.random() < .35 ? 'spark' : 'crumb', tsz, tcol), kind: 'trail', size: tsz, r: tsz / 2,
+            x: p.x + rnd(-p.size * .3, p.size * .3), y: p.y + rnd(-p.size * .3, p.size * .3),
+            vx: -p.vx * .08 + rnd(-30, 30), vy: -p.vy * .08 + rnd(-10, 40),
+            rot: rnd(0, 360), spin: rnd(-300, 300), gravity: vh * .25, drag: 1.2,
+            bounce: false, bottomBounce: false, bounces: 0, maxBounces: 0,
+            delay: 0, life: rnd(380, 720), born: elapsedNow(), tumble: 0, tumbleSpeed: 0,
+            swirl: 0, trail: 0, trailEvery: 0, gone: false, debris: true, flip: false
+          });
+        }
+      }
+    }
+
+    function draw(p, t) {
+      var k = Math.max(0, Math.min(1, t / p.life));
+      var fadeFrom = p.debris ? .45 : .72;
+      var opacity = k < fadeFrom ? 1 : Math.max(0, 1 - (k - fadeFrom) / (1 - fadeFrom));
+      var pop = Math.min(1, t / 120);
+      var scale = p.debris ? 1 - .4 * k : .3 + .7 * (1 - Math.pow(1 - pop, 3));
+      var sx = scale, sy = scale;
+      if (p.flip) sx = scale * (.35 + .65 * Math.abs(Math.cos(p.tumble)));
+      if (!p.debris && p.kind === 'toast') sy = scale * (.9 + .1 * Math.abs(Math.sin(p.tumble * .7)));
+      if (p.y - p.size > vh + 40) opacity = 0;
+      p.node.style.transform = 'translate3d(' + (p.x - p.size / 2).toFixed(1) + 'px,' + (p.y - p.size / 2).toFixed(1) + 'px,0) rotate(' +
+        p.rot.toFixed(1) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+      p.node.style.opacity = opacity.toFixed(3);
     }
 
     function frame() {
-      if (toastReduced() || mode === 'off' || !layer.parentNode) {
-        endToastBurst(b);
-        return;
-      }
-      var elapsed = now() - start;
+      if (toastReduced() || mode === 'off' || !layer.parentNode) { endToastBurst(b); return; }
+      var tnow = now();
+      /* Real elapsed time (sub-stepped below) so low frame rates never slow the physics down. */
+      var dtFrame = Math.min(.25, Math.max(.001, (tnow - last) / 1000));
+      last = tnow;
+      var nSub = Math.max(1, Math.ceil(dtFrame / (1 / 60)));
+      var dt = dtFrame / nSub;
+      var elapsed = tnow - start;
       var alive = 0;
-      for (var n = 0; n < particles.length; n++) {
-        var elp = particles[n];
-        if (elp.gone) continue;
-        var t = elapsed - elp.delay;
-        if (t >= elp.life) {
-          removeToastNode(elp.node);
-          elp.gone = true;
-          continue;
+      var list = b.particles;
+      for (var n = 0; n < list.length; n++) {
+        var p = list[n];
+        if (p.gone) continue;
+        var t = elapsed - p.delay - (p.debris ? p.born : 0);
+        if (p.debris && t >= p.life) { removeToastNode(p.node); p.gone = true; b.live--; continue; }
+        if (!p.debris && t >= p.life) { removeToastNode(p.node); p.gone = true; b.live--; continue; }
+        if (t < 0) { alive++; continue; }
+        for (var sb = 0; sb < nSub && !p.gone; sb++) {
+          step(p, dt, t);
+          if (!p.debris && p.y - p.size > vh + 60) { removeToastNode(p.node); p.gone = true; b.live--; }
         }
-        render(elp, t);
+        if (p.gone) continue;
+        draw(p, t);
         alive++;
       }
+      /* compact finished entries occasionally */
+      if (list.length > 400) b.particles = list.filter(function (q) { return !q.gone; });
       if (alive) b.raf = W.requestAnimationFrame(frame);
       else endToastBurst(b);
     }
     b.raf = W.requestAnimationFrame(frame);
     /* Also clean up if the browser suspends animation frames in a background tab. */
-    b.timer = W.setTimeout(function () { endToastBurst(b); }, 3100);
+    b.timer = W.setTimeout(function () { endToastBurst(b); }, Math.min(4600, maxLife + 900));
   }
 
   function onToaster() {
@@ -1027,6 +1201,8 @@
     tb.classList.remove('ttneon-pop');
     void tb.offsetWidth;
     tb.classList.add('ttneon-pop');
+    W.clearTimeout(tb.__ttPopT);
+    tb.__ttPopT = W.setTimeout(function () { tb.classList.remove('ttneon-pop'); }, 650);
     glitch();
     var r = tb.getBoundingClientRect();
     fullScreenToast(r.left + r.width / 2, r.top);
