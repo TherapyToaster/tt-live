@@ -1,4 +1,4 @@
-/*! ttneon v3 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
+/*! ttneon v4 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
    Top neon LED strip, neon section dividers, synthwave road grid + cruising Cybertruck,
    Easter eggs (click the Cybertruck / mini toaster) and a compact Vibe Switcher.
    Loaded by home-xmas/xmas-v3.js (the Home ttxmas-boot tag). Home only: / and /home.
@@ -9,6 +9,7 @@
    dividers, LEDs, road + Cybertruck), with a mode-switch pulse and a color-coded switcher pill. Off = stock site.
    v3 (Dec 27, 2026): chunky top neon LED bar (dark mounting rail, glowing tube, big white-core bulbs, downward wash);
    the page is pushed down by the bar height so the announcement ticker and nav stay clear. Off removes the spacing.
+   v4 (Dec 29, 2026): clearly labeled two-line Vibe Switcher with action text, active mode and four mode indicators.
 */
 (function (W, D) {
   'use strict';
@@ -571,6 +572,7 @@
   '}' +
   '';
   CSS = CSS + CSS3;
+  CSS += "\n/* ---------- v4: clearly labeled vibe switcher ---------- */\n#ttneon-dock #ttneon-vibe{--vb:#FFD400;--vb2:#ffffff;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:5px;width:226px;max-width:calc(100vw - 64px);height:54px;margin:0;padding:8px 15px;border-radius:999px;border:1.5px solid var(--vb);background:rgba(8,8,10,.96);color:#fff;font-family:Arial,Helvetica,sans-serif;text-align:left;text-transform:uppercase;white-space:nowrap;letter-spacing:0;line-height:1;appearance:none;-webkit-appearance:none;box-shadow:0 2px 12px rgba(0,0,0,.65)}\nhtml[data-ttneon=\"yellow\"] #ttneon-dock #ttneon-vibe{--vb:#FFD400;background:linear-gradient(115deg,#282000 0%,#090800 75%);box-shadow:0 0 9px rgba(255,212,0,.8),0 0 20px rgba(255,176,0,.35),0 3px 12px rgba(0,0,0,.6)}\nhtml[data-ttneon=\"cyber\"] #ttneon-dock #ttneon-vibe{--vb:#7df8ff;--vb2:#ff83c4;border-color:#00f0ff;background:linear-gradient(115deg,#3b0b38 0%,#10071f 75%);box-shadow:-2px 0 10px #ff2a85,2px 0 10px #00f0ff,0 3px 12px rgba(0,0,0,.6)}\nhtml[data-ttneon=\"rgb\"] #ttneon-dock #ttneon-vibe{--vb:#b9ffcf;border-color:#39ff7a;background:linear-gradient(115deg,#091b10,#080810);box-shadow:-2px 0 0 rgba(255,0,70,.8),2px 0 0 rgba(0,220,255,.85),0 0 16px rgba(57,255,122,.55),0 3px 12px rgba(0,0,0,.6)}\nhtml[data-ttneon=\"off\"] #ttneon-dock #ttneon-vibe{--vb:#eeeeee;border-color:#999;background:#121214;color:#fff;box-shadow:0 3px 12px rgba(0,0,0,.55)}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-top,#ttneon-dock #ttneon-vibe .ttneon-vibe-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-kicker{font:700 10px/12px Arial,Helvetica,sans-serif;letter-spacing:.075em;color:#fff;text-shadow:none}\nhtml[data-ttneon=\"cyber\"] #ttneon-dock #ttneon-vibe .ttneon-vibe-kicker{color:#fff0fa}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-cycle{display:block;flex:0 0 auto;width:13px;height:13px;color:var(--vb);overflow:visible;transition:transform .25s ease}\nhtml[data-ttneon] #ttneon-dock #ttneon-vibe .ttneon-vibe-name{display:block;font:800 15px/18px Arial,Helvetica,sans-serif;letter-spacing:.025em;color:var(--vb);text-shadow:0 0 8px color-mix(in srgb,var(--vb) 35%,transparent)}\nhtml[data-ttneon=\"rgb\"] #ttneon-dock #ttneon-vibe .ttneon-vibe-name{color:#fff;text-shadow:-1px 0 0 #ff365f,1px 0 0 #00d8ff}\nhtml[data-ttneon=\"off\"] #ttneon-dock #ttneon-vibe .ttneon-vibe-name{color:#fff;text-shadow:none}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;padding:1px 1px}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots i{display:block;box-sizing:border-box;flex:0 0 auto;width:6px;height:6px;border-radius:999px;background:var(--dc,#fff);opacity:.65;transition:width .2s ease,opacity .2s ease}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots i[data-vibe=\"yellow\"]{--dc:#FFD400}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots i[data-vibe=\"cyber\"]{--dc:#ff3da8;background:linear-gradient(135deg,#ff2a85,#00f0ff)}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots i[data-vibe=\"rgb\"]{--dc:#39ff7a;background:conic-gradient(#ff365f,#39ff7a,#00d8ff,#ff365f)}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots i[data-vibe=\"off\"]{--dc:#c8c8ce;background:transparent;border:1.2px solid #b5b5bc}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots i.is-active{width:15px;height:7px;opacity:1;box-shadow:0 0 6px var(--dc)}\n#ttneon-dock #ttneon-vibe .ttneon-vibe-dots i[data-vibe=\"off\"].is-active{background:#e5e5e8;border-color:#e5e5e8;box-shadow:none}\n#ttneon-dock #ttneon-vibe:focus-visible{outline:2px solid #fff;outline-offset:3px}\n@media (hover:hover){#ttneon-dock #ttneon-vibe:hover{filter:brightness(1.2)}#ttneon-dock #ttneon-vibe:hover .ttneon-vibe-cycle{transform:rotate(90deg)}}\n@keyframes ttneon-vibebump4{0%{transform:scale(1)}35%{transform:scale(1.035)}100%{transform:scale(1)}}\n#ttneon-dock #ttneon-vibe.ttneon-bump{animation:ttneon-vibebump4 .35s ease-out}\n@media (max-width:767px){\n #ttneon-dock #ttneon-vibe{width:210px;max-width:calc(100vw - 58px);height:48px;padding:7px 13px;gap:4px}\n #ttneon-dock #ttneon-vibe .ttneon-vibe-kicker{font-size:9.5px;line-height:11px;letter-spacing:.055em}\n html[data-ttneon] #ttneon-dock #ttneon-vibe .ttneon-vibe-name{font-size:14px;line-height:16px}\n}\n@media (prefers-reduced-motion:reduce){#ttneon-dock #ttneon-vibe,#ttneon-dock #ttneon-vibe *{animation:none!important;transition:none!important}}\n";
 
   /* ---------------- helpers ---------------- */
   function el(tag, id, cls, html) {
@@ -665,7 +667,11 @@
     if (D.getElementById('ttneon-dock')) return;
     dock = el('div', 'ttneon-dock', '',
       '<button type="button" id="ttneon-toaster" aria-label="Pop the neon toaster">' + toasterSVG() + '</button>' +
-      '<button type="button" id="ttneon-vibe" aria-label="Change neon vibe"><span class="ttneon-dot" aria-hidden="true"></span><span class="ttneon-vibe-name"></span></button>');
+      '<button type="button" id="ttneon-vibe" aria-label="Change site vibe">' +
+        '<span class="ttneon-vibe-top" aria-hidden="true"><span class="ttneon-vibe-kicker">CHANGE SITE VIBE</span>' +
+        '<svg class="ttneon-vibe-cycle" viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.1 7.5A7 7 0 0 1 18.8 9M17.9 16.5A7 7 0 0 1 5.2 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>' +
+        '<span class="ttneon-vibe-bottom" aria-hidden="true"><span class="ttneon-vibe-name"></span>' +
+        '<span class="ttneon-vibe-dots"><i data-vibe="yellow"></i><i data-vibe="cyber"></i><i data-vibe="rgb"></i><i data-vibe="off"></i></span></span></button>');
     D.body.appendChild(dock);
     dock.querySelector('#ttneon-vibe').addEventListener('click', function () {
       var idx = MODES.indexOf(mode);
@@ -737,9 +743,20 @@
     if (v === 'off') hidePill();
     var b = D.getElementById('ttneon-vibe');
     if (b) {
-      b.querySelector('.ttneon-vibe-name').textContent = NAMES[v];
-      b.setAttribute('aria-label', 'Neon vibe: ' + NAMES[v] + '. Click to change.');
+      var next = MODES[(MODES.indexOf(v) + 1) % MODES.length];
+      b.querySelector('.ttneon-vibe-kicker').textContent = v === 'off' ? 'CHANGE SITE VIBE · OFF' : 'CHANGE SITE VIBE';
+      b.querySelector('.ttneon-vibe-name').textContent = v === 'off' ? 'Turn neon on' : NAMES[v];
+      var hint = 'Change site vibe. Current vibe: ' + NAMES[v] + '. ' +
+        (v === 'off' ? 'Click to turn neon vibes back on (Toasty Yellow).' : 'Click to switch to ' + NAMES[next] + '.');
+      b.setAttribute('aria-label', hint);
+      b.setAttribute('title', hint + ' Four modes: Toasty Yellow, Cyberpunk, Glitch RGB and Off.');
+      var dots = b.querySelectorAll('.ttneon-vibe-dots i');
+      for (var di = 0; di < dots.length; di++) {
+        var active = dots[di].getAttribute('data-vibe') === v;
+        dots[di].classList.toggle('is-active', active);
+      }
       b.setAttribute('data-mode', v);
+      if (changed) placeDock();
     }
   }
 
@@ -847,6 +864,30 @@
       }
     }
     dock.style.bottom = bottom == null ? '' : Math.round(bottom) + 'px';
+    /* Keep the readable control and its original colors clear of the decorative tint. */
+    var vb = D.getElementById('ttneon-vibe');
+    if (vb) {
+      var vr = vb.getBoundingClientRect();
+      if (vr.width && vr.height) {
+        ['ttneon-wash', 'ttneon-crt'].forEach(function (id) {
+          var layer = D.getElementById(id);
+          if (!layer) return;
+          var lr = layer.getBoundingClientRect();
+          var rad = vr.height / 2, left = vr.left - lr.left, top = vr.top - lr.top;
+          var points = ['0 0', '100% 0', '100% 100%', '0 100%', '0 0'];
+          for (var side = 0; side < 2; side++) {
+            for (var k = 0; k <= 12; k++) {
+              var angle = (side === 0 ? -Math.PI / 2 : Math.PI / 2) + Math.PI * k / 12;
+              var cx = side === 0 ? left + vr.width - rad : left + rad;
+              points.push((cx + Math.cos(angle) * rad).toFixed(1) + 'px ' +
+                (top + rad + Math.sin(angle) * rad).toFixed(1) + 'px');
+            }
+          }
+          points.push(points[5], '0 0');
+          layer.style.clipPath = 'polygon(evenodd,' + points.join(',') + ')';
+        });
+      }
+    }
   }
 
   function go() {
