@@ -1,14 +1,15 @@
-/*! ttneon v7 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
+/*! ttneon v8 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
    Top neon LED strip, neon section dividers, synthwave road grid + cruising Cybertruck,
    Easter eggs (click the Cybertruck / mini toaster) and a compact Vibe Switcher.
    Loaded by home-xmas/xmas-v3.js (the Home ttxmas-boot tag). Home only: / and /home.
    CSS prefix ttneon-. Vibe choice persists in localStorage "tt_home_neon_vibe".
    prefers-reduced-motion: lights stay on without chasing, truck parked, no bursts/glitch shake.
-   Decorative layers are pointer-events:none; only the truck, toaster, switcher and pill links are clickable.
+   Decorative layers are pointer-events:none; only the truck, toaster, switcher, Butter Sold Here sign and pill links are clickable.
    v2 (Dec 27, 2026): each vibe transforms the whole Home page (ambient backdrop, card neon, headings,
    dividers, LEDs, road + Cybertruck), with a mode-switch pulse and a color-coded switcher pill. Off = stock site.
    v3 (Dec 27, 2026): chunky top neon LED bar (dark mounting rail, glowing tube, big white-core bulbs, downward wash);
    the page is pushed down by the bar height so the announcement ticker and nav stay clear. Off removes the spacing.
+   v8 (Dec 31, 2026): Butter Sold Here sign links to the shop.
    v7 (Dec 31, 2026): animated Butter Sold Here neon sign above Live from the Toaster.
    v6 (Dec 29, 2026): toaster click launches random physics toast: varied launch angles/speeds, edge ricochets with crumb bursts,
    six burst flavors (cannon, volley, fountain, pinball, popcorn, spiral), mini/giant slices, neon glitch toast and skulls.
@@ -1272,6 +1273,19 @@
       'html body #ttneon-butter .ttneon-butter-frame{width:260px;padding:4px;border-radius:11px}}' +
     '@media(prefers-reduced-motion:reduce){html body #ttneon-butter .ttneon-butter-frame{transition:none}}';
 
+  CSS += '' +
+    'html body #ttneon-butter a.ttneon-butter-link{position:relative;display:block;flex:0 1 auto;max-width:100%;margin:0;padding:0;' +
+      'border:0;border-radius:14px;line-height:0;text-decoration:none;color:inherit;pointer-events:auto;touch-action:manipulation;' +
+      'transition:filter .2s ease;cursor:pointer}' +
+    'html body #ttneon-butter a.ttneon-butter-link,html body #ttneon-butter a.ttneon-butter-link *{cursor:pointer}' +
+    'html body #ttneon-butter a.ttneon-butter-link .ttneon-butter-frame,html body #ttneon-butter a.ttneon-butter-link img{pointer-events:auto}' +
+    '@media(hover:hover){html body #ttneon-butter a.ttneon-butter-link:hover{filter:drop-shadow(0 0 8px var(--ttn-a,#FFD400)) brightness(1.1)}}' +
+    'html body #ttneon-butter a.ttneon-butter-link:focus-visible{outline:3px solid #fff;outline-offset:5px;' +
+      'filter:drop-shadow(0 0 8px var(--ttn-a,#FFD400)) brightness(1.1)}' +
+    'html[data-ttneon="off"] body #ttneon-butter a.ttneon-butter-link:focus-visible{filter:drop-shadow(0 0 8px #FFD400)}' +
+    '@media(hover:hover){html[data-ttneon="off"] body #ttneon-butter a.ttneon-butter-link:hover{filter:drop-shadow(0 0 8px #FFD400) brightness(1.1)}}' +
+    '@media(prefers-reduced-motion:reduce){html body #ttneon-butter a.ttneon-butter-link{transition:none}}';
+
   var syncButter = function () {};
   var initButter = (function () {
     var BASE = 'https://therapytoaster.github.io/tt-live/home-neon/';
@@ -1298,7 +1312,11 @@
       img.setAttribute('loading', 'lazy');
       img.setAttribute('decoding', 'async');
       frame.appendChild(img);
-      wrap.appendChild(frame);
+      var link = el('a', '', 'ttneon-butter-link');
+      link.href = 'https://www.therapytoaster.com/shop';
+      link.setAttribute('aria-label', "Shop Mr. Toasty's merch");
+      link.appendChild(frame);
+      wrap.appendChild(link);
       if (W.IntersectionObserver) {
         var io = new W.IntersectionObserver(function (entries) {
           for (var i = 0; i < entries.length; i++) {
