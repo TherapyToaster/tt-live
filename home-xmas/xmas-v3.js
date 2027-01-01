@@ -1,6 +1,6 @@
 /*! ttxmas v3 — Christmas theme stays OFF (removed Dec 26, 2026 at Coty's request).
    Now acts as the Home-only loader for the year-round neon theme:
-   https://therapytoaster.github.io/tt-live/home-neon/neon-v1.js?v=6
+   https://therapytoaster.github.io/tt-live/home-neon/neon-v1.js?v=7
    The Home code block (ttxmas-boot) still loads this file, so no Squarespace change is needed.
    Runs only on / and /home (or localhost previews). Clears any leftover ttxmas nodes/classes.
 */
@@ -25,7 +25,7 @@
   var local = /^(localhost|127\.0\.0\.1)$/.test(host);
   if (path !== '' && path !== '/home' && !local) return;
 
-  var FALLBACK = 'https://therapytoaster.github.io/tt-live/home-neon/neon-v1.js?v=6';
+  var FALLBACK = 'https://therapytoaster.github.io/tt-live/home-neon/neon-v1.js?v=7';
   var SRC = '';
   try { SRC = (D.currentScript && D.currentScript.src) || ''; } catch (e) {}
   if (!SRC) {
@@ -33,7 +33,7 @@
     if (me && me.src) SRC = me.src;
   }
   var url = FALLBACK;
-  try { if (SRC) url = new URL('../home-neon/neon-v1.js?v=6', SRC).href; } catch (e) { url = FALLBACK; }
+  try { if (SRC) url = new URL('../home-neon/neon-v1.js?v=7', SRC).href; } catch (e) { url = FALLBACK; }
   if (D.getElementById('ttneon-src')) return;
   var s = D.createElement('script');
   s.id = 'ttneon-src';

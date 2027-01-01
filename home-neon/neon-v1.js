@@ -1,4 +1,4 @@
-/*! ttneon v6 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
+/*! ttneon v7 — Therapy Toaster Home year-round neon theme (Mr. Toasty).
    Top neon LED strip, neon section dividers, synthwave road grid + cruising Cybertruck,
    Easter eggs (click the Cybertruck / mini toaster) and a compact Vibe Switcher.
    Loaded by home-xmas/xmas-v3.js (the Home ttxmas-boot tag). Home only: / and /home.
@@ -9,6 +9,7 @@
    dividers, LEDs, road + Cybertruck), with a mode-switch pulse and a color-coded switcher pill. Off = stock site.
    v3 (Dec 27, 2026): chunky top neon LED bar (dark mounting rail, glowing tube, big white-core bulbs, downward wash);
    the page is pushed down by the bar height so the announcement ticker and nav stay clear. Off removes the spacing.
+   v7 (Dec 31, 2026): animated Butter Sold Here neon sign above Live from the Toaster.
    v6 (Dec 29, 2026): toaster click launches random physics toast: varied launch angles/speeds, edge ricochets with crumb bursts,
    six burst flavors (cannon, volley, fountain, pinball, popcorn, spiral), mini/giant slices, neon glitch toast and skulls.
    v5 (Dec 29, 2026): toaster click launches a full-screen wave of spinning toast, crumbs and sparks.
@@ -753,6 +754,7 @@
     D.documentElement.setAttribute('data-ttneon', v);
     if (changed) switchPulse(v);
     if (v === 'off') { hidePill(); if (!firstMode) clearToastBursts(); }
+    if (typeof syncButter === 'function') syncButter();
     var b = D.getElementById('ttneon-vibe');
     if (b) {
       var next = MODES[(MODES.indexOf(v) + 1) % MODES.length];
@@ -1253,6 +1255,115 @@
     }
   }
 
+  /* ---------------- Butter Sold Here neon sign (v7) ---------------- */
+  CSS += '' +
+    'html body #ttneon-butter{position:relative;z-index:2;display:flex;justify-content:center;align-items:center;box-sizing:border-box;' +
+      'width:100%;max-width:100%;margin:28px auto 34px;padding:16px 12px;background:transparent;text-align:center}' +
+    'html body #ttneon-butter .ttneon-butter-frame{display:block;box-sizing:border-box;width:340px;max-width:100%;margin:0;padding:5px;' +
+      'background:#12100b;border:2px solid var(--ttn-a,#FFD400);border-radius:14px;line-height:0;' +
+      'box-shadow:0 0 0 2px #000,0 0 18px rgba(255,212,0,.38),0 0 44px rgba(255,176,0,.18),0 12px 24px rgba(0,0,0,.65);transition:box-shadow .25s ease,border-color .25s ease}' +
+    'html body #ttneon-butter img{display:block;box-sizing:border-box;width:100%;max-width:100%;height:auto;aspect-ratio:1/1;' +
+      'margin:0;padding:0;border:0;border-radius:7px;object-fit:contain;background:#100d08}' +
+    'html[data-ttneon="cyber"] body #ttneon-butter .ttneon-butter-frame{border-color:#00F0FF;box-shadow:-4px 0 0 #FF2A85,4px 0 0 #00F0FF,0 0 26px rgba(0,240,255,.4),0 12px 24px rgba(0,0,0,.65)}' +
+    'html[data-ttneon="rgb"] body #ttneon-butter .ttneon-butter-frame{border-color:#ff3bd4;box-shadow:-4px 0 0 #00f0ff,4px 0 0 #ff3bd4,0 0 26px rgba(255,59,212,.4),0 12px 24px rgba(0,0,0,.65)}' +
+    'html[data-ttneon="off"] body #ttneon-butter .ttneon-butter-frame{border-color:#555;box-shadow:0 8px 18px rgba(0,0,0,.5)}' +
+    'html[data-ttneon="off"] body #ttneon-butter img{filter:brightness(.65) saturate(.7)}' +
+    '@media(max-width:767px){html body #ttneon-butter{margin:16px auto 22px;padding:8px 18px}' +
+      'html body #ttneon-butter .ttneon-butter-frame{width:260px;padding:4px;border-radius:11px}}' +
+    '@media(prefers-reduced-motion:reduce){html body #ttneon-butter .ttneon-butter-frame{transition:none}}';
+
+  var syncButter = function () {};
+  var initButter = (function () {
+    var BASE = 'https://therapytoaster.github.io/tt-live/home-neon/';
+    var ANIM = BASE + 'butter-sold-here-v7.webp';
+    var STILL = BASE + 'butter-sold-here-v7-still.webp';
+    var wrap = null, img = null, near = false, timer = 0;
+    var motion = null;
+    try { motion = W.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) {}
+
+    syncButter = function () {
+      if (!img || !near) return;
+      var still = mode === 'off' || (motion ? motion.matches : reduced);
+      var want = still ? STILL : ANIM;
+      if (img.getAttribute('src') !== want) img.setAttribute('src', want);
+    };
+
+    function create() {
+      wrap = el('figure', 'ttneon-butter', '');
+      var frame = el('div', '', 'ttneon-butter-frame');
+      img = el('img', '', '');
+      img.alt = 'Yellow neon sign reading BUTTER SOLD HERE on a dark brick wall';
+      img.width = 720;
+      img.height = 720;
+      img.setAttribute('loading', 'lazy');
+      img.setAttribute('decoding', 'async');
+      frame.appendChild(img);
+      wrap.appendChild(frame);
+      if (W.IntersectionObserver) {
+        var io = new W.IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+              near = true;
+              io.disconnect();
+              syncButter();
+              break;
+            }
+          }
+        }, { rootMargin: '250px 0px' });
+        io.observe(wrap);
+      } else {
+        near = true;
+        syncButter();
+      }
+    }
+
+    function place() {
+      var anchor = D.getElementById('ttps');
+      var inside = false;
+      if (!anchor) {
+        anchor = D.getElementById('ttmerch');
+        inside = true;
+      }
+      if (!anchor || !anchor.parentNode) return;
+      if (!wrap) create();
+      if (inside) {
+        if (wrap.parentNode !== anchor) anchor.insertBefore(wrap, anchor.firstChild);
+      } else if (wrap.parentNode !== anchor.parentNode || wrap.nextElementSibling !== anchor) {
+        /* Allow an existing decorative divider or stylesheet directly before the anchor. */
+        if (wrap.parentNode === anchor.parentNode && wrap.isConnected) {
+          var n = wrap.nextElementSibling;
+          while (n && n !== anchor && (n.classList.contains('ttneon-div') || n.tagName === 'STYLE' || n.tagName === 'SCRIPT' || n.tagName === 'LINK')) n = n.nextElementSibling;
+          if (n === anchor) return;
+        }
+        anchor.parentNode.insertBefore(wrap, anchor);
+      }
+    }
+
+    return function () {
+      if (initButterStarted) return;
+      initButterStarted = true;
+      place();
+      if (motion) {
+        if (motion.addEventListener) motion.addEventListener('change', syncButter);
+        else if (motion.addListener) motion.addListener(syncButter);
+      }
+      if (W.MutationObserver) {
+        var observer = new W.MutationObserver(function (records) {
+          if (timer) return;
+          var relevant = false;
+          for (var i = 0; i < records.length; i++) {
+            var r = records[i];
+            if (r.addedNodes.length || r.removedNodes.length) { relevant = true; break; }
+          }
+          if (!relevant) return;
+          timer = W.setTimeout(function () { timer = 0; place(); }, 300);
+        });
+        observer.observe(D.body, { childList: true, subtree: true });
+      }
+    };
+  })();
+  var initButterStarted = false;
+
   function go() {
     if (!D.body) return;
     if (D.getElementById('ttneon-dock')) return;
@@ -1270,6 +1381,7 @@
     buildDock();
     setMode(mode);
     placeDividers();
+    initButter();
     placeDock();
     /* late-loading Home blocks can move sections around */
     W.setTimeout(function () { placeDividers(); placeDock(); }, 1500);
