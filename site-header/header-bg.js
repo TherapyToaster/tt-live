@@ -253,9 +253,12 @@
   var CLS_OVL='tt-site-ook-ovl'; /* v6: overlay-only on a page's own header */
   var CLS_WALL='tt-site-ook-wall'; /* v6: Home wallpaper swap */
   var WK=W.__ttWallKey||'v2'; /* v6.18 */
-  var WALL_2400_WEBP=ASSET+'home-wall-'+WK+'-2400.webp', WALL_2400_JPG=ASSET+'home-wall-'+WK+'-2400.jpg';
-  var WALL_1200_WEBP=ASSET+'home-wall-'+WK+'-1200.webp', WALL_1200_JPG=ASSET+'home-wall-'+WK+'-1200.jpg';
-  var WALL_FILL_WEBP=ASSET+'home-wall-'+WK+'-fill.webp', WALL_FILL_JPG=ASSET+'home-wall-'+WK+'-fill.jpg';
+  var WALL_BASE=ASSET+'home-wall-'+WK+'-',WALL_QUERY='';
+  if(WK==='v2'){WALL_BASE=ASSET+'home-wall-neon-plates-v1-';WALL_QUERY='?v=plates1';}
+  var WALL_2400_WEBP=WALL_BASE+'2400.webp'+WALL_QUERY, WALL_2400_JPG=WALL_BASE+'2400.jpg'+WALL_QUERY;
+  var WALL_1200_WEBP=WALL_BASE+'1200.webp'+WALL_QUERY, WALL_1200_JPG=WALL_BASE+'1200.jpg'+WALL_QUERY;
+  var WALL_FILL_WEBP=WALL_BASE+'fill.webp'+WALL_QUERY, WALL_FILL_JPG=WALL_BASE+'fill.jpg'+WALL_QUERY;
+
   var TOPWALL_ID='tt-topwall';
 
   var mode='off'; /* off | default | nft-banner | home-overlay | overlay */
@@ -3175,7 +3178,7 @@
 /* TT HOME HERO NEON v4 =====
    Home: the #tt-topwall banner picture ("Hello my name is Mr. Toasty" shutter wall, home-wall-v2-*)
    is replaced by Coty's "THERAPY TOASTER / THERAPY WILL FIND YOU" yellow neon sign
-   (site-header/home-wall-neon-twfy-2400/1200/fill), with a warm yellow neon glow:
+   (site-header/home-wall-neon-plates-v1-2400/1200/fill; license-plate MR TOASTY version), with a warm yellow neon glow:
    a brighter "tube boost" copy of the sign (lighten) + a blurred halo copy (screen), both on a slow
    4.6s hum/pulse. prefers-reduced-motion: static glow. The old #tt-neon tube overlay (masks traced
    from the old wall) is hidden. The dark scanline veil (.tw-shade) is lightened over the sign only.
@@ -3191,8 +3194,8 @@
   if(W.__ttHomeHeroNeon)return;W.__ttHomeHeroNeon=1;
   try{if(W.self!==W.top)return;}catch(e){return;}
   if((W.__ttWallKey||'v2')!=='v2')return; /* wall preview variants 1-4 keep their own picture */
-  var A='https://therapytoaster.github.io/tt-live/site-header/home-wall-neon-twfy-';
-  var V='?v=twfy1';
+  var A='https://therapytoaster.github.io/tt-live/site-header/home-wall-neon-plates-v1-';
+  var V='?v=plates1';
   function is(n){return 'image-set(url("'+A+n+'.webp'+V+'") type("image/webp"),url("'+A+n+'.jpg'+V+'") type("image/jpeg"))';}
   var S='html.tt-site-ook-wall #tt-topwall ';
   var css=''
@@ -3201,12 +3204,12 @@
   +S+'#tt-neon{display:none!important;}'
   +S+'.tw-img::before,'+S+'.tw-img::after{content:"";position:absolute;left:0;width:var(--tt-wall-w,100%);top:var(--tt-wall-top,50%);aspect-ratio:3/1;pointer-events:none;}'
   +'@media (max-width:799px){'+S+'.tw-img::before,'+S+'.tw-img::after{top:160px;}}'
-  +S+'.tw-img::before{z-index:4;background:url("'+A+'2400.webp'+V+'") 50% 50%/100% 100% no-repeat;filter:brightness(1.22) saturate(1.55) contrast(1.05);mix-blend-mode:lighten;opacity:.55;animation:tt-hero-neon-hum 4.6s ease-in-out infinite;}'
-  +S+'.tw-img::after{z-index:0;background:url("'+A+'glow-800.webp'+V+'") 50% 50%/100% 100% no-repeat;filter:blur(26px) brightness(1.5) saturate(1.8);mix-blend-mode:screen;opacity:.55;animation:tt-hero-neon-halo 4.6s ease-in-out infinite;}'
-  +'@keyframes tt-hero-neon-hum{0%,100%{opacity:.42}46%{opacity:.72}50%{opacity:.58}54%{opacity:.74}72%{opacity:.5}}'
-  +'@keyframes tt-hero-neon-halo{0%,100%{opacity:.4}46%{opacity:.72}50%{opacity:.56}54%{opacity:.74}72%{opacity:.46}}'
-  +'@media (max-width:767px){'+S+'.tw-img::before{background-image:url("'+A+'1200.webp'+V+'")}'+S+'.tw-img::after{filter:blur(13px) brightness(1.5) saturate(1.8);}}'
-  +'@media (prefers-reduced-motion:reduce){'+S+'.tw-img::before,'+S+'.tw-img::after{animation:none}'+S+'.tw-img::before{opacity:.55}'+S+'.tw-img::after{opacity:.55}}'
+  +S+'.tw-img::before{z-index:4;background:url("'+A+'tubes-1200.webp'+V+'") 50% 50%/100% 100% no-repeat;mix-blend-mode:multiply;opacity:0;animation:tt-hero-neon-hum 3.6s ease-in-out infinite;}'
+  +S+'.tw-img::after{z-index:0;background:url("'+A+'glow-800.webp'+V+'") 50% 50%/100% 100% no-repeat;filter:blur(8px) brightness(1.25) saturate(1.4);mix-blend-mode:screen;opacity:.75;-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 37%,#000 40%);mask-image:linear-gradient(to bottom,transparent 0,transparent 37%,#000 40%);animation:tt-hero-neon-halo 3.6s ease-in-out infinite;}'
+  +'@keyframes tt-hero-neon-hum{0%,100%{opacity:.9}25%{opacity:0}42%{opacity:.08}54%{opacity:.45}57%{opacity:1}60%{opacity:.1}63%{opacity:.8}66%{opacity:0}80%{opacity:.25}}'
+  +'@keyframes tt-hero-neon-halo{0%,100%{opacity:.08}25%{opacity:1}42%{opacity:.95}54%{opacity:.5}57%{opacity:.05}60%{opacity:.9}63%{opacity:.15}66%{opacity:1}80%{opacity:.75}}'
+  +'@media (max-width:767px){'+S+'.tw-img::after{filter:blur(3px) brightness(1.25) saturate(1.4);}}'
+  +'@media (prefers-reduced-motion:reduce){'+S+'.tw-img::before,'+S+'.tw-img::after{animation:none}'+S+'.tw-img::before{opacity:0}'+S+'.tw-img::after{opacity:.75}}'
   +S+'.tw-shade{-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-bot,976px),#000 var(--tt-neon-shade-bot,976px),#000 100%);'
   +'mask-image:linear-gradient(to bottom,#000 0,#000 var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-top,527px),rgba(0,0,0,.22) var(--tt-neon-shade-bot,976px),#000 var(--tt-neon-shade-bot,976px),#000 100%);}'
   +'@media screen and (min-width:1024px){html.tt-site-ook-wall.tt-topwall body.homepage #tt-vc.tt-vc-on ~ #tt-notice.ttdg-moved.ttdg{margin-top:calc(max(46.875vw, 850px) + 114px)!important;}}';
