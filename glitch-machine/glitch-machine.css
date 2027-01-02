@@ -217,3 +217,31 @@ body.ttgm-bottom-active:has(#ttgm-root) #footer-sections>.page-section[data-sect
  #ttgm-root .gm-result-actions [data-share-again],#ttgm-home .gm-result-actions [data-share-again]{flex:1 1 100%}
 }
 #ttgm-root .gm-card:has(> .gm-result:not([hidden]):not(.gm-result-wait)) [data-inapp],#ttgm-home .gm-card:has(> .gm-result:not([hidden]):not(.gm-result-wait)) [data-inapp]{display:none!important}
+
+/* ---------- expanded glitch controls ---------- */
+#ttgm-root .gm-setting,#ttgm-home .gm-setting{flex:1 1 100%;width:100%;min-width:0;margin:2px 0}
+#ttgm-root .gm-setting-label,#ttgm-home .gm-setting-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 7px;color:#FFD400;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+#ttgm-root .gm-setting-label>span:last-child:not(:first-child),#ttgm-home .gm-setting-label>span:last-child:not(:first-child){color:#bbb;font-size:11px;font-weight:400;letter-spacing:0;text-transform:none}
+#ttgm-root .gm-choices,#ttgm-home .gm-choices{display:grid;gap:6px;width:100%}
+#ttgm-root .gm-style-choices,#ttgm-home .gm-style-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ttgm-root .gm-level-choices,#ttgm-home .gm-level-choices{grid-template-columns:repeat(5,minmax(0,1fr))}
+#ttgm-root .gm-frame-choices,#ttgm-home .gm-frame-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
+#ttgm-root .gm-choice,#ttgm-home .gm-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:44px;margin:0;padding:5px 3px;background:#0b0b0b;color:#FFD400!important;border:1px solid rgba(255,212,0,.65);border-radius:0;cursor:pointer;font:700 12px/1.15 "Courier New",ui-monospace,Menlo,Consolas,monospace;text-align:center;text-transform:uppercase;letter-spacing:0;overflow-wrap:normal;touch-action:manipulation;transition:background .12s,color .12s}
+#ttgm-root .gm-choice small,#ttgm-home .gm-choice small{font-size:10px;font-weight:400;margin-top:2px;text-transform:none}
+#ttgm-root .gm-choice[aria-pressed="true"],#ttgm-home .gm-choice[aria-pressed="true"]{background:#FFD400;color:#000!important;border-color:#FFD400;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #FFD400}
+@media (hover:hover){#ttgm-root .gm-choice:hover,#ttgm-home .gm-choice:hover{background:#FFD400;color:#000!important}}
+#ttgm-root .gm-setting-note,#ttgm-home .gm-setting-note{margin:6px 0 0;color:#bbb;font-size:11px;line-height:1.35}
+#ttgm-root .gm-border-row,#ttgm-home .gm-border-row{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 4px}
+#ttgm-root .gm-border-row label,#ttgm-home .gm-border-row label{color:#FFD400;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;flex:0 0 auto}
+#ttgm-root .gm-border-select,#ttgm-home .gm-border-select{appearance:auto;-webkit-appearance:menulist;flex:1;min-width:0;min-height:44px;margin:0;padding:6px 10px;background:#0b0b0b;color:#FFD400;border:1px solid #FFD400;border-radius:0;font:700 16px/1.2 "Courier New",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark;cursor:pointer}
+@media (max-width:359px){
+ #ttgm-root .gm-style-choices,#ttgm-home .gm-style-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ttgm-root .gm-level-choices,#ttgm-home .gm-level-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:480px){#ttgm-root .gm-choice,#ttgm-home .gm-choice{font-size:11px}}
+@media (prefers-reduced-motion:reduce){
+ #ttgm-root .gm-choice,#ttgm-root .gm-border-select,#ttgm-home .gm-choice,#ttgm-home .gm-border-select{animation:none!important;transition:none!important}
+}
+
+/* Hide the shared brick-wall Mr. Toasty / Therapy Toaster sign on /glitch-machine only. */
+body.ttgm-bottom-active:has(#ttgm-root) #tt-neon-sign{display:none!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}

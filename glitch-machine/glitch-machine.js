@@ -14,13 +14,29 @@
     { id: 'rgb', label: 'RGB TEAR' },
     { id: 'vhs', label: 'VHS STATIC' },
     { id: 'corrupt', label: 'CORRUPT' },
-    { id: 'toasted', label: 'TOASTED' }
+    { id: 'toasted', label: 'TOASTED' },
+    { id: 'tracking', label: 'VHS TRACKING' },
+    { id: 'sort', label: 'PIXEL SORT' },
+    { id: 'datamosh', label: 'DATAMOSH' },
+    { id: 'shift', label: 'RGB SHIFT' },
+    { id: 'scan', label: 'SCANLINE TEAR' },
+    { id: 'crush', label: 'BIT CRUSH' },
+    { id: 'wave', label: 'WAVE WARP' }
   ];
   var LEVELS = [
-    { label: 'LOW', k: 0.5 },
-    { label: 'MEDIUM', k: 1 },
-    { label: 'FRIED', k: 1.9 }
+    { id: 'super-low', label: 'SUPER LOW', k: 0.25, mix: 0.3, desc: 'Barely there. Just a hint of distortion.' },
+    { id: 'low', label: 'LOW', k: 0.5, mix: 0.65, desc: 'Light distortion. Your picture stays clear.' },
+    { id: 'medium', label: 'MEDIUM', k: 1, mix: 1, desc: 'A balanced mix of glitch and original picture.' },
+    { id: 'high', label: 'HIGH', k: 1.9, mix: 1, desc: 'Strong, unmistakable distortion.' },
+    { id: 'corrupt', label: 'CORRUPT', k: 3, mix: 1, desc: 'Maximum chaos: shattered blocks, smears and scrambled colors.' }
   ];
+  var FRAME_OPTIONS = [
+    { frames: 8, delay: 9 },
+    { frames: 12, delay: 8 },
+    { frames: 16, delay: 6 },
+    { frames: 24, delay: 5 }
+  ];
+  var DEFAULT_FRAMES = 12;
 
   // Coty's own Skull Art, hosted on therapytoaster.github.io (CORS: access-control-allow-origin *).
   var SAMPLES = [
@@ -77,9 +93,9 @@
   }
 
   // Map RGBA pixels to palette indices, with a 15-bit cache for speed.
-  function applyPalette(data, pal) {
+  function applyPalette(data, pal, cache) {
     var n = data.length >> 2, out = new Uint8Array(n);
-    var cache = new Int16Array(32768).fill(-1);
+    if (!cache) cache = new Int16Array(32768).fill(-1);
     for (var i = 0, p = 0; i < n; i++, p += 4) {
       var r = data[p], g = data[p + 1], b = data[p + 2];
       var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
@@ -147,7 +163,7 @@
   }
 
   // frames: array of index arrays (same palette). palette: [[r,g,b]...]
-  function* encodeGif(frames, width, height, palette, delay) {
+  function* encodeGif(frames, width, height, palette, delay, transparent) {
     var w = new GifWriter();
     var bits = 1; while ((1 << bits) < palette.length) bits++;
     if (bits < 1) bits = 1;
@@ -160,10 +176,17 @@
     // Netscape loop forever
     w.byte(0x21); w.byte(0xFF); w.byte(11); w.str('NETSCAPE2.0'); w.byte(3); w.byte(1); w.short(0); w.byte(0);
     for (var f = 0; f < frames.length; f++) {
-      w.byte(0x21); w.byte(0xF9); w.byte(4); w.byte(0x04); w.short(delay); w.byte(0); w.byte(0); // GCE, dispose to background-none
+      var delta = f > 0 && transparent != null;
+      var pixels = frames[f];
+      if (delta) {
+        pixels = new Uint8Array(frames[f].length);
+        var prev = frames[f - 1];
+        for (var di = 0; di < pixels.length; di++) pixels[di] = frames[f][di] === prev[di] ? transparent : frames[f][di];
+      }
+      w.byte(0x21); w.byte(0xF9); w.byte(4); w.byte(delta ? 0x05 : 0x04); w.short(delay); w.byte(delta ? transparent : 0); w.byte(0); // keep previous frame
       w.byte(0x2C); w.short(0); w.short(0); w.short(width); w.short(height); w.byte(0);
       w.byte(8);
-      lzwEncode(frames[f], w);
+      lzwEncode(pixels, w);
       yield f;
     }
     w.byte(0x3B);
@@ -228,9 +251,11 @@
   }
 
   // Render one glitched frame from the base pixels into out.
-  function glitchFrame(base, out, N, style, k, f, tmp) {
-    var rnd = rng(f * 7919 + style.length * 131 + 17);
-    var t = f / FRAMES;
+  function glitchFrame(base, out, N, style, k, frameIndex, tmp, count) {
+    count = count || FRAMES;
+    var f = Math.floor(frameIndex * FRAMES / count);
+    var rnd = rng(frameIndex * 7919 + style.length * 131 + 17);
+    var t = frameIndex / count;
     out.set(base);
 
     if (style === 'rgb') {
@@ -313,13 +338,13 @@
       shiftChannel(pre, out, N, 0, (f % 2 ? 1 : -1) * 6 * k);
       shiftChannel(pre, out, N, 2, (f % 2 ? -1 : 1) * 6 * k);
       // solarize / invert flash frame
-      if (f === 2 || (k > 1.5 && f === 5)) {
+      if ((f === 2 && k >= 1) || (k > 1.5 && f === 5)) {
         for (var p3 = 0; p3 < out.length; p3 += 4) {
           out[p3] = 255 - out[p3];
           out[p3 + 1] = out[p3 + 1] > 128 ? 255 - out[p3 + 1] : out[p3 + 1];
           out[p3 + 2] = 255 - out[p3 + 2];
         }
-      } else if (f === 6) {
+      } else if (f === 6 && k >= 1) {
         for (var p4 = 0; p4 < out.length; p4 += 4) { // posterize crush
           out[p4] = out[p4] & 0xC0; out[p4 + 1] = out[p4 + 1] & 0xC0; out[p4 + 2] = out[p4 + 2] & 0xE0;
         }
@@ -373,6 +398,302 @@
       }
     }
     for (var a = 3; a < out.length; a += 4) out[a] = 255;
+  }
+
+
+  var NEW_STYLES = ['tracking', 'sort', 'datamosh', 'shift', 'scan', 'crush', 'wave'];
+  var BORDERS = [
+    { id: 'classic', label: 'Classic Toaster' },
+    { id: 'hazard', label: 'Hazard Stripes' },
+    { id: 'film', label: 'Film Strip' },
+    { id: 'neon', label: 'Neon Double' },
+    { id: 'none', label: 'No Border' }
+  ];
+  function wrap(v, N) { v %= N; if (v < 0) v += N; return v; }
+  function brightness(a, p) { return a[p] * 0.299 + a[p + 1] * 0.587 + a[p + 2] * 0.114; }
+  function putPixel(src, dst, s, d) { dst[d] = src[s]; dst[d + 1] = src[s + 1]; dst[d + 2] = src[s + 2]; }
+
+  function renderExtraStyle(base, out, N, style, k, t, rnd) {
+    var TAU = Math.PI * 2, x, y, p, i, b;
+    var angle = t * TAU;
+    var src = new Uint8ClampedArray(base);
+    var S = N / 440;
+
+    if (style === 'tracking') {
+      // Rolling tape: the whole picture slips vertically behind a wide tracking seam.
+      var roll = Math.round(N * (0.10 + 0.12 * Math.sin(angle + 0.8)) * Math.min(k, 2.4) + 12 * S);
+      var centers = [wrap(Math.round(N * (0.28 + t)), N)];
+      if (k >= 1) centers.push(wrap(Math.round(N * (0.73 + t)), N));
+      if (k >= 1.9) centers.push(wrap(Math.round(N * (0.50 - t)), N));
+      var width = (12 + 24 * k) * S;
+      for (y = 0; y < N; y++) {
+        var track = 0;
+        for (b = 0; b < centers.length; b++) {
+          var dist = Math.abs(y - centers[b]); dist = Math.min(dist, N - dist);
+          if (dist < width) track = Math.max(track, 1 - dist / width);
+        }
+        var jitter = track * (18 + 38 * k) * S * Math.sin(y * 0.21 + angle * 2);
+        var sy = wrap(y - roll, N);
+        for (x = 0; x < N; x++) {
+          p = (y * N + x) * 4;
+          var sx = wrap(x - Math.round(jitter), N);
+          var sp = (sy * N + sx) * 4;
+          var chroma = (sy * N + wrap(sx - Math.round((5 + 9 * k) * S), N)) * 4;
+          var ghost = (sy * N + wrap(sx + Math.round((8 + 12 * k) * S), N)) * 4;
+          var L = brightness(src, sp);
+          for (var c = 0; c < 3; c++) {
+            var v = L + ((c === 1 ? src[sp + c] : src[chroma + c]) - L) * 0.72;
+            v = 15 + v * 0.80 + (src[ghost + c] - v) * 0.16;
+            if (track > 0) {
+              var stripe = (y % 5 < 2) ? 185 : 55;
+              v = v * (1 - track * 0.65) + stripe * track * 0.65;
+            }
+            out[p + c] = v * (y % 3 === 0 ? 0.82 : 1);
+          }
+          out[p] += 5; out[p + 2] += 9;
+        }
+      }
+    }
+
+    else if (style === 'sort') {
+      // Vertical pixel-sorted drips, with a few horizontal sorted bands at stronger settings.
+      var columns = Math.max(1, Math.ceil(N / (18 * S)));
+      var order = new Int32Array(N);
+      for (b = 0; b < columns; b++) {
+        var x0 = Math.floor(b * 18 * S), x1 = Math.min(N, Math.floor((b + 1) * 18 * S));
+        var runs = k >= 1.9 ? 3 : k >= 0.9 ? 2 : 1;
+        for (var run = 0; run < runs; run++) {
+          if (k < 0.6 && rnd() < 0.45) continue;
+          var len = Math.min(N, Math.max(4, Math.round(N * (0.08 + rnd() * 0.20) * Math.sqrt(k) * (0.85 + 0.15 * Math.sin(angle + b)))));
+          var start = Math.floor(rnd() * (N - len + 1));
+          for (x = x0; x < x1; x++) {
+            var list = new Array(len);
+            for (i = 0; i < len; i++) list[i] = ((start + i) * N + x) * 4;
+            var reverse = (b % 3 === 0);
+            list.sort(function (a1, a2) { return (brightness(src, a1) - brightness(src, a2)) * (reverse ? -1 : 1); });
+            var offset = Math.floor((0.5 + 0.5 * Math.sin(angle)) * Math.min(12, len * 0.12) * k);
+            for (i = 0; i < len; i++) putPixel(src, out, list[wrap(i + offset, len)], ((start + i) * N + x) * 4);
+          }
+        }
+      }
+      if (k >= 1.8) {
+        for (y = Math.floor(N * 0.62); y < Math.floor(N * (0.62 + Math.min(0.16, 0.05 * k))); y++) {
+          var rowList = new Array(Math.floor(N * 0.65));
+          for (i = 0; i < rowList.length; i++) rowList[i] = (y * N + Math.floor(N * 0.17) + i) * 4;
+          rowList.sort(function (a1, a2) { return brightness(src, a1) - brightness(src, a2); });
+          for (i = 0; i < rowList.length; i++) putPixel(src, out, rowList[i], (y * N + Math.floor(N * 0.17) + i) * 4);
+        }
+      }
+    }
+
+    else if (style === 'datamosh') {
+      // Block smear: macroblocks drift, and selected blocks drag a column of pixels sideways.
+      var blocks = Math.round(3 + 7 * k);
+      for (b = 0; b < blocks; b++) {
+        var bw = Math.round((30 + rnd() * (40 + 30 * k)) * S);
+        var bh = Math.round((20 + rnd() * (35 + 22 * k)) * S);
+        var bx = Math.floor(rnd() * N), by = Math.floor(rnd() * N);
+        var phase = rnd() * TAU;
+        var mx = Math.round(Math.cos(angle + phase) * 55 * k * S);
+        var my = Math.round(Math.sin(angle + phase) * 35 * k * S);
+        var mode = b % 3;
+        for (y = by; y < Math.min(N, by + bh); y++) {
+          for (x = bx; x < Math.min(N, bx + bw); x++) {
+            var qx = wrap(x + mx, N), qy = wrap(y + my, N);
+            if (mode === 1) qx = wrap(bx + mx + Math.floor((x - bx) * 0.12), N);
+            else if (mode === 2) {
+              var sizeCell = Math.max(2, Math.round((5 + 5 * k) * S));
+              qx = wrap(Math.floor(qx / sizeCell) * sizeCell, N);
+              qy = wrap(Math.floor(qy / sizeCell) * sizeCell, N);
+            }
+            p = (y * N + x) * 4;
+            putPixel(src, out, (qy * N + qx) * 4, p);
+          }
+        }
+      }
+    }
+
+    else if (style === 'shift') {
+      // Smooth two-axis color separation; no tearing, so each color channel ghosts cleanly.
+      var sep = (12 + 20 * Math.min(k, 3)) * k * 0.65;
+      sep = (4 + 25 * k) * S;
+      var rx = Math.round(Math.cos(angle + 0.5) * sep), ry = Math.round(Math.sin(angle + 0.5) * sep * 0.65);
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+        p = (y * N + x) * 4;
+        out[p] = src[(wrap(y - ry, N) * N + wrap(x - rx, N)) * 4];
+        out[p + 1] = src[p + 1];
+        out[p + 2] = src[(wrap(y + ry, N) * N + wrap(x + rx, N)) * 4 + 2];
+      }
+    }
+
+    else if (style === 'scan') {
+      // Alternating fine horizontal strips tear in opposite directions.
+      var group = Math.max(2, Math.round((5 + 3 * Math.min(k, 2)) * S));
+      for (y = 0; y < N; y++) {
+        var g = Math.floor(y / group);
+        var dir = (g + Math.floor(t * 8)) % 2 ? 1 : -1;
+        var amount = Math.round(dir * (5 + 22 * k) * S * (0.65 + 0.35 * Math.sin(angle + g * 0.7)));
+        var dark = y % 4 === 0;
+        for (x = 0; x < N; x++) {
+          p = (y * N + x) * 4;
+          var from = (y * N + wrap(x - amount, N)) * 4;
+          var mul = dark ? Math.max(0.15, 0.75 - 0.18 * k) : 1;
+          out[p] = src[from] * mul; out[p + 1] = src[from + 1] * mul; out[p + 2] = src[from + 2] * mul;
+        }
+      }
+      var gaps = Math.ceil(1 + 3 * k);
+      for (b = 0; b < gaps; b++) {
+        var gy = Math.floor(rnd() * N), gh = Math.max(2, Math.round((2 + rnd() * 5 * k) * S));
+        for (y = gy; y < Math.min(N, gy + gh); y++) for (x = 0; x < N; x++) {
+          p = (y * N + x) * 4;
+          out[p] = b % 2 ? 0 : 255; out[p + 1] = b % 2 ? 240 : 212; out[p + 2] = b % 2 ? 255 : 0;
+        }
+      }
+    }
+
+    else if (style === 'crush') {
+      // Chunky pixels, ordered dithering and very few color levels.
+      var bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+      var pixel = Math.max(2, Math.round((2 + 5 * k) * S * (0.85 + 0.25 * Math.sin(angle + 1))));
+      var levels = k < 0.4 ? 12 : k < 0.7 ? 7 : k < 1.4 ? 4 : k < 2.5 ? 3 : 2;
+      var step = 255 / (levels - 1);
+      for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+        p = (y * N + x) * 4;
+        var cx0 = Math.min(N - 1, Math.floor(x / pixel) * pixel + Math.floor(pixel / 2));
+        var cy0 = Math.min(N - 1, Math.floor(y / pixel) * pixel + Math.floor(pixel / 2));
+        var cp = (cy0 * N + cx0) * 4;
+        var dither = (bayer[(y % 4) * 4 + (x % 4)] / 16 - 0.5) * step * 0.65;
+        for (var cc = 0; cc < 3; cc++) out[p + cc] = Math.round((src[cp + cc] + dither) / step) * step;
+      }
+      if (k >= 1) {
+        var crushBlocks = Math.round(2 * k);
+        for (b = 0; b < crushBlocks; b++) {
+          var ax = Math.floor(rnd() * N * 0.8), ay = Math.floor(rnd() * N * 0.8);
+          var aw = Math.round(N * (0.08 + rnd() * 0.15)), ah = Math.round(N * 0.08);
+          for (y = ay; y < Math.min(N, ay + ah); y++) for (x = ax; x < Math.min(N, ax + aw); x++) {
+            p = (y * N + x) * 4;
+            out[p + (b % 3)] = 255 - out[p + (b % 3)];
+          }
+        }
+      }
+    }
+
+    else if (style === 'wave') {
+      // Liquid displacement in both directions, looping seamlessly.
+      for (y = 0; y < N; y++) {
+        var wx = Math.sin(y / N * TAU * (2 + Math.min(2, k * 0.6)) + angle) * 28 * k * S;
+        for (x = 0; x < N; x++) {
+          var wy = Math.cos(x / N * TAU * 2 - angle) * 22 * k * S + Math.sin((x + y) / N * TAU + angle) * 8 * k * S;
+          var fx = wrap(x + wx, N), fy = wrap(y + wy, N);
+          var ix = Math.floor(fx), iy = Math.floor(fy), ax0 = fx - ix, ay0 = fy - iy;
+          var ix1 = ix + 1 === N ? 0 : ix + 1, iy1 = iy + 1 === N ? 0 : iy + 1;
+          var p00 = (iy * N + ix) * 4, p10 = (iy * N + ix1) * 4;
+          var p01 = (iy1 * N + ix) * 4, p11 = (iy1 * N + ix1) * 4;
+          p = (y * N + x) * 4;
+          for (var wc = 0; wc < 3; wc++) {
+            var top = src[p00 + wc] + (src[p10 + wc] - src[p00 + wc]) * ax0;
+            var bot = src[p01 + wc] + (src[p11 + wc] - src[p01 + wc]) * ax0;
+            out[p + wc] = top + (bot - top) * ay0;
+          }
+        }
+      }
+    }
+  }
+
+  // Corrupt adds localized shattered blocks, mirrored chunks and dragged color trails
+  // while preserving the character of the selected style.
+  function shatter(out, N, t, rnd) {
+    var src = new Uint8ClampedArray(out);
+    var blocks = 12;
+    for (var b = 0; b < blocks; b++) {
+      var bw = Math.floor(N * (0.12 + rnd() * 0.32));
+      var bh = Math.floor(N * (0.06 + rnd() * 0.20));
+      var bx = Math.floor(rnd() * (N - bw + 1)), by = Math.floor(rnd() * (N - bh + 1));
+      var ox = Math.floor(N * (rnd() - 0.5) * 0.8), oy = Math.floor(N * (rnd() - 0.5) * 0.6);
+      for (var y = 0; y < bh; y++) for (var x = 0; x < bw; x++) {
+        var sx = bx + x + ox, sy = by + y + oy, mode = b % 4;
+        if (mode === 0) sx = bx + bw - 1 - x + ox;
+        if (mode === 1) sx = bx + Math.floor(x / 12) * 3 + ox;
+        if (mode === 2) sy = by + bh - 1 - y + oy;
+        var sp = (wrap(sy, N) * N + wrap(sx, N)) * 4;
+        var p = ((by + y) * N + bx + x) * 4;
+        if (mode === 3) {
+          out[p] = 255 - src[sp + 1]; out[p + 1] = src[sp + 2]; out[p + 2] = 255 - src[sp];
+        } else {
+          putPixel(src, out, sp, p);
+          if (mode === 0) { out[p] = src[sp + 2]; out[p + 2] = src[sp]; }
+        }
+      }
+    }
+  }
+
+  // Give the original styles a clearly visible intensity difference on every frame,
+  // including the quieter frames of Toasted.
+  function legacyIntensity(out, N, level, f, count, tmp) {
+    var shift = [2, 10, 18, 32, 0][level];
+    var bands = [1, 3, 5, 8, 0][level];
+    if (!bands) return;
+    var rnd = rng(f * 1013 + 827);
+    var direction = Math.floor(f * 8 / count) % 2 ? -1 : 1;
+    for (var b = 0; b < bands; b++) {
+      var y = Math.floor(((b + 0.2 + rnd() * 0.6) / bands) * N);
+      var h = Math.max(3, Math.floor(N * [0.025, 0.055, 0.085, 0.12, 0][level]));
+      var dx = [4, 18, 34, 60, 0][level] * (b % 2 ? -1 : 1) * direction * (0.75 + rnd() * 0.5);
+      shiftBand(out, N, y, Math.min(N, y + h), dx * N / 440, tmp);
+    }
+    var src = new Uint8ClampedArray(out);
+    shiftChannel(src, out, N, 0, shift * direction * N / 440);
+    shiftChannel(src, out, N, 2, -shift * direction * N / 440);
+  }
+
+  function renderGlitch(base, out, N, style, level, f, tmp, count) {
+    var L = LEVELS[level];
+    var rnd = rng(f * 3571 + level * 971 + style.charCodeAt(0) * 101 + 43);
+    // Keep low-level full-frame flashes from overpowering the picture.
+    if (NEW_STYLES.indexOf(style) >= 0) {
+      out.set(base);
+      renderExtraStyle(base, out, N, style, L.k, f / count, rnd);
+    } else {
+      glitchFrame(base, out, N, style, L.k, f, tmp, count);
+      legacyIntensity(out, N, level, f, count, tmp);
+    }
+    if (L.id === 'corrupt') shatter(out, N, f / count, rnd);
+    if (L.mix < 1) {
+      for (var p = 0; p < out.length; p += 4) {
+        out[p] = base[p] + (out[p] - base[p]) * L.mix;
+        out[p + 1] = base[p + 1] + (out[p + 1] - base[p + 1]) * L.mix;
+        out[p + 2] = base[p + 2] + (out[p + 2] - base[p + 2]) * L.mix;
+      }
+    }
+    for (var a = 3; a < out.length; a += 4) out[a] = 255;
+  }
+
+  function drawBorder(buf, N, border) {
+    if (!border || border === 'classic') { drawFrame(buf, N); return; }
+    if (border === 'none') return;
+    var inset = Math.round(N * 0.036) + 7;
+    for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+      var edge = Math.min(x, y, N - 1 - x, N - 1 - y);
+      if (edge >= inset) continue;
+      var color = [0, 0, 0];
+      if (border === 'hazard') {
+        if (edge >= 2 && edge < inset - 3) color = Math.floor((x + y) / Math.max(4, N / 36)) % 2 ? [255, 212, 0] : [0, 0, 0];
+        else if (edge === inset - 1) color = [255, 212, 0];
+      } else if (border === 'film') {
+        color = [12, 12, 12];
+        if (y < inset || y >= N - inset) {
+          var fx = x % Math.round(N / 12);
+          if (fx > N * 0.018 && fx < N * 0.058 && edge > N * 0.012 && edge < N * 0.036) color = [235, 230, 215];
+        }
+        if (edge === inset - 1) color = [255, 212, 0];
+      } else if (border === 'neon') {
+        if (edge === 2 || edge === 3 || edge === 4) color = [255, 212, 0];
+        else if (edge === inset - 5 || edge === inset - 4 || edge === inset - 3) color = [255, 212, 0];
+        else if (edge > 4 && edge < 7 || edge === inset - 6 || edge === inset - 2) color = [110, 88, 0];
+      }
+      var p = (y * N + x) * 4;
+      buf[p] = color[0]; buf[p + 1] = color[1]; buf[p + 2] = color[2]; buf[p + 3] = 255;
+    }
   }
 
   // Therapy Toaster frame: black border, yellow rule, RGB split edges.
@@ -462,42 +783,68 @@
   }
 
   // Build the looping GIF, yielding between steps so progress remains visible.
-  function buildGif(pic, style, level, framed, progress, cancelled) {
+  function buildGif(pic, style, level, framed, progress, cancelled, frameCount, border) {
     var t0 = performance.now();
-    var N = SIZE, k = LEVELS[level].k;
+    var option = FRAME_OPTIONS.filter(function (o) { return o.frames === frameCount; })[0] ||
+      FRAME_OPTIONS.filter(function (o) { return o.frames === DEFAULT_FRAMES; })[0];
+    var count = option.frames;
+    var N = SIZE;
+    border = !framed ? 'none' : (border || 'classic');
     return pause().then(function () {
-      var base, tmp = new Uint8ClampedArray(N * 4), rendered = [], pal, idx = [];
-      var steps = [];
+      var base, tmp = new Uint8ClampedArray(N * 4), first = null, pal, idx = [];
+      var opaquePal, cached = {}, steps = [], prepared = 0, transparent;
+      var cache = new Int16Array(32768).fill(-1);
       function check() { if (cancelled && cancelled()) { var e = new Error('cancelled'); e.cancelled = true; throw e; } }
       function report(n, text) { if (progress) progress(n, text); }
-      steps.push(function () { base = squareBase(pic, N, framed); report(5, 'Preparing your picture\u2026'); });
-      for (var i = 0; i < FRAMES; i++) {
-        (function (f) {
-          steps.push(function () {
-            var out = new Uint8ClampedArray(N * N * 4);
-            glitchFrame(base, out, N, style, k, f, tmp);
-            if (framed) drawFrame(out, N);
-            rendered.push(out);
-            report(10 + Math.round((f + 1) / FRAMES * 20), 'Making frame ' + (f + 1) + ' of ' + FRAMES + '\u2026');
-          });
-        })(i);
+      function makeFrame(f) {
+        var out = new Uint8ClampedArray(N * N * 4);
+        renderGlitch(base, out, N, style, level, f, tmp, count);
+        drawBorder(out, N, border);
+        return out;
       }
       steps.push(function () {
-        // palette from frames 0 and the flash frame (2) so inverted colors survive
-        var sampleSrc = new Uint8ClampedArray(rendered[0].length + rendered[2].length);
-        sampleSrc.set(rendered[0], 0); sampleSrc.set(rendered[2], rendered[0].length);
-        pal = medianCut(sampleSrc, 256, 3);
-        // reserve brand colors
-        [[255, 212, 0], [0, 240, 255], [255, 0, 200], [255, 40, 80], [0, 0, 0], [255, 255, 255]].forEach(function (c) {
-          if (pal.length < 256) pal.push(c);
+        base = squareBase(pic, N, border !== 'none');
+        report(5, 'Preparing your picture\u2026');
+      });
+      // Sample representative frames across the loop, including color flashes.
+      // Convert each frame to palette indices as soon as possible to limit phone memory use.
+      var paletteFrames = [0, 2, 4, 5, 6].map(function (v) { return Math.floor(v * count / 8); });
+      paletteFrames.forEach(function (f) {
+        steps.push(function () {
+          cached[f] = makeFrame(f);
+          prepared++;
+          report(5 + Math.round(prepared / count * 20), 'Making frame ' + prepared + ' of ' + count + '\u2026');
         });
       });
-      for (var j = 0; j < FRAMES; j++) {
+      steps.push(function () {
+        var each = Math.floor(90000 / paletteFrames.length);
+        var sampleSrc = new Uint8Array(each * paletteFrames.length * 4);
+        var dest = 0;
+        paletteFrames.forEach(function (f) {
+          var data = cached[f];
+          for (var i = 0; i < each; i++) {
+            var src = Math.floor(i * N * N / each) * 4;
+            sampleSrc[dest++] = data[src]; sampleSrc[dest++] = data[src + 1];
+            sampleSrc[dest++] = data[src + 2]; sampleSrc[dest++] = 255;
+          }
+        });
+        pal = medianCut(sampleSrc, 248, 1);
+        [[255, 212, 0], [0, 240, 255], [255, 0, 200], [255, 40, 80], [0, 0, 0], [255, 255, 255]].forEach(function (c) {
+          if (pal.length < 255) pal.push(c);
+        });
+        transparent = pal.length;
+        opaquePal = pal.slice();
+        pal.push([0, 0, 0]);
+      });
+      for (var j = 0; j < count; j++) {
         (function (f) {
           steps.push(function () {
-            idx.push(applyPalette(rendered[f], pal));
-            if (f > 0) rendered[f] = null;
-            report(30 + Math.round((f + 1) / FRAMES * 35), 'Making GIF\u2026 preparing colors (' + (f + 1) + '/' + FRAMES + ')');
+            var out = cached[f];
+            if (!out) { out = makeFrame(f); prepared++; }
+            idx.push(applyPalette(out, opaquePal, cache));
+            if (f === 0) first = out;
+            delete cached[f];
+            report(25 + Math.round((f + 1) / count * 40), 'Making GIF\u2026 preparing colors (' + (f + 1) + '/' + count + ')');
           });
         })(j);
       }
@@ -508,14 +855,14 @@
       });
       chain = chain.then(function () {
         check();
-        encoder = encodeGif(idx, N, N, pal, DELAY);
-        var count = 0;
+        encoder = encodeGif(idx, N, N, pal, option.delay, transparent);
+        var done = 0;
         function next() {
           check();
           encoded = encoder.next();
           if (encoded.done) return encoded.value;
-          count++;
-          report(65 + Math.round(count / FRAMES * 35), 'Encoding GIF\u2026 ' + count + '/' + FRAMES);
+          done++;
+          report(65 + Math.round(done / count * 35), 'Encoding GIF\u2026 ' + done + '/' + count);
           return pause().then(next);
         }
         return next();
@@ -524,7 +871,7 @@
         check();
         var blob = new Blob([bytes], { type: 'image/gif' });
         if (!blob.size) throw new Error('empty GIF');
-        return { blob: blob, ms: Math.round(performance.now() - t0), frames: FRAMES, first: rendered[0], size: N };
+        return { blob: blob, ms: Math.round(performance.now() - t0), frames: count, first: first, size: N };
       });
     });
   }
@@ -616,9 +963,27 @@
         '<div class="gm-btns">' +
           '<input class="gm-file" id="' + uid + '-file" type="file" accept="image/*" data-file>' +
           '<label class="gm-btn gm-pick" for="' + uid + '-file">1. Pick a picture</label>' +
-          '<button class="gm-btn gm-opt" type="button" data-style>Style: <b>' + STYLES[3].label + '</b></button>' +
-          '<button class="gm-btn gm-opt" type="button" data-level>Glitch: <b>' + LEVELS[1].label + '</b></button>' +
-          '<button class="gm-btn gm-opt" type="button" data-frame aria-pressed="true">Frame: <b>ON</b></button>' +
+          '<div class="gm-setting" role="group" aria-labelledby="' + uid + '-style-label">' +
+            '<div class="gm-setting-label"><span id="' + uid + '-style-label">Glitch style</span><span>' + STYLES.length + ' styles</span></div>' +
+            '<div class="gm-choices gm-style-choices">' + STYLES.map(function (st, i) {
+              return '<button class="gm-choice" type="button" data-style-choice="' + i + '" aria-pressed="' + (i === 3) + '">' + st.label + '</button>';
+            }).join('') + '</div></div>' +
+          '<div class="gm-setting" role="group" aria-labelledby="' + uid + '-level-label" aria-describedby="' + uid + '-level-desc">' +
+            '<div class="gm-setting-label"><span id="' + uid + '-level-label">Glitch intensity</span></div>' +
+            '<div class="gm-choices gm-level-choices">' + LEVELS.map(function (lv, i) {
+              return '<button class="gm-choice" type="button" data-level-choice="' + i + '" aria-pressed="' + (i === 2) + '">' + lv.label + '</button>';
+            }).join('') + '</div>' +
+            '<p class="gm-setting-note" id="' + uid + '-level-desc" data-level-desc>' + LEVELS[2].desc + '</p></div>' +
+          '<div class="gm-setting" role="group" aria-labelledby="' + uid + '-frames-label">' +
+            '<div class="gm-setting-label"><span id="' + uid + '-frames-label">Animation frames</span><span data-frames-desc></span></div>' +
+            '<div class="gm-choices gm-frame-choices">' + FRAME_OPTIONS.map(function (o) {
+              return '<button class="gm-choice" type="button" data-frames-choice="' + o.frames + '" aria-pressed="' + (o.frames === DEFAULT_FRAMES) + '">' + o.frames + (o.frames === DEFAULT_FRAMES ? '<small>Default</small>' : '') + '</button>';
+            }).join('') + '</div>' +
+            '<p class="gm-setting-note">More frames make smoother animation, but larger GIFs that take longer to make.</p></div>' +
+          '<div class="gm-border-row"><label for="' + uid + '-border">Border</label>' +
+            '<select id="' + uid + '-border" class="gm-border-select" data-border>' + BORDERS.map(function (bd) {
+              return '<option value="' + bd.id + '">' + bd.label + '</option>';
+            }).join('') + '</select></div>' +
           '<button class="gm-btn gm-save" type="button" data-save disabled>2. Save the GIF</button>' +
           (home ? '<a class="gm-btn gm-full" href="' + FULL_URL + '">Open full Glitch Machine</a>' : '') +
         '</div>' +
@@ -673,7 +1038,7 @@ var USER_AGENT = navigator.userAgent || '';
         '<header class="gm-hero"><p class="gm-kicker">Therapy Toaster Glitch Lab</p>' +
         '<h1 class="gm-title gm-glitch">The Glitch Machine</h1>' +
         '<p class="gm-tag">Drop a pic. <b>Fry it.</b> Save the GIF.</p>' +
-        '<p class="gm-lede">Turn any photo or art piece into a looping glitch GIF. Pick a style, crank the glitch, add the Therapy Toaster frame, and save it. Everything runs in your browser. Nothing is uploaded.</p></header>' +
+        '<p class="gm-lede">Turn any photo or art piece into a looping glitch GIF. Pick a style, crank the glitch, choose your animation frames and border, and save it. Everything runs in your browser. Nothing is uploaded.</p></header>' +
         machineMarkup(uid, false) + wallMarkup() +
         '<p class="gm-legal">Proudly Veteran-Owned. Glitch Machine by Therapy Toaster.</p>';
     }
@@ -681,14 +1046,14 @@ var USER_AGENT = navigator.userAgent || '';
     var q = function (s) { return root.querySelector(s); };
     var stage = q('[data-stage]'), img = q('[data-img]'), hint = q('[data-hint]'), badge = q('[data-badge]');
     var file = q('[data-file]'), msg = q('[data-msg]'), meta = q('[data-meta]');
-    var bStyle = q('[data-style]'), bLevel = q('[data-level]'), bFrame = q('[data-frame]'), bSave = q('[data-save]');
+    var bBorder = q('[data-border]'), bSave = q('[data-save]');
     var wall = q('[data-wall]');
     var progress = q('[data-progress]'), result = q('[data-result]');
     var resultImg = q('[data-result-img]'), openLink = q('[data-open]'), downloadLink = q('[data-download]');
     var retry = q('[data-retry]'), shareAgain = q('[data-share-again]');
     var filename = 'therapytoaster-glitch.gif';
 
-    var state = { pic: null, style: 3, level: 1, framed: true, blob: null, url: '', job: 0, sample: -1, stillUrl: '', selection: 0, loading: false, rendering: false };
+    var state = { pic: null, style: 3, level: 2, frames: DEFAULT_FRAMES, border: 'classic', framed: true, blob: null, url: '', job: 0, sample: -1, stillUrl: '', selection: 0, loading: false, rendering: false };
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Retain every exported GIF for the lifetime of this page so delayed downloads
@@ -704,10 +1069,14 @@ var USER_AGENT = navigator.userAgent || '';
 
     function say(t, err) { msg.textContent = t || ''; msg.className = 'gm-msg' + (err ? ' err' : ''); }
     function refreshLabels() {
-      bStyle.innerHTML = 'Style: <b>' + STYLES[state.style].label + '</b>';
-      bLevel.innerHTML = 'Glitch: <b>' + LEVELS[state.level].label + '</b>';
-      bFrame.innerHTML = 'Frame: <b>' + (state.framed ? 'ON' : 'OFF') + '</b>';
-      bFrame.setAttribute('aria-pressed', state.framed ? 'true' : 'false');
+      root.querySelectorAll('[data-style-choice]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-style-choice') === state.style)); });
+      root.querySelectorAll('[data-level-choice]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-level-choice') === state.level)); });
+      root.querySelectorAll('[data-frames-choice]').forEach(function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-frames-choice') === state.frames)); });
+      q('[data-level-desc]').textContent = LEVELS[state.level].desc;
+      var timing = FRAME_OPTIONS.filter(function (o) { return o.frames === state.frames; })[0];
+      q('[data-frames-desc]').textContent = (timing.frames * timing.delay / 100).toFixed(2) + ' sec loop';
+      bBorder.value = state.border;
+      state.framed = state.border !== 'none';
     }
     function markWall() {
       if (!wall) return;
@@ -752,7 +1121,7 @@ var USER_AGENT = navigator.userAgent || '';
         if (job !== state.job) return;
         progress.value = n;
         say(text.replace(/\u2026$/, '') + ' \u2014 ' + n + '%');
-      }, function () { return job !== state.job; }).then(function (res) {
+      }, function () { return job !== state.job; }, state.frames, state.border).then(function (res) {
         if (job !== state.job) return;
         var wasOpen = !result.hidden;
         var newUrl = URL.createObjectURL(res.blob);
@@ -876,9 +1245,24 @@ var USER_AGENT = navigator.userAgent || '';
       e.target.value = '';
       useFile(f);
     });
-    bStyle.addEventListener('click', function () { change(function () { state.style = (state.style + 1) % STYLES.length; }); });
-    bLevel.addEventListener('click', function () { change(function () { state.level = (state.level + 1) % LEVELS.length; }); });
-    bFrame.addEventListener('click', function () { change(function () { state.framed = !state.framed; }); });
+    [
+      ['data-style-choice', 'style'],
+      ['data-level-choice', 'level'],
+      ['data-frames-choice', 'frames']
+    ].forEach(function (control) {
+      root.querySelectorAll('[' + control[0] + ']').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var value = +b.getAttribute(control[0]);
+          if (state[control[1]] === value) return;
+          change(function () { state[control[1]] = value; });
+        });
+      });
+    });
+    bBorder.addEventListener('change', function () {
+      var value = bBorder.value;
+      if (state.border === value) return;
+      change(function () { state.border = value; });
+    });
     retry.addEventListener('click', function () { render(); });
 
     ['dragenter', 'dragover'].forEach(function (ev) { stage.addEventListener(ev, function (e) { e.preventDefault(); stage.classList.add('drag'); }); });
@@ -1349,7 +1733,54 @@ var USER_AGENT = navigator.userAgent || '';
     else { near = true; visible = true; sync(); }
   }
 
+  // The shared sign stays in place for every other page, including after soft navigation.
+  function hideSharedBottomSign() {
+    var root = document.getElementById('ttgm-root');
+    if (!root || location.pathname.replace(/\/+$/, '') !== FULL_URL) return;
+    if (document.getElementById('ttgm-hide-sign-css')) return;
+    var style = document.createElement('style');
+    style.id = 'ttgm-hide-sign-css';
+    style.textContent = "body.ttgm-bottom-active:has(#ttgm-root) #tt-neon-sign{display:none!important;width:0!important;height:0!important;min-height:0!important;max-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important}";
+    document.head.appendChild(style);
+    var paused = null;
+    var timer;
+    function active() {
+      return root.isConnected && location.pathname.replace(/\/+$/, '') === FULL_URL &&
+        document.body.classList.contains('ttgm-bottom-active');
+    }
+    function check() {
+      if (!active()) {
+        style.remove();
+        clearInterval(timer);
+        document.removeEventListener('ttpa:navigated', check);
+        window.removeEventListener('popstate', check);
+        if (paused && paused.isConnected) {
+          var inView = paused.getBoundingClientRect();
+          var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (!reduced && !document.hidden && inView.bottom > -240 && inView.top < window.innerHeight + 240) {
+            try { var play = paused.play(); if (play && play.catch) play.catch(function () {}); } catch (e) {}
+          }
+        }
+        return;
+      }
+      var videos = document.querySelectorAll('#tt-neon-sign video');
+      for (var i = 0; i < videos.length; i++) {
+        if (!videos[i].paused) { paused = videos[i]; videos[i].pause(); }
+      }
+    }
+    timer = setInterval(check, 750);
+    document.addEventListener('ttpa:navigated', check);
+    window.addEventListener('popstate', check);
+    check();
+  }
+
   function boot() {
+    if ((document.getElementById('ttgm-root') || document.getElementById('ttgm-home')) && !document.getElementById('ttgm-upgrade-css')) {
+      var upgradeCss = document.createElement('style');
+      upgradeCss.id = 'ttgm-upgrade-css';
+      upgradeCss.textContent = "\n/* ---------- expanded glitch controls ---------- */\n#ttgm-root .gm-setting,#ttgm-home .gm-setting{flex:1 1 100%;width:100%;min-width:0;margin:2px 0}\n#ttgm-root .gm-setting-label,#ttgm-home .gm-setting-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 7px;color:#FFD400;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}\n#ttgm-root .gm-setting-label>span:last-child:not(:first-child),#ttgm-home .gm-setting-label>span:last-child:not(:first-child){color:#bbb;font-size:11px;font-weight:400;letter-spacing:0;text-transform:none}\n#ttgm-root .gm-choices,#ttgm-home .gm-choices{display:grid;gap:6px;width:100%}\n#ttgm-root .gm-style-choices,#ttgm-home .gm-style-choices{grid-template-columns:repeat(3,minmax(0,1fr))}\n#ttgm-root .gm-level-choices,#ttgm-home .gm-level-choices{grid-template-columns:repeat(5,minmax(0,1fr))}\n#ttgm-root .gm-frame-choices,#ttgm-home .gm-frame-choices{grid-template-columns:repeat(4,minmax(0,1fr))}\n#ttgm-root .gm-choice,#ttgm-home .gm-choice{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:44px;margin:0;padding:5px 3px;background:#0b0b0b;color:#FFD400!important;border:1px solid rgba(255,212,0,.65);border-radius:0;cursor:pointer;font:700 12px/1.15 \"Courier New\",ui-monospace,Menlo,Consolas,monospace;text-align:center;text-transform:uppercase;letter-spacing:0;overflow-wrap:normal;touch-action:manipulation;transition:background .12s,color .12s}\n#ttgm-root .gm-choice small,#ttgm-home .gm-choice small{font-size:10px;font-weight:400;margin-top:2px;text-transform:none}\n#ttgm-root .gm-choice[aria-pressed=\"true\"],#ttgm-home .gm-choice[aria-pressed=\"true\"]{background:#FFD400;color:#000!important;border-color:#FFD400;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #FFD400}\n@media (hover:hover){#ttgm-root .gm-choice:hover,#ttgm-home .gm-choice:hover{background:#FFD400;color:#000!important}}\n#ttgm-root .gm-setting-note,#ttgm-home .gm-setting-note{margin:6px 0 0;color:#bbb;font-size:11px;line-height:1.35}\n#ttgm-root .gm-border-row,#ttgm-home .gm-border-row{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 4px}\n#ttgm-root .gm-border-row label,#ttgm-home .gm-border-row label{color:#FFD400;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;flex:0 0 auto}\n#ttgm-root .gm-border-select,#ttgm-home .gm-border-select{appearance:auto;-webkit-appearance:menulist;flex:1;min-width:0;min-height:44px;margin:0;padding:6px 10px;background:#0b0b0b;color:#FFD400;border:1px solid #FFD400;border-radius:0;font:700 16px/1.2 \"Courier New\",ui-monospace,Menlo,Consolas,monospace;color-scheme:dark;cursor:pointer}\n@media (max-width:359px){\n #ttgm-root .gm-style-choices,#ttgm-home .gm-style-choices{grid-template-columns:repeat(2,minmax(0,1fr))}\n #ttgm-root .gm-level-choices,#ttgm-home .gm-level-choices{grid-template-columns:repeat(3,minmax(0,1fr))}\n}\n@media (max-width:480px){#ttgm-root .gm-choice,#ttgm-home .gm-choice{font-size:11px}}\n@media (prefers-reduced-motion:reduce){\n #ttgm-root .gm-choice,#ttgm-root .gm-border-select,#ttgm-home .gm-choice,#ttgm-home .gm-border-select{animation:none!important;transition:none!important}\n}\n";
+      document.head.appendChild(upgradeCss);
+    }
     // Keep the new controls styled even when the browser has a cached older stylesheet.
     if ((document.getElementById('ttgm-root') || document.getElementById('ttgm-home')) && !document.getElementById('ttgm-save-css')) {
       var css = document.createElement('style');
@@ -1361,6 +1792,7 @@ var USER_AGENT = navigator.userAgent || '';
     mount(document.getElementById('ttgm-home'), true);
     try { startPageBackground(); } catch (err) { /* The machine still works without the decorative background. */ }
     try { startPageBottom(); } catch (err) { /* The machine still works without the additional signs. */ }
+    try { hideSharedBottomSign(); } catch (err) { /* The stylesheet also hides the shared sign. */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
