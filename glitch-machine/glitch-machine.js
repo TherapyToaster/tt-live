@@ -648,9 +648,215 @@
     useSample(DEFAULT_SAMPLE, false);
   }
 
+  // Reuse the Home page's animated maroon-and-yellow pixel-glitch background.
+  // Only the full /glitch-machine page gets it; the Home widget does not.
+  function startPageBackground() {
+    var root = document.getElementById('ttgm-root');
+    var path = location.pathname.replace(/\/+$/, '');
+    if (!root || path !== FULL_URL || document.getElementById('ttgm-page-bg')) return;
+    var body = document.body;
+    var cv = document.createElement('canvas');
+    var d = cv.getContext('2d');
+    if (!d) return;
+
+    cv.id = 'ttgm-page-bg';
+    cv.setAttribute('aria-hidden', 'true');
+    // Keep the canvas harmless even if an older cached stylesheet is present.
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;image-rendering:pixelated;';
+    var buffer = document.createElement('canvas');
+    var h = buffer.getContext('2d');
+    if (!h) return;
+
+    var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var reduced = !!(mq && mq.matches);
+    var W = 0, H = 0, mobile = false, raf = 0, last = -1000, elapsed = 0;
+    var nextGlitch = 3200, glitchEnd = 0, destroyed = false;
+    var sections = [];
+
+    function addSection(sec) {
+      if (!sec || sections.indexOf(sec) !== -1) return;
+      if (sec.querySelector('.section-background img,.section-background video,.section-background iframe,.sqs-video-background')) return;
+      sec.classList.add('ttgm-bg-section');
+      sections.push(sec);
+    }
+    addSection(root.closest('.page-section'));
+    // Include other plain black content sections, leaving decorative bands and the footer alone.
+    var all = document.querySelectorAll('#page .page-section');
+    for (var i = 0; i < all.length; i++) {
+      var sec = all[i];
+      if (sec.closest('footer,#footer-sections') || sections.indexOf(sec) !== -1) continue;
+      var sb = sec.querySelector('.section-background');
+      var cs = getComputedStyle(sec);
+      if (cs.backgroundImage !== 'none') continue;
+      var own = cs.backgroundColor;
+      var inner = sb ? getComputedStyle(sb).backgroundColor : '';
+      if ((own === 'rgb(0, 0, 0)' || inner === 'rgb(0, 0, 0)') && !sec.matches('[class*="header"]')) addSection(sec);
+    }
+
+    body.insertBefore(cv, body.firstChild);
+    body.classList.add('ttgm-bg-active');
+
+    function rand(n) { return Math.random() * n; }
+
+    function draw() {
+      var e = reduced ? 0 : elapsed;
+      var t = (Math.sin(0.0004 * e) + 1) / 2;
+      var grad = h.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#05070d');
+      grad.addColorStop(0.3 + 0.4 * t, 'rgb(' + (40 + 30 * t | 0) + ',8,12)');
+      grad.addColorStop(1, 'rgb(18,15,6)');
+      h.fillStyle = grad;
+      h.fillRect(0, 0, W, H);
+
+      var n = Math.max(8, W / 12 | 0), drift = 0.01 * e % n, x, y;
+      h.strokeStyle = 'rgba(255,212,0,' + ((mobile ? 0.10 : 0.14) + 0.06 * t) + ')';
+      h.lineWidth = 1;
+      h.beginPath();
+      for (x = -n + drift; x < W; x += n) { h.moveTo(x | 0, 0); h.lineTo(x | 0, H); }
+      for (y = 0.6 * drift - n; y < H; y += n) { h.moveTo(0, y | 0); h.lineTo(W, y | 0); }
+      h.stroke();
+
+      var count = W * H / 48 | 0;
+      for (var p = 0; p < count; p++) {
+        h.fillStyle = Math.random() < 0.75 ? 'rgba(255,212,0,0.22)' : 'rgba(222,188,19,0.18)';
+        h.fillRect(rand(W) | 0, rand(H) | 0, 1, 1);
+      }
+      h.fillStyle = 'rgba(0,0,0,0.2)';
+      for (y = (e / 60 | 0) % 2; y < H; y += 4) h.fillRect(0, y, W, 1);
+      var roll = 0.03 * e % (H + 30) - 15;
+      h.fillStyle = 'rgba(255,212,0,0.08)';
+      h.fillRect(0, roll | 0, W, 3);
+      h.fillStyle = 'rgba(246,57,46,0.05)';
+      h.fillRect(0, (roll + 5) | 0, W, 1);
+
+      d.globalCompositeOperation = 'source-over';
+      d.globalAlpha = 1;
+      d.drawImage(buffer, 0, 0);
+      if (reduced) return;
+
+      // A few quiet drifting pixel slices keep the background alive between bursts.
+      for (var s = 0; s < 3; s++) {
+        var sy = Math.floor(((e * (0.006 + s * 0.002) + H * (0.18 + s * 0.29)) % H));
+        var sh = Math.min(H - sy, Math.max(2, H * 0.018 | 0));
+        var sx = Math.sin(e * 0.0012 + s * 2.1) * W * 0.025;
+        d.drawImage(buffer, 0, sy, W, sh, sx, sy, W, sh);
+        d.fillStyle = s === 1 ? 'rgba(246,57,46,0.16)' : 'rgba(255,212,0,0.12)';
+        d.fillRect((W * (0.5 + 0.5 * Math.sin(e * 0.0007 + s * 2))) | 0, sy, Math.max(12, W * 0.16 | 0), 2);
+      }
+
+      if (e >= nextGlitch && !glitchEnd) glitchEnd = e + 160;
+      if (glitchEnd && e < glitchEnd) {
+        var offset = Math.max(2, W * 0.012 | 0);
+        d.globalCompositeOperation = 'lighter';
+        d.globalAlpha = 0.16;
+        d.drawImage(buffer, -offset, 0);
+        d.drawImage(buffer, offset, 0);
+        d.globalCompositeOperation = 'source-over';
+        d.globalAlpha = 1;
+        for (var g = 0; g < 6; g++) {
+          var gy = rand(H) | 0, gh = Math.max(1, Math.min(H - gy, 2 + (rand(H * 0.035) | 0)));
+          d.drawImage(buffer, 0, gy, W, gh, (Math.random() - 0.5) * W * 0.10, gy, W, gh);
+          d.fillStyle = g % 3 === 0 ? 'rgba(12,135,204,0.18)' : g % 3 === 1 ? 'rgba(246,57,46,0.20)' : 'rgba(255,212,0,0.16)';
+          d.fillRect(rand(W * 0.8) | 0, gy, W * (0.06 + rand(0.14)), Math.max(1, gh / 2 | 0));
+        }
+      } else if (glitchEnd) {
+        glitchEnd = 0;
+        nextGlitch = e + 4500 + rand(4500);
+      }
+    }
+
+    function active() {
+      return !destroyed && root.isConnected && location.pathname.replace(/\/+$/, '') === FULL_URL;
+    }
+    function stop() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      last = -1000;
+    }
+    function frame(now) {
+      raf = 0;
+      if (!active()) { destroy(); return; }
+      if (document.hidden || reduced) return;
+      if (last < 0) { last = now; }
+      var dt = now - last;
+      if (dt >= (mobile ? 50 : 33)) {
+        elapsed += Math.min(dt, 100);
+        last = now;
+        draw();
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function sync() {
+      stop();
+      if (destroyed) return;
+      if (!active()) { destroy(); return; }
+      if (document.hidden) return;
+      cv.setAttribute('data-motion', reduced ? 'reduced' : 'animated');
+      draw();
+      if (!reduced) raf = requestAnimationFrame(frame);
+    }
+    function resize() {
+      if (!active()) { destroy(); return; }
+      var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      mobile = innerWidth < 768;
+      var scale = (innerWidth < 700 ? 0.22 : 0.28) * dpr;
+      W = Math.max(80, Math.round(innerWidth * scale));
+      H = Math.max(60, Math.round(innerHeight * scale));
+      cv.width = buffer.width = W;
+      cv.height = buffer.height = H;
+      d.imageSmoothingEnabled = false;
+      draw();
+    }
+    function motionChange() {
+      reduced = !!(mq && mq.matches);
+      glitchEnd = 0;
+      sync();
+    }
+    function navigated() {
+      if (!active() || !cv.isConnected) destroy();
+    }
+    var observer = window.MutationObserver ? new MutationObserver(navigated) : null;
+    function destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      stop();
+      clearInterval(watch);
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('popstate', navigated);
+      document.removeEventListener('visibilitychange', sync);
+      document.removeEventListener('ttpa:navigated', navigated);
+      if (mq) {
+        if (mq.removeEventListener) mq.removeEventListener('change', motionChange);
+        else if (mq.removeListener) mq.removeListener(motionChange);
+      }
+      cv.remove();
+      body.classList.remove('ttgm-bg-active');
+      sections.forEach(function (s) { s.classList.remove('ttgm-bg-section'); });
+    }
+    // Catch soft navigation that changes the URL before replacing the old content.
+    var watch = setInterval(navigated, 750);
+    if (observer) {
+      observer.observe(body, { childList: true });
+      var page = document.getElementById('page');
+      if (page) observer.observe(page, { childList: true });
+      if (page && page.parentElement) observer.observe(page.parentElement, { childList: true });
+    }
+    window.addEventListener('resize', resize, { passive: true });
+    window.addEventListener('popstate', navigated);
+    document.addEventListener('visibilitychange', sync);
+    document.addEventListener('ttpa:navigated', navigated);
+    if (mq) {
+      if (mq.addEventListener) mq.addEventListener('change', motionChange);
+      else if (mq.addListener) mq.addListener(motionChange);
+    }
+    resize();
+    sync();
+  }
   function boot() {
     mount(document.getElementById('ttgm-root'), false);
     mount(document.getElementById('ttgm-home'), true);
+    try { startPageBackground(); } catch (err) { /* The machine still works without the decorative background. */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

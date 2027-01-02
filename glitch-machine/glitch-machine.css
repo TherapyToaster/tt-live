@@ -129,3 +129,18 @@
   #ttgm-root .gm-glitch,#ttgm-home .gm-h{animation:none}
   #ttgm-root *,#ttgm-home *{transition:none!important}
 }
+
+/* ---------- full page animated glitch background (/glitch-machine only) ---------- */
+body.ttgm-bg-active:has(#ttgm-root){background-color:#05070d!important}
+body.ttgm-bg-active:has(#ttgm-root) #ttgm-page-bg{position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;
+  z-index:-1;pointer-events:none!important;display:block;image-rendering:pixelated;background:#05070d}
+body.ttgm-bg-active:has(#ttgm-root) #siteWrapper,
+body.ttgm-bg-active:has(#ttgm-root) #page{background:transparent!important}
+body.ttgm-bg-active:has(#ttgm-root) #page .page-section.ttgm-bg-section{background-color:transparent!important}
+body.ttgm-bg-active:has(#ttgm-root) #page .page-section.ttgm-bg-section .section-background,
+body.ttgm-bg-active:has(#ttgm-root) #page .page-section.ttgm-bg-section>.section-border{background-color:transparent!important}
+body.ttgm-bg-active:has(#ttgm-root) #page .page-section.ttgm-bg-section .section-background>.section-background-overlay{display:none!important}
+body.ttgm-bg-active:has(#ttgm-root) #ttgm-root{background:rgba(0,0,0,.64);box-shadow:0 0 32px rgba(0,0,0,.35)}
+@media print{
+  body.ttgm-bg-active #ttgm-page-bg{display:none}
+}
