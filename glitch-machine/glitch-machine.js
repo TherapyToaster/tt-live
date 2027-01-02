@@ -147,7 +147,7 @@
   }
 
   // frames: array of index arrays (same palette). palette: [[r,g,b]...]
-  function encodeGif(frames, width, height, palette, delay) {
+  function* encodeGif(frames, width, height, palette, delay) {
     var w = new GifWriter();
     var bits = 1; while ((1 << bits) < palette.length) bits++;
     if (bits < 1) bits = 1;
@@ -164,6 +164,7 @@
       w.byte(0x2C); w.short(0); w.short(0); w.short(width); w.short(height); w.byte(0);
       w.byte(8);
       lzwEncode(frames[f], w);
+      yield f;
     }
     w.byte(0x3B);
     return w.bytes();
@@ -410,69 +411,190 @@
   }
 
   function makeCanvas(N) { var c = document.createElement('canvas'); c.width = c.height = N; return c; }
+  function pause() { return new Promise(function (resolve) { setTimeout(resolve, 0); }); }
+  function releaseCanvas(c) {
+    if (c && c.tagName === 'CANVAS') { c.width = 0; c.height = 0; }
+  }
+  function releaseDecoded(pic) {
+    if (pic && typeof pic.close === 'function') { try { pic.close(); } catch (e) {} }
+    if (pic && pic.tagName === 'IMG') { try { pic.removeAttribute('src'); } catch (e) {} }
+  }
+
+  // Keep only the downscaled center crop instead of retaining a full-size phone photo.
+  function normalizePic(pic) {
+    var c = null;
+    try {
+      var pw = pic.tagName === 'IMG' ? (pic.naturalWidth || pic.width) : (pic.width || pic.naturalWidth);
+      var ph = pic.tagName === 'IMG' ? (pic.naturalHeight || pic.height) : (pic.height || pic.naturalHeight);
+      if (!pw || !ph) throw new Error('decode');
+      var side = Math.min(pw, ph);
+      c = makeCanvas(Math.min(side, SIZE * 2));
+      var x = c.getContext('2d');
+      if (!x) throw new Error('canvas');
+      x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height);
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(pic, (pw - side) / 2, (ph - side) / 2, side, side, 0, 0, c.width, c.height);
+      return c;
+    } catch (e) {
+      releaseCanvas(c);
+      throw e;
+    } finally {
+      releaseDecoded(pic);
+    }
+  }
 
   // Draw source image cover-cropped into an N x N square.
   function squareBase(pic, N, framed) {
     var c = makeCanvas(N), x = c.getContext('2d', { willReadFrequently: true });
-    x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
-    var inset = framed ? Math.round(N * 0.036) + 7 : 0;
-    var box = N - inset * 2;
-    var pw = pic.width || pic.naturalWidth, ph = pic.height || pic.naturalHeight;
-    var side = Math.min(pw, ph), sx = (pw - side) / 2, sy = (ph - side) / 2;
-    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
-    x.drawImage(pic, sx, sy, side, side, inset, inset, box, box);
-    return x.getImageData(0, 0, N, N).data;
+    if (!x) throw new Error('canvas');
+    try {
+      x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
+      var inset = framed ? Math.round(N * 0.036) + 7 : 0;
+      var box = N - inset * 2;
+      var pw = pic.width || pic.naturalWidth, ph = pic.height || pic.naturalHeight;
+      var side = Math.min(pw, ph), sx = (pw - side) / 2, sy = (ph - side) / 2;
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      x.drawImage(pic, sx, sy, side, side, inset, inset, box, box);
+      return x.getImageData(0, 0, N, N).data;
+    } finally {
+      releaseCanvas(c);
+    }
   }
 
-  // Build the looping GIF. Returns { blob, ms, frames }.
-  function buildGif(pic, style, level, framed) {
+  // Build the looping GIF, yielding between steps so progress remains visible.
+  function buildGif(pic, style, level, framed, progress, cancelled) {
     var t0 = performance.now();
     var N = SIZE, k = LEVELS[level].k;
-    var base = squareBase(pic, N, framed);
-    var tmp = new Uint8ClampedArray(N * 4);
-    var rendered = [];
-    for (var f = 0; f < FRAMES; f++) {
-      var out = new Uint8ClampedArray(N * N * 4);
-      glitchFrame(base, out, N, style, k, f, tmp);
-      if (framed) drawFrame(out, N);
-      rendered.push(out);
-    }
-    // palette from frames 0 and the flash frame (2) so inverted colors survive
-    var sampleSrc = new Uint8ClampedArray(rendered[0].length + rendered[2].length);
-    sampleSrc.set(rendered[0], 0); sampleSrc.set(rendered[2], rendered[0].length);
-    var pal = medianCut(sampleSrc, 256, 3);
-    // reserve brand colors
-    [[255, 212, 0], [0, 240, 255], [255, 0, 200], [255, 40, 80], [0, 0, 0], [255, 255, 255]].forEach(function (c) {
-      if (pal.length < 256) pal.push(c);
+    return pause().then(function () {
+      var base, tmp = new Uint8ClampedArray(N * 4), rendered = [], pal, idx = [];
+      var steps = [];
+      function check() { if (cancelled && cancelled()) { var e = new Error('cancelled'); e.cancelled = true; throw e; } }
+      function report(n, text) { if (progress) progress(n, text); }
+      steps.push(function () { base = squareBase(pic, N, framed); report(5, 'Preparing your picture\u2026'); });
+      for (var i = 0; i < FRAMES; i++) {
+        (function (f) {
+          steps.push(function () {
+            var out = new Uint8ClampedArray(N * N * 4);
+            glitchFrame(base, out, N, style, k, f, tmp);
+            if (framed) drawFrame(out, N);
+            rendered.push(out);
+            report(10 + Math.round((f + 1) / FRAMES * 20), 'Making frame ' + (f + 1) + ' of ' + FRAMES + '\u2026');
+          });
+        })(i);
+      }
+      steps.push(function () {
+        // palette from frames 0 and the flash frame (2) so inverted colors survive
+        var sampleSrc = new Uint8ClampedArray(rendered[0].length + rendered[2].length);
+        sampleSrc.set(rendered[0], 0); sampleSrc.set(rendered[2], rendered[0].length);
+        pal = medianCut(sampleSrc, 256, 3);
+        // reserve brand colors
+        [[255, 212, 0], [0, 240, 255], [255, 0, 200], [255, 40, 80], [0, 0, 0], [255, 255, 255]].forEach(function (c) {
+          if (pal.length < 256) pal.push(c);
+        });
+      });
+      for (var j = 0; j < FRAMES; j++) {
+        (function (f) {
+          steps.push(function () {
+            idx.push(applyPalette(rendered[f], pal));
+            if (f > 0) rendered[f] = null;
+            report(30 + Math.round((f + 1) / FRAMES * 35), 'Making GIF\u2026 preparing colors (' + (f + 1) + '/' + FRAMES + ')');
+          });
+        })(j);
+      }
+      var encoder = null, encoded;
+      var chain = Promise.resolve();
+      steps.forEach(function (step) {
+        chain = chain.then(function () { check(); step(); return pause(); });
+      });
+      chain = chain.then(function () {
+        check();
+        encoder = encodeGif(idx, N, N, pal, DELAY);
+        var count = 0;
+        function next() {
+          check();
+          encoded = encoder.next();
+          if (encoded.done) return encoded.value;
+          count++;
+          report(65 + Math.round(count / FRAMES * 35), 'Encoding GIF\u2026 ' + count + '/' + FRAMES);
+          return pause().then(next);
+        }
+        return next();
+      });
+      return chain.then(function (bytes) {
+        check();
+        var blob = new Blob([bytes], { type: 'image/gif' });
+        if (!blob.size) throw new Error('empty GIF');
+        return { blob: blob, ms: Math.round(performance.now() - t0), frames: FRAMES, first: rendered[0], size: N };
+      });
     });
-    var idx = rendered.map(function (r) { return applyPalette(r, pal); });
-    var bytes = encodeGif(idx, N, N, pal, DELAY);
-    return { blob: new Blob([bytes], { type: 'image/gif' }), ms: Math.round(performance.now() - t0), frames: FRAMES, first: rendered[0], size: N };
   }
 
   /* ======================= image loading ======================= */
 
-  function loadBlob(blob) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(function () { return loadBlobImg(blob); });
-    }
-    return loadBlobImg(blob);
+  function timed(promise, ms, late) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () {
+        done = true;
+        var e = new Error('timeout'); e.name = 'TimeoutError'; reject(e);
+      }, ms);
+      Promise.resolve(promise).then(function (value) {
+        if (done) { if (late) late(value); return; }
+        done = true; clearTimeout(timer); resolve(value);
+      }, function (err) {
+        if (done) return;
+        done = true; clearTimeout(timer); reject(err);
+      });
+    });
   }
   function loadBlobImg(blob) {
     return new Promise(function (ok, no) {
       var u = URL.createObjectURL(blob), im = new Image();
-      im.onload = function () { ok(im); };
+      im.onload = function () { setTimeout(function () { URL.revokeObjectURL(u); }, 30000); ok(im); };
       im.onerror = function () { URL.revokeObjectURL(u); no(new Error('decode')); };
       im.src = u;
     });
   }
+  function bitmap(blob, options) {
+    return Promise.resolve().then(function () {
+      if (!window.createImageBitmap) throw new Error('decode');
+      return options ? createImageBitmap(blob, options) : createImageBitmap(blob);
+    });
+  }
+  function decodeSmall(promise) {
+    return timed(promise, 20000, releaseDecoded).then(normalizePic);
+  }
+  function loadBlob(blob) {
+    if (!blob || !blob.size) return Promise.reject(new Error('empty'));
+    // The image element is the native path used by Safari for photos, including HEIC on iOS.
+    return decodeSmall(loadBlobImg(blob)).catch(function () {
+      return decodeSmall(bitmap(blob, { imageOrientation: 'from-image' }));
+    }).catch(function () {
+      return decodeSmall(bitmap(blob));
+    });
+  }
+  function isHeic(f) {
+    if (/\.(heic|heif)$/i.test(f.name || '') || /^image\/hei[cf]/i.test(f.type || '')) return Promise.resolve(true);
+    return Promise.resolve().then(function () {
+      var part = f.slice(0, 32);
+      if (part.arrayBuffer) return part.arrayBuffer();
+      return new Promise(function (ok, no) {
+        var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = no; r.readAsArrayBuffer(part);
+      });
+    }).then(function (buf) {
+      var a = new Uint8Array(buf), s = '';
+      for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]);
+      return s.slice(4, 8) === 'ftyp' && /heic|heix|hevc|hevx|heim|heis|mif1|msf1/.test(s.slice(8));
+    }).catch(function () { return false; });
+  }
   function loadUrl(url) {
-    return fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) {
+    return timed(fetch(url, { mode: 'cors', credentials: 'omit' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.blob();
-    }).then(loadBlob);
+    }), 20000).then(loadBlob);
   }
 
+  /* ======================= UI ======================= */
   /* ======================= UI ======================= */
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -500,11 +622,29 @@
           '<button class="gm-btn gm-save" type="button" data-save disabled>2. Save the GIF</button>' +
           (home ? '<a class="gm-btn gm-full" href="' + FULL_URL + '">Open full Glitch Machine</a>' : '') +
         '</div>' +
+        (IN_APP ? '<p class="gm-inapp" data-inapp>Saving may be blocked in this app. Tap the \u2022\u2022\u2022 menu and choose Open in Browser.</p>' : '') +
+        '<progress class="gm-progress" data-progress max="100" value="0" aria-label="GIF progress" hidden></progress>' +
         '<p class="gm-msg" data-msg aria-live="polite"></p>' +
+        '<button class="gm-btn gm-retry" type="button" data-retry hidden>Try making the GIF again</button>' +
         '<p class="gm-meta" data-meta></p>' +
         '<p class="gm-foot">Nothing is uploaded. Your picture never leaves this device.</p>' +
       '</div>' +
-    '</div></div>';
+    '</div>' +
+    '<section class="gm-result" data-result aria-label="Save your finished GIF" hidden>' +
+      '<img class="gm-result-img" data-result-img alt="Finished Glitch Machine GIF. Long-press or right-click to save." width="440" height="440">' +
+      '<div class="gm-result-copy">' +
+        '<h3>Your GIF is ready</h3>' +
+        '<p class="gm-save-hint"><b>Long-press (phone) or right-click to save</b></p>' +
+        '<p>Use this image if your GIF didn’t save. On iPhone, choose Save to Photos or Save Image.</p>' +
+        (IN_APP ? '<p class="gm-inapp" data-result-inapp>Saving may be blocked in this app. Tap the \u2022\u2022\u2022 menu and choose Open in Browser.</p>' : '') +
+        '<div class="gm-result-actions">' +
+          '<a class="gm-btn" data-open target="_blank" rel="noopener noreferrer">Open GIF</a>' +
+          '<a class="gm-btn gm-download" data-download download="therapytoaster-glitch.gif">Download GIF</a>' +
+          '<button class="gm-btn" type="button" data-share-again hidden>Share / Save Image</button>' +
+        '</div>' +
+        '<button class="gm-close-result" type="button" data-close-result>Close save options</button>' +
+      '</div>' +
+    '</section></div>';
   }
 
   function wallMarkup() {
@@ -516,7 +656,13 @@
       }).join('') + '</div></section>';
   }
 
-  function mount(root, home) {
+var USER_AGENT = navigator.userAgent || '';
+  var IN_APP = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|Twitter|TikTok|musical_ly|BytedanceWebview|ByteLocale|Snapchat|LinkedInApp|Pinterest|MicroMessenger|WhatsApp|\bLine\/|KAKAOTALK|GSA\/|Discord/i.test(USER_AGENT);
+  var MOBILE_DEVICE = /Android|iPhone|iPad|iPod/i.test(USER_AGENT) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+
+    function mount(root, home) {
     if (!root || root.getAttribute('data-gm-ready')) return;
     root.setAttribute('data-gm-ready', '1');
     var uid = home ? 'ttgm-home' : 'ttgm-full';
@@ -537,9 +683,24 @@
     var file = q('[data-file]'), msg = q('[data-msg]'), meta = q('[data-meta]');
     var bStyle = q('[data-style]'), bLevel = q('[data-level]'), bFrame = q('[data-frame]'), bSave = q('[data-save]');
     var wall = q('[data-wall]');
+    var progress = q('[data-progress]'), result = q('[data-result]');
+    var resultImg = q('[data-result-img]'), openLink = q('[data-open]'), downloadLink = q('[data-download]');
+    var retry = q('[data-retry]'), shareAgain = q('[data-share-again]');
+    var filename = 'therapytoaster-glitch.gif';
 
-    var state = { pic: null, style: 3, level: 1, framed: true, blob: null, url: '', job: 0, sample: -1, stillUrl: '' };
+    var state = { pic: null, style: 3, level: 1, framed: true, blob: null, url: '', job: 0, sample: -1, stillUrl: '', selection: 0, loading: false, rendering: false };
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Retain every exported GIF for the lifetime of this page so delayed downloads
+    // and GIFs opened in another tab continue to work.
+    var retained = {};
+    function keep(url) { if (url) retained[url] = true; }
+    function retire(url) {
+      if (!url || retained[url]) return;
+      setTimeout(function () {
+        if (!retained[url] && url !== state.url) URL.revokeObjectURL(url);
+      }, 120000);
+    }
 
     function say(t, err) { msg.textContent = t || ''; msg.className = 'gm-msg' + (err ? ' err' : ''); }
     function refreshLabels() {
@@ -552,67 +713,173 @@
       if (!wall) return;
       wall.querySelectorAll('.gm-tile').forEach(function (t) { t.classList.toggle('on', +t.getAttribute('data-i') === state.sample); });
     }
+    function controls() {
+      var busy = state.loading || state.rendering;
+      bSave.disabled = busy || !state.blob;
+      bSave.textContent = state.loading ? 'Loading picture\u2026' : (state.rendering ? 'Making GIF\u2026' : '2. Save the GIF');
+      stage.setAttribute('aria-busy', busy ? 'true' : 'false');
+    }
+    function clearGif() {
+      var old = state.url;
+      state.blob = null; state.url = '';
+      retire(old);
+      result.hidden = true;
+      resultImg.removeAttribute('src');
+    }
+    function showResult() {
+      if (!state.blob || !state.url) return;
+      keep(state.url);
+      if (resultImg.getAttribute('src') !== state.url) resultImg.src = state.url;
+      openLink.href = state.url;
+      downloadLink.href = state.url;
+      downloadLink.setAttribute('download', filename);
+      result.hidden = false;
+      shareAgain.hidden = !shareFile(state.blob);
+    }
 
     function render() {
       if (!state.pic) return;
       var job = ++state.job;
+      state.rendering = true;
+      retry.hidden = true;
+      controls();
       stage.classList.add('busy');
-      say('Frying it\u2026');
-      setTimeout(function () {
+      progress.hidden = false; progress.value = 0;
+      say('Frying it\u2026 0%');
+      // Avoid exporting an outdated GIF while a different one is being made.
+      if (!result.hidden) result.classList.add('gm-result-wait');
+      buildGif(state.pic, STYLES[state.style].id, state.level, state.framed, function (n, text) {
         if (job !== state.job) return;
+        progress.value = n;
+        say(text.replace(/\u2026$/, '') + ' \u2014 ' + n + '%');
+      }, function () { return job !== state.job; }).then(function (res) {
+        if (job !== state.job) return;
+        var wasOpen = !result.hidden;
+        var newUrl = URL.createObjectURL(res.blob);
+        var oldUrl = state.url;
+        state.blob = res.blob;
+        state.url = newUrl;
+        var preview = state.url;
         try {
-          var res = buildGif(state.pic, STYLES[state.style].id, state.level, state.framed);
-          if (job !== state.job) return;
-          if (state.url) URL.revokeObjectURL(state.url);
-          state.blob = res.blob;
-          state.url = URL.createObjectURL(res.blob);
           if (reduce) {
             // show a still frame instead of the animation
             var c = makeCanvas(res.size), cx = c.getContext('2d');
             cx.putImageData(new ImageData(new Uint8ClampedArray(res.first), res.size, res.size), 0, 0);
-            img.src = c.toDataURL('image/png');
-          } else {
-            img.src = state.url;
+            preview = c.toDataURL('image/png');
+            releaseCanvas(c);
           }
-          img.hidden = false; hint.hidden = true;
-          badge.hidden = false;
-          badge.textContent = STYLES[state.style].label + ' / ' + LEVELS[state.level].label;
-          bSave.disabled = false;
-          meta.textContent = res.size + '\u00d7' + res.size + ' GIF \u00b7 ' + res.frames + ' frames \u00b7 ' + Math.round(res.blob.size / 1024) + ' KB \u00b7 made in ' + res.ms + ' ms' + (reduce ? ' \u00b7 still preview (reduced motion)' : '');
-          say('Fresh out of the toaster.');
-          root.setAttribute('data-gm-ms', String(res.ms));
-          root.setAttribute('data-gm-style', STYLES[state.style].id);
-        } catch (e) {
-          say('That one wouldn\u2019t fry. Try a different picture.', true);
-        }
+        } catch (e) { preview = state.url; }
+        img.src = preview;
+        retire(oldUrl);
+        img.hidden = false; hint.hidden = true;
+        badge.hidden = false;
+        badge.textContent = STYLES[state.style].label + ' / ' + LEVELS[state.level].label;
+        meta.textContent = res.size + '\u00d7' + res.size + ' GIF \u00b7 ' + res.frames + ' frames \u00b7 ' + Math.round(res.blob.size / 1024) + ' KB \u00b7 made in ' + res.ms + ' ms' + (reduce ? ' \u00b7 still preview (reduced motion)' : '');
+        state.rendering = false;
+        controls();
         stage.classList.remove('busy');
-      }, 20);
+        progress.hidden = true;
+        result.classList.remove('gm-result-wait');
+        if (wasOpen) showResult();
+        if (!state.loading) say('Fresh out of the toaster.');
+        root.setAttribute('data-gm-ms', String(res.ms));
+        root.setAttribute('data-gm-style', STYLES[state.style].id);
+      }).catch(function (e) {
+        if ((e && e.cancelled) || job !== state.job) return;
+        state.rendering = false;
+        clearGif();
+        controls();
+        stage.classList.remove('busy');
+        progress.hidden = true;
+        result.classList.remove('gm-result-wait');
+        retry.hidden = false;
+        say('Couldn\u2019t make the GIF. Your device may be low on memory. Try again or pick a smaller picture.', true);
+      });
+    }
+
+    function beginLoad(text) {
+      state.selection++;
+      state.loading = true;
+      controls();
+      say(text);
+      return state.selection;
+    }
+    function acceptPic(pic, sample) {
+      // Cancel any older render before releasing the previous picture.
+      state.job++;
+      var old = state.pic;
+      state.pic = pic; state.sample = sample; state.loading = false;
+      releaseCanvas(old);
+      markWall();
+      render();
+    }
+    function loadFailed(text) {
+      state.loading = false;
+      controls();
+      say(text, true);
     }
 
     function useFile(f) {
       if (!f) return;
-      if (!/^image\//.test(f.type || '') && !/\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i.test(f.name || '')) { say('That is not a picture. Try a JPG, PNG, GIF or WebP.', true); return; }
-      say('Loading your picture\u2026');
-      loadBlob(f).then(function (pic) { state.pic = pic; state.sample = -1; markWall(); render(); })
-        .catch(function () { say('Can\u2019t read that one. Try a different picture.', true); });
+      if (!/^image\//.test(f.type || '') && !/\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i.test(f.name || '')) {
+        // Some Android file providers return HEIC files without a name extension or MIME type.
+        if (f.type && f.type !== 'application/octet-stream') {
+          say('That is not a picture. Try a JPG, PNG, GIF or WebP.', true);
+          return;
+        }
+      }
+      var selection = beginLoad('Loading your picture\u2026');
+      loadBlob(f).then(function (pic) {
+        if (selection !== state.selection) { releaseCanvas(pic); return; }
+        acceptPic(pic, -1);
+      }).catch(function () {
+        return isHeic(f).then(function (heic) {
+          if (selection !== state.selection) return;
+          if (heic) {
+            loadFailed('This browser can\u2019t open that HEIC/HEIF iPhone photo. Convert it to JPG or PNG and try again. On iPhone, you can also take a screenshot or use Settings > Camera > Formats > Most Compatible for new photos.');
+          } else if (!f.size) {
+            loadFailed('That picture is empty or unavailable. Download it to your device and try again, or choose another picture.');
+          } else {
+            loadFailed('Can\u2019t read that picture. It may be damaged or too large for this device. Try a smaller JPG, PNG, GIF or WebP.');
+          }
+        });
+      }).catch(function () {
+        if (selection === state.selection) loadFailed('Can\u2019t read that picture. Try a different JPG or PNG.');
+      });
     }
 
     function useSample(i, scroll) {
       var s = SAMPLES[i]; if (!s) return;
-      say('Loading ' + s.name + '\u2026');
+      var selection = beginLoad('Loading ' + s.name + '\u2026');
       loadUrl(BASE + s.full).catch(function () { return loadUrl(BASE + s.thumb); }).then(function (pic) {
-        state.pic = pic; state.sample = i; markWall(); render();
+        if (selection !== state.selection) { releaseCanvas(pic); return; }
+        acceptPic(pic, i);
         if (scroll) {
           var card = root.querySelector('.gm-card');
           if (card) card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
         }
-      }).catch(function () { say('Couldn\u2019t load that art piece. Try picking your own picture.', true); hint.textContent = 'Drop a picture here'; });
+      }).catch(function () {
+        if (selection !== state.selection) return;
+        loadFailed('Couldn\u2019t load that art piece. Check your connection or pick your own picture.');
+        if (!state.pic) hint.textContent = 'Drop a picture here';
+      });
     }
 
-    file.addEventListener('change', function (e) { useFile(e.target.files && e.target.files[0]); e.target.value = ''; });
-    bStyle.addEventListener('click', function () { state.style = (state.style + 1) % STYLES.length; refreshLabels(); render(); });
-    bLevel.addEventListener('click', function () { state.level = (state.level + 1) % LEVELS.length; refreshLabels(); render(); });
-    bFrame.addEventListener('click', function () { state.framed = !state.framed; refreshLabels(); render(); });
+    function change(fn) {
+      fn();
+      refreshLabels();
+      render();
+      if (state.loading) say('Loading your picture\u2026');
+    }
+    file.addEventListener('change', function (e) {
+      var f = e.target.files && e.target.files[0];
+      e.target.value = '';
+      useFile(f);
+    });
+    bStyle.addEventListener('click', function () { change(function () { state.style = (state.style + 1) % STYLES.length; }); });
+    bLevel.addEventListener('click', function () { change(function () { state.level = (state.level + 1) % LEVELS.length; }); });
+    bFrame.addEventListener('click', function () { change(function () { state.framed = !state.framed; }); });
+    retry.addEventListener('click', function () { render(); });
 
     ['dragenter', 'dragover'].forEach(function (ev) { stage.addEventListener(ev, function (e) { e.preventDefault(); stage.classList.add('drag'); }); });
     ['dragleave', 'dragend'].forEach(function (ev) { stage.addEventListener(ev, function () { stage.classList.remove('drag'); }); });
@@ -622,22 +889,129 @@
     });
     stage.addEventListener('click', function () { file.click(); });
 
-    bSave.addEventListener('click', function () {
-      if (!state.blob) return;
-      var name = 'therapytoaster-glitch.gif';
-      var f = new File([state.blob], name, { type: 'image/gif' });
-      var coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
-      if (coarse && navigator.canShare && navigator.canShare({ files: [f] })) {
-        navigator.share({ files: [f], title: 'Therapy Toaster Glitch' }).then(function () { say('Shared.'); })
-          .catch(function (e) { if (e && e.name === 'AbortError') return; download(name); });
+    function shareFile(blob) {
+      if (!MOBILE_DEVICE) return null;
+      try {
+        if (!blob || !navigator.share || !navigator.canShare || typeof window.File !== 'function') return null;
+        var f = new File([blob], filename, { type: 'image/gif' });
+        return navigator.canShare({ files: [f] }) ? f : null;
+      } catch (e) { return null; }
+    }
+
+    function download() {
+      var a = null;
+      try {
+        if (!state.blob) throw new Error('no GIF');
+        // Recreate the URL only if one is missing.
+        if (!state.url) state.url = URL.createObjectURL(state.blob);
+        keep(state.url);
+        a = document.createElement('a');
+        a.href = state.url;
+        a.download = filename;
+        a.rel = 'noopener';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        say(IN_APP ? 'Use the GIF below to save it, or open this page in your browser.' :
+          'Download started. If the GIF doesn\u2019t appear, use the save options below.');
+        return true;
+      } catch (e) {
+        showResult();
+        say('Couldn\u2019t start the download. Long-press (phone) or right-click the GIF below to save it.', true);
+        return false;
+      } finally {
+        if (a) {
+          var anchor = a;
+          setTimeout(function () { if (anchor.parentNode) anchor.parentNode.removeChild(anchor); }, 60000);
+        }
+      }
+    }
+
+    var sharing = false;
+    function save(forceShare) {
+      if (state.loading || state.rendering) {
+        say('Your GIF is still being made. Please wait a moment and try again.');
         return;
       }
-      download(name);
-    });
-    function download(name) {
-      var a = document.createElement('a'); a.href = state.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      say('Saved ' + name + '. On a phone, press and hold the GIF to save it.');
+      if (!state.blob) {
+        say('There\u2019s no GIF ready to save yet. Pick a picture and try again.', true);
+        return;
+      }
+      showResult();
+      var job = state.job, blob = state.blob;
+      function currentSay(t, err) { if (job === state.job && blob === state.blob) say(t, err); }
+      try {
+        var f = shareFile(blob);
+        if (f) {
+          if (sharing) {
+            say('The share menu is already open. You can also save the GIF below.');
+            return;
+          }
+          sharing = true;
+          say('Opening save options\u2026 Choose Save Image or Save to Files if available.');
+          // Call share directly inside the click handler to preserve the user gesture.
+          var pending = navigator.share({ files: [f], title: 'Therapy Toaster Glitch' });
+          Promise.resolve(pending).then(function () {
+            sharing = false;
+            currentSay('Sharing finished. If you don\u2019t see the GIF saved, use the save options below.');
+          }, function (e) {
+            sharing = false;
+            if (job !== state.job || blob !== state.blob) return;
+            if (e && e.name === 'AbortError') {
+              say('Sharing was canceled. You can still save the GIF below.');
+              return;
+            }
+            // A rejected share may have consumed the user gesture. Keep manual options visible.
+            if (navigator.userActivation && navigator.userActivation.isActive && !IN_APP) {
+              download();
+            } else {
+              say('Couldn\u2019t open the share menu. Long-press (phone) or right-click the GIF below, or use Download GIF or Open GIF.', true);
+            }
+          });
+        } else {
+          download();
+        }
+      } catch (e) {
+        sharing = false;
+        download();
+      }
+      {
+        try {
+          // Keep the fallback accessible without interrupting the native share sheet.
+          var r = result.getBoundingClientRect();
+          if (r.top > window.innerHeight - 100) result.scrollIntoView({ behavior: 'auto', block: 'start' });
+        } catch (e) {}
+      }
     }
+
+    bSave.addEventListener('click', function () { save(false); });
+    shareAgain.addEventListener('click', function () { save(true); });
+    openLink.addEventListener('click', function () { keep(state.url); });
+    downloadLink.addEventListener('click', function (e) {
+      keep(state.url);
+      if (!state.url) { e.preventDefault(); say('There\u2019s no GIF ready to save yet.', true); }
+      else say('Download started. If nothing happens, long-press (phone) or right-click the GIF to save it.');
+    });
+    resultImg.addEventListener('error', function () {
+      if (!result.hidden && state.blob) {
+        if (resultImg.getAttribute('data-retried') !== state.url) {
+          // Replace an unreadable preview URL with a fresh one from the retained GIF.
+          var old = state.url;
+          try {
+            state.url = URL.createObjectURL(state.blob);
+            keep(state.url);
+            resultImg.setAttribute('data-retried', state.url);
+            showResult();
+            if (img.src === old) img.src = state.url;
+          } catch (e) {
+            say('Couldn\u2019t display the GIF. Try making it again with a different picture.', true);
+          }
+        } else {
+          say('Couldn\u2019t display the GIF. Try Download GIF or make the GIF again.', true);
+        }
+      }
+    });
+    q('[data-close-result]').addEventListener('click', function () { result.hidden = true; });
 
     if (wall) wall.addEventListener('click', function (e) {
       var b = e.target.closest('.gm-tile'); if (!b) return;
@@ -976,6 +1350,13 @@
   }
 
   function boot() {
+    // Keep the new controls styled even when the browser has a cached older stylesheet.
+    if ((document.getElementById('ttgm-root') || document.getElementById('ttgm-home')) && !document.getElementById('ttgm-save-css')) {
+      var css = document.createElement('style');
+      css.id = 'ttgm-save-css';
+      css.textContent = "/* ---------- saving and fallback options ---------- */\n#ttgm-root [hidden],#ttgm-home [hidden]{display:none!important}\n#ttgm-root .gm-inapp,#ttgm-home .gm-inapp{margin:0;width:100%;padding:10px 12px;background:#000;color:#FFD400;border:1px solid #FFD400;font-size:13px;line-height:1.45}\n#ttgm-root .gm-progress,#ttgm-home .gm-progress{display:block;width:100%;height:10px;margin:0;padding:0;border:1px solid #FFD400;border-radius:0;background:#000;accent-color:#FFD400;-webkit-appearance:none;appearance:none;overflow:hidden}\n#ttgm-root .gm-progress::-webkit-progress-bar,#ttgm-home .gm-progress::-webkit-progress-bar{background:#000}\n#ttgm-root .gm-progress::-webkit-progress-value,#ttgm-home .gm-progress::-webkit-progress-value{background:#FFD400}\n#ttgm-root .gm-progress::-moz-progress-bar,#ttgm-home .gm-progress::-moz-progress-bar{background:#FFD400}\n#ttgm-root .gm-result,#ttgm-home .gm-result{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:26px;align-items:center;margin:0 26px 26px;padding:20px;border:2px solid #FFD400;background:#000;scroll-margin-top:100px}\n#ttgm-root .gm-result.gm-result-wait,#ttgm-home .gm-result.gm-result-wait{display:none!important}\n#ttgm-root .gm-card:has(> .gm-result:not([hidden]):not(.gm-result-wait)) [data-inapp],#ttgm-home .gm-card:has(> .gm-result:not([hidden]):not(.gm-result-wait)) [data-inapp]{display:none!important}\n#ttgm-root .gm-result-img,#ttgm-home .gm-result-img{display:block;width:100%;max-width:280px;height:auto;aspect-ratio:1/1;margin:0 auto;padding:0;border:0;background:#000;object-fit:contain;pointer-events:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;touch-action:manipulation}\n#ttgm-root .gm-result-copy,#ttgm-home .gm-result-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:12px}\n#ttgm-root .gm-result-copy h3,#ttgm-home .gm-result-copy h3{margin:0;color:#FFD400;font:700 22px/1.2 \"Courier New\",ui-monospace,Menlo,Consolas,monospace;letter-spacing:normal;text-transform:uppercase}\n#ttgm-root .gm-result-copy p,#ttgm-home .gm-result-copy p{margin:0;color:#fff;font-size:13px;line-height:1.5}\n#ttgm-root .gm-result-copy .gm-save-hint,#ttgm-home .gm-result-copy .gm-save-hint{font-size:16px;color:#FFD400}\n#ttgm-root .gm-result-copy .gm-inapp,#ttgm-home .gm-result-copy .gm-inapp{color:#FFD400}\n#ttgm-root .gm-result-actions,#ttgm-home .gm-result-actions{display:flex;flex-wrap:wrap;gap:10px;width:100%}\n#ttgm-root .gm-result-actions .gm-btn,#ttgm-home .gm-result-actions .gm-btn{flex:1 1 140px}\n#ttgm-root .gm-result-actions .gm-download,#ttgm-home .gm-result-actions .gm-download{background:#FFD400;color:#000!important}\n#ttgm-root .gm-result-actions .gm-download:hover,#ttgm-home .gm-result-actions .gm-download:hover{background:#000;color:#FFD400!important}\n#ttgm-root .gm-close-result,#ttgm-home .gm-close-result{padding:6px 0;background:transparent;border:0;color:#ccc;font:12px/1.4 \"Courier New\",ui-monospace,Menlo,Consolas,monospace;text-decoration:underline;cursor:pointer}\n#ttgm-root .gm-retry,#ttgm-home .gm-retry{margin:0}\n@media (max-width:759px){\n #ttgm-root .gm-result,#ttgm-home .gm-result{grid-template-columns:minmax(0,1fr);gap:16px;margin:0 14px 14px;padding:14px}\n #ttgm-root .gm-result-img,#ttgm-home .gm-result-img{max-width:320px}\n}\n@media (max-width:480px){\n #ttgm-root .gm-result-actions .gm-btn,#ttgm-home .gm-result-actions .gm-btn{flex:1 1 calc(50% - 5px)}\n #ttgm-root .gm-result-actions [data-share-again],#ttgm-home .gm-result-actions [data-share-again]{flex:1 1 100%}\n}";
+      document.head.appendChild(css);
+    }
     mount(document.getElementById('ttgm-root'), false);
     mount(document.getElementById('ttgm-home'), true);
     try { startPageBackground(); } catch (err) { /* The machine still works without the decorative background. */ }
