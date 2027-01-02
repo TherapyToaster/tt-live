@@ -853,10 +853,133 @@
     resize();
     sync();
   }
+  function startPageBottom() {
+    var root = document.getElementById('ttgm-root');
+    if (!root || location.pathname.replace(/\/+$/, '') !== FULL_URL || root.querySelector('.gm-signs')) return;
+    var body = document.body;
+    var main = root.closest('.page-section');
+    var A = BASE + 'glitch-machine/';
+    var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var reduced = !!(mq && mq.matches);
+    var section = document.createElement('section');
+    section.className = 'gm-signs';
+    section.setAttribute('aria-label', 'Mr. Toasty neon signs');
+    section.innerHTML =
+      '<div class="gm-stripe" aria-hidden="true"></div>' +
+      '<div class="gm-signs-grid">' +
+        '<a class="gm-sign gm-sign-butter" href="https://www.therapytoaster.com/shop" aria-label="Shop Mr. Toasty\'s merch">' +
+          '<img alt="Yellow neon sign reading BUTTER SOLD HERE on a dark brick wall" width="720" height="720" loading="lazy" decoding="async"></a>' +
+        '<div class="gm-sign gm-sign-cross">' +
+          '<img alt="Mr. Toasty Therapy Toaster neon cross reading Therapy Will Find You" width="720" height="960" loading="lazy" decoding="async">' +
+          '<video muted loop playsinline webkit-playsinline preload="none" width="720" height="960" disablepictureinpicture ' +
+            'aria-label="Mr. Toasty Therapy Toaster neon cross reading Therapy Will Find You" hidden></video>' +
+        '</div>' +
+      '</div>';
+    root.insertBefore(section, root.querySelector('.gm-legal'));
+    body.classList.add('ttgm-bottom-active');
+    if (main) main.classList.add('ttgm-bottom-main');
+
+    var butter = section.querySelector('.gm-sign-butter img');
+    var poster = section.querySelector('.gm-sign-cross img');
+    var video = section.querySelector('video');
+    var near = false, visible = false, videoLoaded = false, destroyed = false;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.loop = true;
+    video.playsInline = true;
+
+    function setSrc(el, src) {
+      if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+    }
+    function showPoster() {
+      video.pause();
+      video.autoplay = false;
+      video.hidden = true;
+      poster.hidden = false;
+    }
+    function showVideo() {
+      if (destroyed || reduced) return;
+      video.hidden = false;
+      poster.hidden = true;
+    }
+    video.addEventListener('playing', showVideo);
+    function sync() {
+      if (destroyed) return;
+      var pageActive = section.isConnected && location.pathname.replace(/\/+$/, '') === FULL_URL;
+      if (!pageActive) { cleanup(); return; }
+      if (!near) return;
+      setSrc(butter, A + (reduced ? 'butter-sold-here-v7-still.webp' : 'butter-sold-here-v7.webp'));
+      setSrc(poster, A + 'neon-cross-v1-poster.webp');
+      if (reduced) { showPoster(); return; }
+      if (visible && !document.hidden) {
+        if (!videoLoaded) {
+          videoLoaded = true;
+          video.poster = A + 'neon-cross-v1-poster.webp';
+          [['neon-cross-v1.webm','video/webm'],['neon-cross-v1.mp4','video/mp4']].forEach(function (s) {
+            var source = document.createElement('source');
+            source.src = A + s[0];
+            source.type = s[1];
+            video.appendChild(source);
+          });
+          video.load();
+        }
+        video.autoplay = true;
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      } else {
+        video.pause();
+      }
+    }
+    var io = window.IntersectionObserver ? new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        visible = entry.isIntersecting;
+        if (visible) near = true;
+      });
+      sync();
+    }, { rootMargin: '200px 0px', threshold: 0.01 }) : null;
+    function motionChange() {
+      reduced = !!(mq && mq.matches);
+      if (!reduced && videoLoaded && video.readyState >= 2) showVideo();
+      sync();
+    }
+    var watch = setInterval(function () {
+      if (!section.isConnected || location.pathname.replace(/\/+$/, '') !== FULL_URL) cleanup();
+    }, 750);
+    function onNavigate() {
+      if (!section.isConnected || location.pathname.replace(/\/+$/, '') !== FULL_URL) cleanup();
+    }
+    function cleanup() {
+      if (destroyed) return;
+      destroyed = true;
+      clearInterval(watch);
+      video.pause();
+      if (io) io.disconnect();
+      body.classList.remove('ttgm-bottom-active');
+      if (main) main.classList.remove('ttgm-bottom-main');
+      document.removeEventListener('visibilitychange', sync);
+      document.removeEventListener('ttpa:navigated', onNavigate);
+      window.removeEventListener('popstate', onNavigate);
+      if (mq) {
+        if (mq.removeEventListener) mq.removeEventListener('change', motionChange);
+        else if (mq.removeListener) mq.removeListener(motionChange);
+      }
+    }
+    document.addEventListener('visibilitychange', sync);
+    document.addEventListener('ttpa:navigated', onNavigate);
+    window.addEventListener('popstate', onNavigate);
+    if (mq) {
+      if (mq.addEventListener) mq.addEventListener('change', motionChange);
+      else if (mq.addListener) mq.addListener(motionChange);
+    }
+    if (io) io.observe(section);
+    else { near = true; visible = true; sync(); }
+  }
+
   function boot() {
     mount(document.getElementById('ttgm-root'), false);
     mount(document.getElementById('ttgm-home'), true);
     try { startPageBackground(); } catch (err) { /* The machine still works without the decorative background. */ }
+    try { startPageBottom(); } catch (err) { /* The machine still works without the additional signs. */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
